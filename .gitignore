@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+
+# Builds
+dist/
+build/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+
+# Env files (keep the examples)
+.env
+.env.*
+!.env.example
+
+# Generated
+apps/api/src/generated/
+
+# Python (apps/ai, later)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Local agent settings (per developer)
+.claude/settings.local.json
