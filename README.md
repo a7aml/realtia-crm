@@ -1,2 +1,71 @@
 # realtia-crm
-The AI-powered CRM for real estate
+
+The AI-powered CRM for real estate.
+
+## Stack
+
+| Path | What |
+| --- | --- |
+| `apps/web` | Next.js 16 (App Router), TypeScript, Tailwind CSS, shadcn/ui |
+| `apps/api` | NestJS 12, Prisma 7, PostgreSQL, pino logging, Socket.io |
+| `apps/ai` | FastAPI AI service (later, not started) |
+| `docs/` | Rules, architecture, error catalog, ADRs, runbooks |
+
+Each app is independent: its own `package.json`, lock file and env file. The root `package.json` holds repo tooling only (git hooks, setup).
+
+Hosting: web on Vercel, API on Railway, database on Neon.
+
+## Requirements
+
+- Node.js 24 (`.nvmrc`), npm
+- Docker (local PostgreSQL and Redis)
+
+## Getting started
+
+```bash
+npm run setup          # creates missing env files from the examples, installs root + api + web
+npm run services:up    # starts Postgres 17 and Redis on 127.0.0.1
+
+cd apps/api && npm run start:dev   # http://localhost:3001  (Swagger: /docs)
+cd apps/web && npm run dev         # http://localhost:3000
+```
+
+`npm run services:down` stops the containers (data is kept in Docker volumes).
+
+## Environment variables
+
+Every variable is listed with a description in the example files:
+
+| File | Used by |
+| --- | --- |
+| `.env.example` → `.env` | `docker-compose.yml` |
+| `apps/api/.env.example` → `apps/api/.env` | API (validated at startup; the app will not start on invalid values) |
+| `apps/web/.env.example` → `apps/web/.env.local` | Web (`NEXT_PUBLIC_*` only, never secrets) |
+
+## Scripts (run inside each app)
+
+| Script | api | web |
+| --- | --- | --- |
+| Dev server | `npm run start:dev` | `npm run dev` |
+| Lint / format | `npm run lint`, `npm run format` | `npm run lint`, `npm run format` |
+| Type-check | `npm run typecheck` | `npm run typecheck` |
+| Tests | `npm test`, `npm run test:e2e` | — |
+| Build | `npm run build` | `npm run build` |
+
+A pre-commit hook (Husky + lint-staged) formats and lints staged files. CI runs audit, format check, lint, type-check, tests and build for both apps on every PR.
+
+## API basics
+
+- `GET /health/live`: process is up. `GET /health/ready`: database reachable.
+- Every response carries `X-Request-Id`; every error uses one JSON shape (see [docs/errors.md](docs/errors.md)).
+
+## Database
+
+- Local: PostgreSQL 17 in Docker. Production: Neon.
+- `DATABASE_URL` (pooled) is used by the app, `DIRECT_URL` (direct) only by Prisma migrations.
+- `npm run prisma:migrate` (local only), `npm run prisma:deploy` (production release step).
+- No models yet: entities are defined in `docs/` first.
+
+## Docs
+
+Start with [CLAUDE.md](CLAUDE.md) and the rule files in [docs/](docs/). Architecture: [docs/architecture.md](docs/architecture.md). Decisions: [docs/adr/](docs/adr/).
