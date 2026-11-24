@@ -1,21 +1,28 @@
-import { Injectable, OnModuleDestroy } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
-import type { Env } from '../config/env.schema.js';
+import { AppConfigService } from '../config/app-config.service.js';
 import { PrismaClient } from '../generated/prisma/client.js';
 
 /**
- * The one Prisma client of the app (one connection pool).
- * It connects lazily on the first query; only repositories use it.
+ * The one Prisma client of the app (one pooled connection pool per instance).
+ * Injected only into repositories.
  */
 @Injectable()
-export class PrismaService extends PrismaClient implements OnModuleDestroy {
-  constructor(config: ConfigService<Env, true>) {
+export class PrismaService
+  extends PrismaClient
+  implements OnModuleInit, OnModuleDestroy
+{
+  constructor(config: AppConfigService) {
     super({
       adapter: new PrismaPg({
-        connectionString: config.get('DATABASE_URL', { infer: true }),
+        connectionString: config.databaseUrl,
+        max: config.databasePoolSize,
       }),
     });
+  }
+
+  async onModuleInit(): Promise<void> {
+    await this.$connect();
   }
 
   async onModuleDestroy(): Promise<void> {

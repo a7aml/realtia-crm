@@ -18,7 +18,11 @@ export const REDACTED_PATHS = [
   '*.refreshToken',
 ];
 
-type LoggerEnv = Pick<Env, 'NODE_ENV' | 'LOG_LEVEL' | 'APP_VERSION'>;
+interface LoggerOptions {
+  nodeEnv: Env['NODE_ENV'];
+  logLevel: Env['LOG_LEVEL'];
+  appVersion: string;
+}
 
 type RequestLogLevel = 'error' | 'warn' | 'info';
 
@@ -31,14 +35,14 @@ function selectLogLevel(
   return 'info';
 }
 
-export function buildLoggerParams(env: LoggerEnv): Params {
+export function buildLoggerParams(options: LoggerOptions): Params {
   return {
     pinoHttp: {
-      level: env.LOG_LEVEL,
+      level: options.logLevel,
       base: {
         service: SERVICE_NAME,
-        env: env.NODE_ENV,
-        version: env.APP_VERSION,
+        env: options.nodeEnv,
+        version: options.appVersion,
       },
       redact: { paths: REDACTED_PATHS, censor: '[REDACTED]' },
       genReqId: resolveRequestId,
@@ -49,7 +53,7 @@ export function buildLoggerParams(env: LoggerEnv): Params {
           UNLOGGED_PATHS.has(request.url ?? ''),
       },
       transport:
-        env.NODE_ENV === 'development'
+        options.nodeEnv === 'development'
           ? { target: 'pino-pretty', options: { singleLine: true } }
           : undefined,
     },

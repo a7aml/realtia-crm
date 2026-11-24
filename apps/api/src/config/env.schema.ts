@@ -23,6 +23,8 @@ export const envSchema = z.object({
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
   BODY_LIMIT: z.string().min(1).default('1mb'),
   DATABASE_URL: z.url(),
+  // Connections per instance: instances × pool size must stay under the DB limit.
+  DATABASE_POOL_SIZE: z.coerce.number().int().positive().default(10),
 });
 
 export type Env = z.infer<typeof envSchema>;
