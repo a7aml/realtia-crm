@@ -1,0 +1,57 @@
+import type { LucideIcon } from "lucide-react";
+import {
+  Building,
+  CalendarDays,
+  FileText,
+  Handshake,
+  KeyRound,
+  LayoutDashboard,
+  ListChecks,
+  MessageSquare,
+  Users,
+} from "lucide-react";
+
+export interface NavItem {
+  label: string;
+  href: string;
+  icon: LucideIcon;
+  /** False until the page is built; shown disabled with an explanation. */
+  isAvailable: boolean;
+}
+
+export const AGENT_NAV: NavItem[] = [
+  {
+    label: "Dashboard",
+    href: "/dashboard",
+    icon: LayoutDashboard,
+    isAvailable: true,
+  },
+  { label: "Clients", href: "/clients", icon: Users, isAvailable: false },
+  { label: "Owners", href: "/owners", icon: KeyRound, isAvailable: false },
+  {
+    label: "Properties",
+    href: "/properties",
+    icon: Building,
+    isAvailable: false,
+  },
+  {
+    label: "Viewings",
+    href: "/viewings",
+    icon: CalendarDays,
+    isAvailable: false,
+  },
+  { label: "Deals", href: "/deals", icon: Handshake, isAvailable: false },
+  { label: "Tasks", href: "/tasks", icon: ListChecks, isAvailable: false },
+  {
+    label: "Messages",
+    href: "/messages",
+    icon: MessageSquare,
+    isAvailable: false,
+  },
+  {
+    label: "Documents",
+    href: "/documents",
+    icon: FileText,
+    isAvailable: false,
+  },
+];

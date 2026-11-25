@@ -2,7 +2,10 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* Light mode only (design rules §3). There is no dark theme. */
+/* Light mode only (design rules §3). There is no dark theme.
+   shadcn components contain dark: styles; this ties them to a .dark class
+   that is never set, so the OS dark-mode setting cannot turn them on. */
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
