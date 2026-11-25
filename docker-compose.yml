@@ -20,7 +20,7 @@ services:
       retries: 10
 
   redis:
-    image: redis:7.4-alpine
+    image: redis:8.0-alpine
     container_name: realtia-redis
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes"]
