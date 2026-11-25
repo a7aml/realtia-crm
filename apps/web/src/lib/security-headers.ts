@@ -1,0 +1,68 @@
+interface SecurityHeadersOptions {
+  isProduction: boolean;
+  apiUrl: string;
+  socketUrl: string;
+}
+
+interface Header {
+  key: string;
+  value: string;
+}
+
+/** The websocket origin matching an http(s) URL, for Socket.io connections. */
+function toWebSocketOrigin(url: string): string {
+  const { protocol, host } = new URL(url);
+  return `${protocol === "https:" ? "wss:" : "ws:"}//${host}`;
+}
+
+/**
+ * Baseline CSP without nonces (Next.js "Without Nonces" guide).
+ * `unsafe-eval` is only needed by the dev server.
+ */
+function buildContentSecurityPolicy(options: SecurityHeadersOptions): string {
+  const { isProduction, apiUrl, socketUrl } = options;
+  const connectSources = [
+    "'self'",
+    new URL(apiUrl).origin,
+    new URL(socketUrl).origin,
+    toWebSocketOrigin(socketUrl),
+  ];
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'unsafe-inline'${isProduction ? "" : " 'unsafe-eval'"}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' blob: data:",
+    "font-src 'self'",
+    `connect-src ${[...new Set(connectSources)].join(" ")}`,
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    ...(isProduction ? ["upgrade-insecure-requests"] : []),
+  ].join("; ");
+}
+
+export function buildSecurityHeaders(
+  options: SecurityHeadersOptions,
+): Header[] {
+  const headers: Header[] = [
+    {
+      key: "Content-Security-Policy",
+      value: buildContentSecurityPolicy(options),
+    },
+    { key: "X-Content-Type-Options", value: "nosniff" },
+    { key: "X-Frame-Options", value: "DENY" },
+    { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+    {
+      key: "Permissions-Policy",
+      value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+    },
+  ];
+  if (options.isProduction) {
+    headers.push({
+      key: "Strict-Transport-Security",
+      value: "max-age=31536000; includeSubDomains",
+    });
+  }
+  return headers;
+}

@@ -1,0 +1,14 @@
+// Prisma schema for Realtia.
+// Models are intentionally empty: entities will be defined from docs/ first.
+// Connection URLs live in prisma.config.ts (CLI) and the app's env (runtime).
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/generated/prisma"
+  moduleFormat           = "esm"
+  importFileExtension    = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
