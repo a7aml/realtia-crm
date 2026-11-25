@@ -46,4 +46,53 @@ export class AppConfigService {
   get databasePoolSize(): number {
     return this.config.get('DATABASE_POOL_SIZE', { infer: true });
   }
+
+  get redisUrl(): string {
+    return this.config.get('REDIS_URL', { infer: true });
+  }
+
+  get webAppUrl(): string {
+    return this.config.get('WEB_APP_URL', { infer: true });
+  }
+
+  get rateLimit(): RateLimitConfig {
+    return {
+      perMinute: this.config.get('RATE_LIMIT_PER_MINUTE', { infer: true }),
+      authPerMinute: this.config.get('AUTH_RATE_LIMIT_PER_MINUTE', {
+        infer: true,
+      }),
+    };
+  }
+
+  get auth(): AuthConfig {
+    const get = <K extends keyof Env>(key: K): Env[K] =>
+      this.config.get(key, { infer: true });
+    return {
+      accessTokenSecret: get('JWT_ACCESS_SECRET'),
+      tokenHashSecret: get('REFRESH_TOKEN_SECRET'),
+      accessTokenTtlSeconds: get('ACCESS_TOKEN_TTL_SECONDS'),
+      refreshTokenTtlDays: get('REFRESH_TOKEN_TTL_DAYS'),
+      emailVerificationTtlHours: get('EMAIL_VERIFICATION_TTL_HOURS'),
+      loginMaxFailedAttempts: get('LOGIN_MAX_FAILED_ATTEMPTS'),
+      loginLockoutMinutes: get('LOGIN_LOCKOUT_MINUTES'),
+      cookieSecure: get('COOKIE_SECURE'),
+    };
+  }
+}
+
+export interface RateLimitConfig {
+  perMinute: number;
+  /** Stricter limit for sign-in, sign-up and other auth endpoints. */
+  authPerMinute: number;
+}
+
+export interface AuthConfig {
+  accessTokenSecret: string;
+  tokenHashSecret: string;
+  accessTokenTtlSeconds: number;
+  refreshTokenTtlDays: number;
+  emailVerificationTtlHours: number;
+  loginMaxFailedAttempts: number;
+  loginLockoutMinutes: number;
+  cookieSecure: boolean;
 }

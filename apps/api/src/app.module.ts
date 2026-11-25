@@ -1,12 +1,19 @@
 import { Module } from '@nestjs/common';
-import { APP_FILTER, APP_PIPE } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_PIPE, RouterModule } from '@nestjs/core';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
 import { AllExceptionsFilter } from './common/exceptions/all-exceptions.filter.js';
 import { buildLoggerParams } from './common/logger/logger.config.js';
 import { createValidationPipe } from './common/pipes/create-validation-pipe.js';
+import { RateLimitModule } from './common/rate-limit/rate-limit.module.js';
+import { RedisModule } from './common/redis/redis.module.js';
 import { AppConfigModule } from './config/app-config.module.js';
 import { AppConfigService } from './config/app-config.service.js';
 import { HealthModule } from './health/health.module.js';
+import { AuthModule } from './modules/auth/auth.module.js';
+import { CsrfGuard } from './modules/auth/guards/csrf.guard.js';
+import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard.js';
+import { RolesGuard } from './modules/auth/guards/roles.guard.js';
 
 @Module({
   imports: [
@@ -20,11 +27,22 @@ import { HealthModule } from './health/health.module.js';
           appVersion: config.appVersion,
         }),
     }),
+    RedisModule,
+    RateLimitModule,
     HealthModule,
+    AuthModule,
+    // Feature APIs live under /api (the path the web app forwards); health
+    // probes stay at the root. Add each new feature module here.
+    RouterModule.register([{ path: 'api', children: [AuthModule] }]),
   ],
   providers: [
     { provide: APP_PIPE, useFactory: createValidationPipe },
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
+    // Global guards run in this order: rate limit, CSRF, sign-in, role.
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useExisting: CsrfGuard },
+    { provide: APP_GUARD, useExisting: JwtAuthGuard },
+    { provide: APP_GUARD, useExisting: RolesGuard },
   ],
 })
 export class AppModule {}

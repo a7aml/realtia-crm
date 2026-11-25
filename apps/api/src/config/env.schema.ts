@@ -9,7 +9,20 @@ const LOG_LEVELS = [
   'trace',
 ] as const;
 
-export const envSchema = z.object({
+// HS256 keys and token-hash keys need at least 32 bytes.
+const MIN_SECRET_LENGTH = 32;
+
+const positiveInt = (fallback: number) =>
+  z.coerce.number().int().positive().default(fallback);
+
+/** "true" / "false" only: z.coerce.boolean() would read "false" as true. */
+const booleanString = (fallback: boolean) =>
+  z
+    .enum(['true', 'false'])
+    .default(fallback ? 'true' : 'false')
+    .transform((value) => value === 'true');
+
+const serverSchema = z.object({
   NODE_ENV: z
     .enum(['development', 'test', 'production'])
     .default('development'),
@@ -22,10 +35,50 @@ export const envSchema = z.object({
     .transform((value) => value.split(',').map((origin) => origin.trim())),
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
   BODY_LIMIT: z.string().min(1).default('1mb'),
+  RATE_LIMIT_PER_MINUTE: positiveInt(100),
+});
+
+const dataSchema = z.object({
   DATABASE_URL: z.url(),
   // Connections per instance: instances × pool size must stay under the DB limit.
-  DATABASE_POOL_SIZE: z.coerce.number().int().positive().default(10),
+  DATABASE_POOL_SIZE: positiveInt(10),
+  REDIS_URL: z.url(),
 });
+
+const authSchema = z.object({
+  JWT_ACCESS_SECRET: z.string().min(MIN_SECRET_LENGTH),
+  // Keys the hashes of refresh and email-verification tokens stored in the DB.
+  REFRESH_TOKEN_SECRET: z.string().min(MIN_SECRET_LENGTH),
+  ACCESS_TOKEN_TTL_SECONDS: positiveInt(900),
+  REFRESH_TOKEN_TTL_DAYS: positiveInt(7),
+  EMAIL_VERIFICATION_TTL_HOURS: positiveInt(24),
+  LOGIN_MAX_FAILED_ATTEMPTS: positiveInt(5),
+  LOGIN_LOCKOUT_MINUTES: positiveInt(15),
+  AUTH_RATE_LIMIT_PER_MINUTE: positiveInt(10),
+  COOKIE_SECURE: booleanString(true),
+  // Public URL of the web app, used in links sent by email.
+  WEB_APP_URL: z.url(),
+});
+
+export const envSchema = serverSchema
+  .extend(dataSchema.shape)
+  .extend(authSchema.shape)
+  .superRefine((env, context) => {
+    if (env.JWT_ACCESS_SECRET === env.REFRESH_TOKEN_SECRET) {
+      context.addIssue({
+        code: 'custom',
+        path: ['REFRESH_TOKEN_SECRET'],
+        message: 'must differ from JWT_ACCESS_SECRET',
+      });
+    }
+    if (env.NODE_ENV === 'production' && !env.COOKIE_SECURE) {
+      context.addIssue({
+        code: 'custom',
+        path: ['COOKIE_SECURE'],
+        message: 'must be true in production',
+      });
+    }
+  });
 
 export type Env = z.infer<typeof envSchema>;
 

@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
+import { toLoggableError } from '../logger/loggable-error.js';
 import { resolveRequestId } from '../logger/request-id.js';
 import { buildErrorResponse } from './build-error-response.js';
 
@@ -37,7 +38,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const body = buildErrorResponse({ exception, requestId });
 
     if (body.statusCode >= SERVER_ERROR_STATUS) {
-      this.logger.error({ err: exception, code: body.code }, 'Unhandled error');
+      this.logger.error(
+        { err: toLoggableError(exception), code: body.code },
+        'Unhandled error',
+      );
     }
 
     response.status(body.statusCode).json(body);

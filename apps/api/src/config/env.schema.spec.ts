@@ -3,6 +3,10 @@ import { validateEnv } from './env.schema.js';
 const VALID_ENV = {
   CORS_ORIGINS: 'http://localhost:3000, https://app.example.com',
   DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
+  REDIS_URL: 'redis://localhost:6379',
+  JWT_ACCESS_SECRET: 'a'.repeat(32),
+  REFRESH_TOKEN_SECRET: 'b'.repeat(32),
+  WEB_APP_URL: 'http://localhost:3000',
 };
 
 describe('validateEnv', () => {
@@ -11,13 +15,46 @@ describe('validateEnv', () => {
 
     expect(env.PORT).toBe(4000);
     expect(env.NODE_ENV).toBe('development');
+    expect(env.ACCESS_TOKEN_TTL_SECONDS).toBe(900);
+    expect(env.COOKIE_SECURE).toBe(true);
     expect(env.CORS_ORIGINS).toEqual([
       'http://localhost:3000',
       'https://app.example.com',
     ]);
   });
 
+  it('reads COOKIE_SECURE="false" as false', () => {
+    expect(
+      validateEnv({ ...VALID_ENV, COOKIE_SECURE: 'false' }).COOKIE_SECURE,
+    ).toBe(false);
+  });
+
   it('fails listing every missing variable', () => {
     expect(() => validateEnv({})).toThrow(/CORS_ORIGINS[\s\S]*DATABASE_URL/);
+  });
+
+  it('rejects secrets shorter than 32 characters', () => {
+    expect(() =>
+      validateEnv({ ...VALID_ENV, JWT_ACCESS_SECRET: 'too-short' }),
+    ).toThrow(/JWT_ACCESS_SECRET/);
+  });
+
+  it('rejects using the same secret for access tokens and token hashes', () => {
+    expect(() =>
+      validateEnv({
+        ...VALID_ENV,
+        REFRESH_TOKEN_SECRET: VALID_ENV.JWT_ACCESS_SECRET,
+      }),
+    ).toThrow(/must differ/);
+  });
+
+  it('requires secure cookies in production', () => {
+    expect(() =>
+      validateEnv({
+        ...VALID_ENV,
+        NODE_ENV: 'production',
+        COOKIE_SECURE: 'false',
+      }),
+    ).toThrow(/COOKIE_SECURE/);
   });
 });
