@@ -2,7 +2,7 @@
 # Keep versions in step with production: Postgres = Neon (17), Redis = Railway.
 services:
   postgres:
-    image: postgres:17.6-alpine
+    image: postgres:18.7-alpine
     container_name: realtia-postgres
     restart: unless-stopped
     environment:
