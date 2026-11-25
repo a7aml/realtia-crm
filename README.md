@@ -61,10 +61,40 @@ A pre-commit hook (Husky + lint-staged) formats and lints staged files. CI runs 
 
 ## Database
 
-- Local: PostgreSQL 17 in Docker. Production: Neon.
-- `DATABASE_URL` (pooled) is used by the app, `DIRECT_URL` (direct) only by Prisma migrations.
-- `npm run prisma:migrate` (local only), `npm run prisma:deploy` (production release step).
-- No models yet: entities are defined in `docs/` first.
+- Local: PostgreSQL 17 in Docker. Production: Neon. Rules: [docs/database_rules.md](docs/database_rules.md).
+- `DATABASE_URL` (pooled) is used by the app, `DIRECT_URL` (direct) by the Prisma CLI (migrations, seed).
+- Schema: `apps/api/prisma/schema.prisma`. Every schema change ships with a migration in the same commit.
+
+First-time setup (from `apps/api`, after `npm run services:up`):
+
+```bash
+npm run db:migrate   # apply all migrations to the local database
+npm run db:seed      # wipe local data and load demo data (safe to re-run)
+```
+
+| Script (in `apps/api`) | What it does | Where |
+| --- | --- | --- |
+| `npm run db:migrate` | Create/apply migrations (`prisma migrate dev`) | Local only |
+| `npm run db:deploy` | Apply pending migrations (`prisma migrate deploy`) | Production release step |
+| `npm run db:seed` | Load demo data. Refuses to run in production or against a non-local host | Local only |
+| `npm run db:reset` | Drop, re-migrate and re-seed the local database | Local only |
+| `npm run db:status` | Show migration status | Anywhere |
+| `npm run db:studio` | Browse data in Prisma Studio | Local |
+
+**Port already in use?** If another PostgreSQL already listens on 5432, set `POSTGRES_PORT=5433` in the root `.env` and use port 5433 in `apps/api/.env` (`DATABASE_URL`, `DIRECT_URL`).
+
+### Demo accounts (local only)
+
+All demo accounts use the password `Realtia-demo-2026!` (defined in `apps/api/prisma/seed/demo-accounts.ts`).
+
+| Role | Email |
+| --- | --- |
+| Admin | `admin@realtia.test` |
+| Agent | `sarah.lim@realtia.test`, `daniel.tan@realtia.test`, `aisha.rahman@realtia.test` |
+| Client (portal) | `client@realtia.test` |
+| Owner (portal) | `owner@realtia.test` |
+
+The seed also creates owners, 15 properties with images, clients with preferences, viewings, one deal in every pipeline stage (with stage history, offers including a counter-offer chain, contracts and a commission), activities, tasks, chats and notifications.
 
 ## Docs
 
