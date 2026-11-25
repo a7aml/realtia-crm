@@ -6,10 +6,6 @@ interface UserResponse {
   user: CurrentUser;
 }
 
-interface MessageResponse {
-  message: string;
-}
-
 const SIGN_IN_PATHS: Record<SignInScope, string> = {
   portal: "/auth/sign-in",
   admin: "/auth/admin/sign-in",
@@ -28,25 +24,16 @@ export const authApi = {
     return response.user;
   },
 
-  signUp(values: SignUpValues): Promise<MessageResponse> {
-    return apiRequest("/auth/sign-up", { method: "POST", body: values });
+  /** Creates the account and signs it in (sets the session cookies). */
+  async signUp(values: SignUpValues): Promise<CurrentUser> {
+    const response = await apiRequest<UserResponse>("/auth/sign-up", {
+      method: "POST",
+      body: values,
+    });
+    return response.user;
   },
 
   signOut(): Promise<void> {
     return apiRequest("/auth/sign-out", { method: "POST" });
-  },
-
-  verifyEmail(token: string): Promise<MessageResponse> {
-    return apiRequest("/auth/verify-email", {
-      method: "POST",
-      body: { token },
-    });
-  },
-
-  resendVerification(email: string): Promise<MessageResponse> {
-    return apiRequest("/auth/verify-email/resend", {
-      method: "POST",
-      body: { email },
-    });
   },
 };

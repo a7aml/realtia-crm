@@ -31,7 +31,7 @@ API request
   → AllExceptionsFilter  every error → one JSON shape (see errors.md)
 ```
 
-Auth design and the production client-IP requirement: [adr/0005-authentication.md](adr/0005-authentication.md).
+Auth design and the production client-IP requirement: [adr/0005-authentication.md](adr/0005-authentication.md); no email verification: [adr/0006-no-email-verification.md](adr/0006-no-email-verification.md).
 
 ## What exists in the API
 
@@ -44,8 +44,8 @@ Auth design and the production client-IP requirement: [adr/0005-authentication.m
 - `src/prisma/` — the single `PrismaService` (Prisma 7 + `pg` adapter, pool size from `DATABASE_POOL_SIZE`). With the adapter, `$connect()` does not open a connection; `/health/ready` is the real database check.
 - `src/health/` — `GET /health/live` (process up), `GET /health/ready` (database and Redis reachable).
 - `src/common/auth/`, `src/common/rate-limit/`, `src/common/redis/` — auth decorators and cookie contract, Redis throttler storage, shared Redis client.
-- `src/modules/auth/` — sign-up, email verification, sign-in (portal and admin), refresh, sign-out, me; guards; token and session services.
-- `src/modules/users/` — the only access to the `users` table. `src/modules/mail/` — `MailSender` port with a development (log) adapter.
+- `src/modules/auth/` — sign-up (signs in at once), sign-in (portal and admin), refresh, sign-out, me; guards; token and session services.
+- `src/modules/users/` — the only access to the `users` table.
 - `scripts/create-admin.ts` — `npm run admin:create`.
 
 ## What exists in the web app
@@ -53,7 +53,7 @@ Auth design and the production client-IP requirement: [adr/0005-authentication.m
 - Security headers + CSP (`src/lib/security-headers.ts`), env validation (`src/lib/env.ts`, `src/config/server-env.ts`), `/api/*` forwarding (`next.config.ts`).
 - Root `error.tsx` and `not-found.tsx`.
 - `src/lib/api-client.ts` — the one API client: CSRF header, error shape, one refresh-and-retry on 401 (shared across tabs with a Web Lock).
-- Pages: `/` (landing), `/sign-in`, `/sign-up`, `/verify-email`, `/admin/sign-in` (unlinked, noindex), `/account`. Auth UI lives in `src/features/auth/`.
+- Pages: `/` (landing), `/sign-in`, `/sign-up`, `/admin/sign-in` (unlinked, noindex), `/account`. Auth UI lives in `src/features/auth/`.
 
 ## Database (`apps/api/prisma`)
 
@@ -65,4 +65,4 @@ Auth design and the production client-IP requirement: [adr/0005-authentication.m
 
 ## Not built yet (added when a feature needs them)
 
-Business-feature repositories, password reset, Google sign-in, admin screens (agent invitations), cache, BullMQ worker, Socket.io gateway with Redis adapter, Sentry, file storage adapter, a performance seed (10k+ rows for `EXPLAIN ANALYZE`, §5.6).
+Business-feature repositories, email provider, password reset, Google sign-in, admin screens (agent invitations), cache, BullMQ worker, Socket.io gateway with Redis adapter, Sentry, file storage adapter, a performance seed (10k+ rows for `EXPLAIN ANALYZE`, §5.6).

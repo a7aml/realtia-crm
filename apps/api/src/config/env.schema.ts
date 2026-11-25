@@ -47,17 +47,14 @@ const dataSchema = z.object({
 
 const authSchema = z.object({
   JWT_ACCESS_SECRET: z.string().min(MIN_SECRET_LENGTH),
-  // Keys the hashes of refresh and email-verification tokens stored in the DB.
+  // Keys the hashes of refresh tokens stored in the DB.
   REFRESH_TOKEN_SECRET: z.string().min(MIN_SECRET_LENGTH),
   ACCESS_TOKEN_TTL_SECONDS: positiveInt(900),
   REFRESH_TOKEN_TTL_DAYS: positiveInt(7),
-  EMAIL_VERIFICATION_TTL_HOURS: positiveInt(24),
   LOGIN_MAX_FAILED_ATTEMPTS: positiveInt(5),
   LOGIN_LOCKOUT_MINUTES: positiveInt(15),
   AUTH_RATE_LIMIT_PER_MINUTE: positiveInt(10),
   COOKIE_SECURE: booleanString(true),
-  // Public URL of the web app, used in links sent by email.
-  WEB_APP_URL: z.url(),
 });
 
 export const envSchema = serverSchema

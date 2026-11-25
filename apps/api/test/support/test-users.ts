@@ -8,7 +8,6 @@ interface TestUserOptions {
   email: string;
   role?: UserRole;
   status?: UserStatus;
-  verified?: boolean;
 }
 
 /** Inserts a user directly (bypassing sign-up) for sign-in tests. */
@@ -24,7 +23,6 @@ export async function createTestUser(
       status: options.status ?? UserStatus.ACTIVE,
       firstName: 'Test',
       lastName: 'User',
-      emailVerifiedAt: options.verified === false ? null : new Date(),
     },
     select: { id: true },
   });

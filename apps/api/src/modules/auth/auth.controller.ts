@@ -17,10 +17,6 @@ import { readCookie } from '../../common/auth/read-cookie.js';
 import { AuthRateLimit } from '../../common/rate-limit/auth-rate-limit.decorator.js';
 import { AuthCookieWriter } from './auth-cookie.writer.js';
 import { authErrors } from './auth.errors.js';
-import {
-  ResendVerificationDto,
-  VerifyEmailDto,
-} from './dto/email-verification.dto.js';
 import { SignInDto } from './dto/sign-in.dto.js';
 import { SignUpDto } from './dto/sign-up.dto.js';
 import {
@@ -28,23 +24,12 @@ import {
   AuthService,
   type SignInScope,
 } from './services/auth.service.js';
-import { EmailVerificationService } from './services/email-verification.service.js';
 import type { SessionMeta } from './services/sessions.service.js';
 
 const MAX_USER_AGENT_LENGTH = 500;
 
-// Identical whether or not the email already has an account.
-const SIGN_UP_MESSAGE =
-  'Check your email for a link to confirm your address and finish creating your account.';
-const RESEND_MESSAGE =
-  'If this email needs confirming, we sent a new link. Check your inbox.';
-
 interface UserResponse {
   user: AuthUser;
-}
-
-interface MessageResponse {
-  message: string;
 }
 
 function sessionMeta(request: Request): SessionMeta {
@@ -60,7 +45,6 @@ function sessionMeta(request: Request): SessionMeta {
 export class AuthController {
   constructor(
     private readonly auth: AuthService,
-    private readonly emailVerification: EmailVerificationService,
     private readonly cookies: AuthCookieWriter,
   ) {}
 
@@ -73,13 +57,18 @@ export class AuthController {
     return { csrfToken: this.cookies.ensureCsrfToken(request, response) };
   }
 
+  /** Creates the account and signs it in at once (no email verification). */
   @Public()
   @AuthRateLimit()
   @Post('sign-up')
-  @HttpCode(HttpStatus.ACCEPTED)
-  async signUp(@Body() body: SignUpDto): Promise<MessageResponse> {
-    await this.auth.signUp(body);
-    return { message: SIGN_UP_MESSAGE };
+  @HttpCode(HttpStatus.CREATED)
+  async signUp(
+    @Body() body: SignUpDto,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<UserResponse> {
+    const session = await this.auth.signUp(body, sessionMeta(request));
+    return this.respondWithSession(response, session);
   }
 
   @Public()
@@ -148,26 +137,6 @@ export class AuthController {
   @Get('me')
   me(@CurrentUser() user: AuthUser): UserResponse {
     return { user };
-  }
-
-  @Public()
-  @AuthRateLimit()
-  @Post('verify-email')
-  @HttpCode(HttpStatus.OK)
-  async verifyEmail(@Body() body: VerifyEmailDto): Promise<MessageResponse> {
-    await this.emailVerification.verify(body.token);
-    return { message: 'Your email is confirmed. You can sign in now.' };
-  }
-
-  @Public()
-  @AuthRateLimit()
-  @Post('verify-email/resend')
-  @HttpCode(HttpStatus.ACCEPTED)
-  async resendVerification(
-    @Body() body: ResendVerificationDto,
-  ): Promise<MessageResponse> {
-    await this.emailVerification.resend(body.email);
-    return { message: RESEND_MESSAGE };
   }
 
   private async signInWithScope(

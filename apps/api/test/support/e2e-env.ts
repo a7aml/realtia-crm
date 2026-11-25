@@ -42,7 +42,6 @@ export function buildE2eEnv(): Record<string, string> {
     NODE_ENV: 'test',
     LOG_LEVEL: 'fatal',
     CORS_ORIGINS: 'http://localhost:3000',
-    WEB_APP_URL: 'http://localhost:3000',
     DATABASE_URL: databaseUrl,
     DIRECT_URL: databaseUrl,
     REDIS_URL: requireEnv('REDIS_URL'),

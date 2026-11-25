@@ -1,6 +1,6 @@
 # 0005. Authentication and sessions
 
-- Status: accepted
+- Status: accepted, amended by [0006](0006-no-email-verification.md) (no email verification at sign-up)
 - Date: 2026-11-25
 
 ## Context
@@ -19,9 +19,9 @@ Security rules §1, §2, §6 and §8 define how auth must work: short access tok
 
 **One site for the browser**: the web app forwards `/api/*` to the API (Next.js rewrite). Cookies are first-party; without this they would not be sent once web (Vercel) and API (Railway) are on different sites.
 
-**Enumeration**: same error for unknown email, wrong password and wrong sign-in page; a dummy argon2 check keeps timing equal; sign-up and "resend link" answer the same whether or not the email exists (an existing owner gets a notice email instead).
+**Enumeration**: same error for unknown email, wrong password and wrong sign-in page; a dummy argon2 check keeps timing equal. Sign-up is an accepted exception, see [0006](0006-no-email-verification.md).
 
-**Email verification**: required before sign-in. Single-use link, 24 h, token in the URL fragment (`#token=`) so it never reaches server logs or `Referer`. Mail goes through a `MailSender` adapter; the development adapter logs the link, and the API refuses to start in production until a real provider adapter exists.
+**Email verification**: removed at sign-up, see [0006](0006-no-email-verification.md).
 
 **Abuse limits**: per-email lockout (5 failures → 15 min) in Redis, counted for unknown emails too. Per-IP limits (100/min, 10/min on auth routes) through our own Redis storage for `@nestjs/throttler` (the community package does not support NestJS 12).
 
@@ -40,4 +40,4 @@ Next.js rewrites forward a client's `X-Forwarded-For` unchanged and do not add t
 ## Consequences
 
 - Google sign-in (later) needs `User.passwordHash` to become optional (one migration) and an OAuth flow that issues the same session cookies.
-- Password reset is not built yet; it should reuse the verification-token table (`PASSWORD_RESET`) and revoke all sessions on success.
+- Password reset is not built yet; it needs an email provider, should reuse the verification-token table (`PASSWORD_RESET`) and revoke all sessions on success.

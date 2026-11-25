@@ -38,7 +38,7 @@ Every API error has this shape:
 | Code | Status | Meaning | Likely cause / fix |
 |---|---|---|---|
 | `AUTH_INVALID_CREDENTIALS` | 401 | Sign-in failed | Wrong email or password, or the account belongs on the other sign-in page (admins use `/admin/sign-in`). Deliberately the same for every case. |
-| `AUTH_EMAIL_NOT_VERIFIED` | 403 | Password correct, email not confirmed | Open the verification link, or request a new one. |
+| `AUTH_EMAIL_TAKEN` | 409 | Sign-up with an email that already has an account | Sign in instead. Deliberately reveals that the email is registered (ADR 0006); rate limits slow down bulk checks. `details[0].field` is `email`. |
 | `AUTH_ACCOUNT_DISABLED` | 403 | Password correct, account suspended or not active | An admin must reactivate the account. |
 | `AUTH_TOO_MANY_ATTEMPTS` | 429 | Email locked after repeated failed sign-ins | Wait `LOGIN_LOCKOUT_MINUTES` (default 15). Counted per email, even for unknown emails. |
 | `AUTH_WEAK_PASSWORD` | 400 | Password rejected by the policy | See `details[0].message`: length, common password, repeated character, or contains the email name. |
@@ -47,4 +47,3 @@ Every API error has this shape:
 | `AUTH_SESSION_EXPIRED` | 401 | Refresh failed | Refresh cookie missing, expired, signed out, or the user was deactivated. Sign in again. |
 | `AUTH_SESSION_REVOKED` | 401 | An already-used refresh token was used again | Possible token theft: every session of the user was ended. Sign in again; check the `warn` log "Refresh token reuse detected". |
 | `AUTH_CSRF_INVALID` | 403 | CSRF header missing or not matching the cookie | Client must call `GET /api/auth/csrf` and send `X-CSRF-Token` on every non-GET request. |
-| `AUTH_VERIFICATION_LINK_INVALID` | 400 | Email verification link unusable | Already used, expired (`EMAIL_VERIFICATION_TTL_HOURS`), or malformed. Request a new link. |

@@ -4,7 +4,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
-import { Button } from "@/components/ui/button";
 import {
   Field,
   FieldError,
@@ -14,9 +13,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import { authApi } from "../api/auth-api";
-import { describeError, hasErrorCode } from "../error-messages";
+import { describeError } from "../error-messages";
 import { CURRENT_USER_KEY } from "../hooks/use-current-user";
-import { useResendVerification } from "../hooks/use-resend-verification";
 import { type SignInValues, signInSchema } from "../schemas/auth-schemas";
 import type { SignInScope } from "../types";
 import { FormError } from "./form-error";
@@ -50,9 +48,7 @@ export function SignInForm({ scope }: SignInFormProps) {
       onSubmit={form.handleSubmit((values) => signIn.mutate(values))}
       className="flex flex-col gap-6"
     >
-      {signIn.error && (
-        <SignInError error={signIn.error} email={form.getValues("email")} />
-      )}
+      {signIn.error && <FormError error={describeError(signIn.error)} />}
       <FieldGroup>
         <Field data-invalid={Boolean(errors.email)}>
           <FieldLabel htmlFor="email">Email</FieldLabel>
@@ -79,28 +75,5 @@ export function SignInForm({ scope }: SignInFormProps) {
       </FieldGroup>
       <SubmitButton isPending={signIn.isPending}>Sign in</SubmitButton>
     </form>
-  );
-}
-
-function SignInError({ error, email }: { error: unknown; email: string }) {
-  const resend = useResendVerification();
-  const needsVerification = hasErrorCode(error, "AUTH_EMAIL_NOT_VERIFIED");
-  return (
-    <FormError
-      error={describeError(error)}
-      action={
-        needsVerification && (
-          <Button
-            type="button"
-            variant="outline"
-            className="w-fit"
-            disabled={resend.isPending || resend.isSuccess}
-            onClick={() => resend.mutate(email)}
-          >
-            {resend.isSuccess ? "Link sent" : "Send a new confirmation link"}
-          </Button>
-        )
-      }
-    />
   );
 }

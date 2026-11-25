@@ -1,7 +1,8 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
 import {
   Field,
@@ -15,17 +16,19 @@ import {
 import { Input } from "@/components/ui/input";
 import { ApiError, type ApiErrorDetail } from "@/lib/api-error";
 import { authApi } from "../api/auth-api";
+import { CURRENT_USER_KEY } from "../hooks/use-current-user";
 import { describeError } from "../error-messages";
 import {
   PASSWORD_MIN_LENGTH,
   type SignUpValues,
   signUpSchema,
 } from "../schemas/auth-schemas";
-import { CheckEmailPanel } from "./check-email-panel";
 import { FormError } from "./form-error";
 import { PasswordInput } from "./password-input";
 import { RolePicker } from "./role-picker";
 import { SubmitButton } from "./submit-button";
+
+const AFTER_SIGN_UP_PATH = "/account";
 
 type TextField = "firstName" | "lastName" | "email";
 type FormField = keyof SignUpValues;
@@ -48,8 +51,15 @@ export function SignUpForm() {
     resolver: zodResolver(signUpSchema),
     defaultValues: { firstName: "", lastName: "", email: "", password: "" },
   });
+  const router = useRouter();
+  const queryClient = useQueryClient();
   const signUp = useMutation({
     mutationFn: authApi.signUp,
+    // The account is signed in straight away (no email verification).
+    onSuccess: (user) => {
+      queryClient.setQueryData(CURRENT_USER_KEY, user);
+      router.replace(AFTER_SIGN_UP_PATH);
+    },
     // Show the API's field errors (e.g. a common password) under their fields.
     onError: (error) =>
       fieldErrorsOf(error).forEach(({ field, message }) =>
@@ -59,10 +69,6 @@ export function SignUpForm() {
   const showFormError =
     signUp.isError && fieldErrorsOf(signUp.error).length === 0;
   const { errors } = form.formState;
-
-  if (signUp.isSuccess) {
-    return <CheckEmailPanel email={form.getValues("email").trim()} />;
-  }
 
   const textField = (name: TextField, label: string, autoComplete: string) => (
     <Field data-invalid={Boolean(errors[name])}>
@@ -125,7 +131,9 @@ export function SignUpForm() {
           <FieldError errors={[errors.password]} />
         </Field>
       </FieldGroup>
-      <SubmitButton isPending={signUp.isPending}>Create account</SubmitButton>
+      <SubmitButton isPending={signUp.isPending || signUp.isSuccess}>
+        Create account
+      </SubmitButton>
     </form>
   );
 }

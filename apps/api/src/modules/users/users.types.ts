@@ -5,7 +5,6 @@ import type { AuthUser } from '../../common/auth/auth-user.js';
 export interface UserCredentials extends AuthUser {
   passwordHash: string;
   status: UserStatus;
-  emailVerifiedAt: Date | null;
 }
 
 export interface CreateUserData {
@@ -14,5 +13,4 @@ export interface CreateUserData {
   role: UserRole;
   firstName: string;
   lastName: string;
-  emailVerifiedAt?: Date;
 }

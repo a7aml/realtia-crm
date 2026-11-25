@@ -19,7 +19,6 @@ const CREDENTIALS_SELECT = {
   ...AUTH_USER_SELECT,
   passwordHash: true,
   status: true,
-  emailVerifiedAt: true,
 } satisfies Prisma.UserSelect;
 
 @Injectable()
@@ -42,13 +41,6 @@ export class UsersRepository {
     });
   }
 
-  findUnverifiedByEmail(email: string): Promise<AuthUser | null> {
-    return this.prisma.user.findFirst({
-      where: { email, deletedAt: null, emailVerifiedAt: null },
-      select: AUTH_USER_SELECT,
-    });
-  }
-
   /** Null when the email is already taken (also under a concurrent sign-up). */
   async create(data: CreateUserData): Promise<AuthUser | null> {
     try {
@@ -59,7 +51,6 @@ export class UsersRepository {
           role: data.role,
           firstName: data.firstName,
           lastName: data.lastName,
-          emailVerifiedAt: data.emailVerifiedAt ?? null,
           status: UserStatus.ACTIVE,
         },
         select: AUTH_USER_SELECT,
@@ -70,13 +61,6 @@ export class UsersRepository {
       }
       throw error;
     }
-  }
-
-  async markEmailVerified(id: string, verifiedAt: Date): Promise<void> {
-    await this.prisma.user.update({
-      where: { id },
-      data: { emailVerifiedAt: verifiedAt },
-    });
   }
 
   async recordSignIn(id: string, signedInAt: Date): Promise<void> {

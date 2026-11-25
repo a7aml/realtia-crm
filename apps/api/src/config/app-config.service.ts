@@ -51,10 +51,6 @@ export class AppConfigService {
     return this.config.get('REDIS_URL', { infer: true });
   }
 
-  get webAppUrl(): string {
-    return this.config.get('WEB_APP_URL', { infer: true });
-  }
-
   get rateLimit(): RateLimitConfig {
     return {
       perMinute: this.config.get('RATE_LIMIT_PER_MINUTE', { infer: true }),
@@ -72,7 +68,6 @@ export class AppConfigService {
       tokenHashSecret: get('REFRESH_TOKEN_SECRET'),
       accessTokenTtlSeconds: get('ACCESS_TOKEN_TTL_SECONDS'),
       refreshTokenTtlDays: get('REFRESH_TOKEN_TTL_DAYS'),
-      emailVerificationTtlHours: get('EMAIL_VERIFICATION_TTL_HOURS'),
       loginMaxFailedAttempts: get('LOGIN_MAX_FAILED_ATTEMPTS'),
       loginLockoutMinutes: get('LOGIN_LOCKOUT_MINUTES'),
       cookieSecure: get('COOKIE_SECURE'),
@@ -91,7 +86,6 @@ export interface AuthConfig {
   tokenHashSecret: string;
   accessTokenTtlSeconds: number;
   refreshTokenTtlDays: number;
-  emailVerificationTtlHours: number;
   loginMaxFailedAttempts: number;
   loginLockoutMinutes: number;
   cookieSecure: boolean;

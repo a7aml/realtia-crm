@@ -40,8 +40,5 @@ export const signUpSchema = z.object({
     .max(PASSWORD_MAX_LENGTH, `Use at most ${PASSWORD_MAX_LENGTH} characters.`),
 });
 
-export const resendSchema = z.object({ email });
-
 export type SignInValues = z.infer<typeof signInSchema>;
 export type SignUpValues = z.infer<typeof signUpSchema>;
-export type ResendValues = z.infer<typeof resendSchema>;

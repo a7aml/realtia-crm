@@ -6,7 +6,6 @@ const VALID_ENV = {
   REDIS_URL: 'redis://localhost:6379',
   JWT_ACCESS_SECRET: 'a'.repeat(32),
   REFRESH_TOKEN_SECRET: 'b'.repeat(32),
-  WEB_APP_URL: 'http://localhost:3000',
 };
 
 describe('validateEnv', () => {

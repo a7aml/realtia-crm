@@ -18,8 +18,6 @@ const NO_REFRESH_PATHS = new Set([
   "/auth/sign-up",
   "/auth/refresh",
   "/auth/sign-out",
-  "/auth/verify-email",
-  "/auth/verify-email/resend",
 ]);
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";

@@ -4,7 +4,7 @@ import { AppException } from '../../common/exceptions/app.exception.js';
 /** Auth error codes. Documented in docs/errors.md. */
 export enum AuthErrorCode {
   INVALID_CREDENTIALS = 'AUTH_INVALID_CREDENTIALS',
-  EMAIL_NOT_VERIFIED = 'AUTH_EMAIL_NOT_VERIFIED',
+  EMAIL_TAKEN = 'AUTH_EMAIL_TAKEN',
   ACCOUNT_DISABLED = 'AUTH_ACCOUNT_DISABLED',
   TOO_MANY_ATTEMPTS = 'AUTH_TOO_MANY_ATTEMPTS',
   WEAK_PASSWORD = 'AUTH_WEAK_PASSWORD',
@@ -13,7 +13,6 @@ export enum AuthErrorCode {
   SESSION_EXPIRED = 'AUTH_SESSION_EXPIRED',
   SESSION_REVOKED = 'AUTH_SESSION_REVOKED',
   CSRF_INVALID = 'AUTH_CSRF_INVALID',
-  VERIFICATION_LINK_INVALID = 'AUTH_VERIFICATION_LINK_INVALID',
 }
 
 const error = (code: AuthErrorCode, message: string, status: HttpStatus) =>
@@ -27,12 +26,19 @@ export const authErrors = {
       'Invalid email or password.',
       HttpStatus.UNAUTHORIZED,
     ),
-  emailNotVerified: () =>
-    error(
-      AuthErrorCode.EMAIL_NOT_VERIFIED,
-      'Verify your email address before signing in.',
-      HttpStatus.FORBIDDEN,
-    ),
+  /** Reveals that the email is registered: accepted exception (ADR 0006). */
+  emailTaken: () =>
+    new AppException({
+      code: AuthErrorCode.EMAIL_TAKEN,
+      message: 'An account with this email already exists.',
+      status: HttpStatus.CONFLICT,
+      details: [
+        {
+          field: 'email',
+          message: 'An account with this email already exists.',
+        },
+      ],
+    }),
   accountDisabled: () =>
     error(
       AuthErrorCode.ACCOUNT_DISABLED,
@@ -81,11 +87,5 @@ export const authErrors = {
       AuthErrorCode.CSRF_INVALID,
       'The request could not be verified. Reload the page and try again.',
       HttpStatus.FORBIDDEN,
-    ),
-  verificationLinkInvalid: () =>
-    error(
-      AuthErrorCode.VERIFICATION_LINK_INVALID,
-      'This verification link is invalid or has expired.',
-      HttpStatus.BAD_REQUEST,
     ),
 };

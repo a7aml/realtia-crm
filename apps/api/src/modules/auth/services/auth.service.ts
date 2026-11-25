@@ -7,14 +7,11 @@ import {
 } from '../../../common/security/password-hasher.js';
 import { findPasswordProblem } from '../../../common/security/password-policy.js';
 import { generateToken } from '../../../common/security/secure-token.js';
-import { normalizeEmail } from '../../../common/utils/normalize-email.js';
-import { MailSender } from '../../mail/mail-sender.js';
 import { UsersService } from '../../users/users.service.js';
 import type { UserCredentials } from '../../users/users.types.js';
 import { authErrors } from '../auth.errors.js';
 import type { SelfSignUpRole } from '../dto/sign-up.dto.js';
 import { AccessTokenService } from './access-token.service.js';
-import { EmailVerificationService } from './email-verification.service.js';
 import { LoginAttemptsService } from './login-attempts.service.js';
 import { type SessionMeta, SessionsService } from './sessions.service.js';
 
@@ -56,8 +53,6 @@ export class AuthService implements OnModuleInit {
     private readonly sessions: SessionsService,
     private readonly accessTokens: AccessTokenService,
     private readonly loginAttempts: LoginAttemptsService,
-    private readonly emailVerification: EmailVerificationService,
-    private readonly mail: MailSender,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -65,10 +60,11 @@ export class AuthService implements OnModuleInit {
   }
 
   /**
-   * Same outcome whether or not the email is registered (no enumeration):
-   * a new account gets a verification link, an existing one gets a notice.
+   * Creates the account and signs the user in at once: no email
+   * verification (ADR 0006). Answers "email taken" for a registered email,
+   * an accepted exception to the no-enumeration rule.
    */
-  async signUp(input: SignUpInput): Promise<void> {
+  async signUp(input: SignUpInput, meta: SessionMeta): Promise<AuthSession> {
     const problem = findPasswordProblem(input.password, input.email);
     if (problem) {
       throw authErrors.weakPassword(problem);
@@ -83,12 +79,10 @@ export class AuthService implements OnModuleInit {
       lastName: input.lastName,
     });
     if (!user) {
-      await this.mail.sendSignUpAttemptNotice({
-        to: normalizeEmail(input.email),
-      });
-      return;
+      throw authErrors.emailTaken();
     }
-    await this.emailVerification.send(user);
+    await this.users.recordSignIn(user.id);
+    return this.startSession(user, meta);
   }
 
   async signIn(
@@ -160,9 +154,6 @@ export class AuthService implements OnModuleInit {
 function assertCanSignIn(account: UserCredentials): void {
   if (account.status !== UserStatus.ACTIVE) {
     throw authErrors.accountDisabled();
-  }
-  if (!account.emailVerifiedAt) {
-    throw authErrors.emailNotVerified();
   }
 }
 

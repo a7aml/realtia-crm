@@ -16,10 +16,6 @@ export class UsersService {
     return this.users.findActiveById(id);
   }
 
-  findUnverified(email: string): Promise<AuthUser | null> {
-    return this.users.findUnverifiedByEmail(normalizeEmail(email));
-  }
-
   /** Null when the email is already registered. */
   create(data: CreateUserData): Promise<AuthUser | null> {
     return this.users.create({
@@ -28,12 +24,7 @@ export class UsersService {
       role: data.role,
       firstName: data.firstName,
       lastName: data.lastName,
-      emailVerifiedAt: data.emailVerifiedAt,
     });
-  }
-
-  markEmailVerified(id: string): Promise<void> {
-    return this.users.markEmailVerified(id, new Date());
   }
 
   recordSignIn(id: string): Promise<void> {

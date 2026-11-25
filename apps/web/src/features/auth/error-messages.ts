@@ -6,15 +6,14 @@ import { ApiError, CLIENT_ERROR_CODES } from "@/lib/api-error";
  */
 const MESSAGES: Record<string, string> = {
   AUTH_INVALID_CREDENTIALS: "Invalid email or password.",
-  AUTH_EMAIL_NOT_VERIFIED: "Confirm your email address before signing in.",
+  AUTH_EMAIL_TAKEN:
+    "An account with this email already exists. Sign in instead.",
   AUTH_ACCOUNT_DISABLED: "This account can't sign in. Contact support.",
   AUTH_TOO_MANY_ATTEMPTS:
     "Too many failed attempts for this email. Try again later.",
   AUTH_WEAK_PASSWORD: "Choose a stronger password.",
   AUTH_CSRF_INVALID:
     "Your session needs a refresh. Reload the page and try again.",
-  AUTH_VERIFICATION_LINK_INVALID:
-    "This link is invalid or has expired. Request a new one below.",
   AUTH_SESSION_EXPIRED: "Your session has ended. Sign in again.",
   AUTH_SESSION_REVOKED:
     "For your security, you were signed out on all devices. Sign in again.",
@@ -40,8 +39,4 @@ export function describeError(error: unknown): ErrorDescription {
   return known
     ? { message: known }
     : { message: FALLBACK_MESSAGE, requestId: error.requestId };
-}
-
-export function hasErrorCode(error: unknown, code: string): boolean {
-  return error instanceof ApiError && error.code === code;
 }
