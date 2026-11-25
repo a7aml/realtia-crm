@@ -1,14 +1,787 @@
-// Prisma schema for Realtia.
-// Models are intentionally empty: entities will be defined from docs/ first.
-// Connection URLs live in prisma.config.ts (CLI) and the app's env (runtime).
+// Prisma schema for Realtia. Source of truth: docs/database_rules.md §4.
+// Change only through migrations (database_rules.md §6).
 
 generator client {
-  provider               = "prisma-client"
-  output                 = "../src/generated/prisma"
-  moduleFormat           = "esm"
-  importFileExtension    = "js"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
 }
 
 datasource db {
   provider = "postgresql"
+}
+
+// ─────────────────────────── ENUMS ───────────────────────────
+
+enum UserRole {
+  ADMIN
+  AGENT
+  CLIENT
+  OWNER
+}
+
+enum UserStatus {
+  INVITED
+  ACTIVE
+  SUSPENDED
+}
+
+enum ClientIntent {
+  BUY
+  RENT
+  BOTH
+}
+
+enum ClientStatus {
+  LEAD
+  ACTIVE
+  CLOSED
+  LOST
+}
+
+enum OwnerType {
+  SELLER
+  LANDLORD
+  BOTH
+}
+
+enum ListingType {
+  SALE
+  RENT
+}
+
+enum PropertyType {
+  APARTMENT
+  CONDO
+  HOUSE
+  TOWNHOUSE
+  VILLA
+  STUDIO
+  COMMERCIAL
+  LAND
+  OTHER
+}
+
+enum PropertyStatus {
+  DRAFT
+  AVAILABLE
+  RESERVED
+  UNDER_OFFER
+  SOLD
+  RENTED
+  WITHDRAWN
+}
+
+enum ViewingStatus {
+  REQUESTED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum DealStage {
+  NEW
+  VIEWING
+  OFFER
+  NEGOTIATION
+  CONTRACT
+  WON
+  LOST
+}
+
+enum OfferStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  COUNTERED
+  WITHDRAWN
+  EXPIRED
+}
+
+enum OfferParty {
+  CLIENT
+  OWNER
+}
+
+enum ContractType {
+  SALE
+  RENTAL
+}
+
+enum ContractStatus {
+  DRAFT
+  SENT
+  SIGNED
+  ACTIVE
+  COMPLETED
+  TERMINATED
+  EXPIRED
+}
+
+enum ActivityType {
+  CALL
+  EMAIL
+  MEETING
+  NOTE
+  MESSAGE
+  WHATSAPP
+  SMS
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum ConversationType {
+  AGENT_CLIENT
+  AGENT_OWNER
+}
+
+enum DocumentType {
+  IDENTITY
+  CONTRACT
+  FLOOR_PLAN
+  TITLE_DEED
+  FINANCIAL
+  OTHER
+}
+
+enum CommissionStatus {
+  PENDING
+  APPROVED
+  PAID
+  CANCELLED
+}
+
+enum NotificationType {
+  VIEWING_REQUESTED
+  VIEWING_UPDATED
+  OFFER_RECEIVED
+  OFFER_UPDATED
+  CONTRACT_UPDATED
+  MESSAGE_RECEIVED
+  TASK_DUE
+  SYSTEM
+}
+
+enum VerificationTokenType {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+// ─────────────────────── USERS & AUTH ───────────────────────
+
+model User {
+  id              String     @id @default(uuid(7)) @db.Uuid
+  email           String     @unique @db.VarChar(255)
+  passwordHash    String
+  role            UserRole
+  status          UserStatus @default(ACTIVE)
+  firstName       String     @db.VarChar(100)
+  lastName        String     @db.VarChar(100)
+  phone           String?    @db.VarChar(30)
+  avatarUrl       String?
+  emailVerifiedAt DateTime?  @db.Timestamptz(6)
+  lastLoginAt     DateTime?  @db.Timestamptz(6)
+  createdAt       DateTime   @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime   @updatedAt @db.Timestamptz(6)
+  deletedAt       DateTime?  @db.Timestamptz(6)
+
+  agentProfile       AgentProfile?
+  client             Client?
+  owner              Owner?
+  refreshTokens      RefreshToken[]
+  verificationTokens VerificationToken[]
+  notifications      Notification[]
+  conversations      ConversationParticipant[]
+  sentMessages       Message[]
+  activities         Activity[]
+  tasksAssigned      Task[]                    @relation("TaskAssignee")
+  tasksCreated       Task[]                    @relation("TaskCreator")
+  offersCreated      Offer[]
+  documentsUploaded  Document[]
+  stageChanges       DealStageHistory[]
+  auditLogs          AuditLog[]
+
+  @@index([role, status])
+  @@map("users")
+}
+
+model RefreshToken {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  userId       String    @db.Uuid
+  tokenHash    String    @unique
+  familyId     String    @db.Uuid
+  expiresAt    DateTime  @db.Timestamptz(6)
+  revokedAt    DateTime? @db.Timestamptz(6)
+  replacedById String?   @db.Uuid
+  userAgent    String?   @db.VarChar(500)
+  ipAddress    String?   @db.VarChar(45)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("refresh_tokens")
+}
+
+model VerificationToken {
+  id        String                @id @default(uuid(7)) @db.Uuid
+  userId    String                @db.Uuid
+  type      VerificationTokenType
+  tokenHash String                @unique
+  expiresAt DateTime              @db.Timestamptz(6)
+  usedAt    DateTime?             @db.Timestamptz(6)
+  createdAt DateTime              @default(now()) @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+  @@map("verification_tokens")
+}
+
+// ───────────────────────── PEOPLE ─────────────────────────
+
+model AgentProfile {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  userId         String   @unique @db.Uuid
+  licenseNumber  String?  @unique @db.VarChar(50)
+  bio            String?  @db.Text
+  commissionRate Decimal? @db.Decimal(5, 2)
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  clients     Client[]
+  owners      Owner[]
+  properties  Property[]
+  viewings    Viewing[]
+  deals       Deal[]
+  commissions Commission[]
+
+  @@map("agent_profiles")
+}
+
+model LeadSource {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  name      String   @unique @db.VarChar(100)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  clients Client[]
+
+  @@map("lead_sources")
+}
+
+model Client {
+  id              String       @id @default(uuid(7)) @db.Uuid
+  userId          String?      @unique @db.Uuid
+  assignedAgentId String?      @db.Uuid
+  leadSourceId    String?      @db.Uuid
+  firstName       String       @db.VarChar(100)
+  lastName        String       @db.VarChar(100)
+  email           String?      @db.VarChar(255)
+  phone           String?      @db.VarChar(30)
+  intent          ClientIntent
+  status          ClientStatus @default(LEAD)
+  notes           String?      @db.Text
+  lostReason      String?      @db.VarChar(500)
+  createdAt       DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime     @updatedAt @db.Timestamptz(6)
+  deletedAt       DateTime?    @db.Timestamptz(6)
+
+  user            User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  assignedAgent   AgentProfile?     @relation(fields: [assignedAgentId], references: [id], onDelete: SetNull)
+  leadSource      LeadSource?       @relation(fields: [leadSourceId], references: [id], onDelete: SetNull)
+  preference      ClientPreference?
+  savedProperties SavedProperty[]
+  viewings        Viewing[]
+  deals           Deal[]
+  activities      Activity[]
+  tasks           Task[]
+  documents       Document[]
+
+  @@index([assignedAgentId, status])
+  @@index([leadSourceId])
+  @@index([email])
+  @@index([phone])
+  @@index([status, createdAt])
+  @@map("clients")
+}
+
+model ClientPreference {
+  id            String         @id @default(uuid(7)) @db.Uuid
+  clientId      String         @unique @db.Uuid
+  listingType   ListingType?
+  minBudget     Decimal?       @db.Decimal(14, 2)
+  maxBudget     Decimal?       @db.Decimal(14, 2)
+  currency      String?        @db.Char(3)
+  propertyTypes PropertyType[]
+  areas         String[]
+  minBedrooms   Int?
+  maxBedrooms   Int?
+  minBathrooms  Int?
+  minSizeSqm    Decimal?       @db.Decimal(10, 2)
+  maxSizeSqm    Decimal?       @db.Decimal(10, 2)
+  mustHaves     String[]
+  moveInDate    DateTime?      @db.Timestamptz(6)
+  createdAt     DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime       @updatedAt @db.Timestamptz(6)
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([areas], type: Gin)
+  @@index([propertyTypes], type: Gin)
+  @@index([maxBudget])
+  @@map("client_preferences")
+}
+
+model Owner {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  userId          String?   @unique @db.Uuid
+  assignedAgentId String?   @db.Uuid
+  type            OwnerType
+  firstName       String    @db.VarChar(100)
+  lastName        String    @db.VarChar(100)
+  email           String?   @db.VarChar(255)
+  phone           String?   @db.VarChar(30)
+  notes           String?   @db.Text
+  createdAt       DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(6)
+  deletedAt       DateTime? @db.Timestamptz(6)
+
+  user          User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  assignedAgent AgentProfile? @relation(fields: [assignedAgentId], references: [id], onDelete: SetNull)
+  properties    Property[]
+  activities    Activity[]
+  tasks         Task[]
+  documents     Document[]
+
+  @@index([assignedAgentId])
+  @@index([email])
+  @@map("owners")
+}
+
+// ──────────────────────── PROPERTIES ────────────────────────
+
+model Property {
+  id           String         @id @default(uuid(7)) @db.Uuid
+  ownerId      String         @db.Uuid
+  agentId      String?        @db.Uuid
+  title        String         @db.VarChar(200)
+  description  String?        @db.Text
+  listingType  ListingType
+  propertyType PropertyType
+  status       PropertyStatus @default(DRAFT)
+  price        Decimal        @db.Decimal(14, 2)
+  currency     String         @db.Char(3)
+  addressLine  String         @db.VarChar(255)
+  city         String         @db.VarChar(100)
+  district     String?        @db.VarChar(100)
+  postalCode   String?        @db.VarChar(20)
+  country      String         @db.Char(2)
+  latitude     Decimal?       @db.Decimal(9, 6)
+  longitude    Decimal?       @db.Decimal(9, 6)
+  bedrooms     Int?
+  bathrooms    Int?
+  sizeSqm      Decimal?       @db.Decimal(10, 2)
+  yearBuilt    Int?
+  features     String[]
+  publishedAt  DateTime?      @db.Timestamptz(6)
+  createdAt    DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime       @updatedAt @db.Timestamptz(6)
+  deletedAt    DateTime?      @db.Timestamptz(6)
+
+  owner         Owner           @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  agent         AgentProfile?   @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  images        PropertyImage[]
+  savedBy       SavedProperty[]
+  viewings      Viewing[]
+  deals         Deal[]
+  activities    Activity[]
+  tasks         Task[]
+  documents     Document[]
+  conversations Conversation[]
+
+  @@index([ownerId])
+  @@index([agentId])
+  @@index([status, listingType])
+  @@index([city, district])
+  @@index([price])
+  @@index([status, listingType, propertyType, price])
+  @@index([features], type: Gin)
+  // Created in migration add_search_and_partial_indexes (needs pg_trgm).
+  // Declared here so Prisma does not try to drop it.
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "properties_title_trgm_idx")
+  @@map("properties")
+}
+
+model PropertyImage {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  propertyId String   @db.Uuid
+  url        String
+  storageKey String   @unique
+  sortOrder  Int      @default(0)
+  isCover    Boolean  @default(false)
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId, sortOrder])
+  @@map("property_images")
+}
+
+model SavedProperty {
+  clientId   String   @db.Uuid
+  propertyId String   @db.Uuid
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+
+  client   Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@id([clientId, propertyId])
+  @@index([propertyId])
+  @@map("saved_properties")
+}
+
+// ───────────────────── VIEWINGS & DEALS ─────────────────────
+
+model Viewing {
+  id              String        @id @default(uuid(7)) @db.Uuid
+  propertyId      String        @db.Uuid
+  clientId        String        @db.Uuid
+  agentId         String        @db.Uuid
+  dealId          String?       @db.Uuid
+  scheduledAt     DateTime      @db.Timestamptz(6)
+  durationMinutes Int           @default(30)
+  status          ViewingStatus @default(REQUESTED)
+  feedback        String?       @db.Text
+  rating          Int?
+  cancelReason    String?       @db.VarChar(500)
+  createdAt       DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime      @updatedAt @db.Timestamptz(6)
+
+  property Property     @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  client   Client       @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  agent    AgentProfile @relation(fields: [agentId], references: [id], onDelete: Restrict)
+  deal     Deal?        @relation(fields: [dealId], references: [id], onDelete: SetNull)
+
+  @@index([agentId, scheduledAt])
+  @@index([propertyId, scheduledAt])
+  @@index([clientId])
+  @@index([dealId])
+  @@index([status, scheduledAt])
+  @@map("viewings")
+}
+
+model Deal {
+  id             String      @id @default(uuid(7)) @db.Uuid
+  clientId       String      @db.Uuid
+  propertyId     String      @db.Uuid
+  agentId        String      @db.Uuid
+  dealType       ListingType
+  stage          DealStage   @default(NEW)
+  expectedValue  Decimal?    @db.Decimal(14, 2)
+  finalValue     Decimal?    @db.Decimal(14, 2)
+  currency       String      @db.Char(3)
+  lostReason     String?     @db.VarChar(500)
+  stageChangedAt DateTime    @default(now()) @db.Timestamptz(6)
+  closedAt       DateTime?   @db.Timestamptz(6)
+  version        Int         @default(0)
+  createdAt      DateTime    @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime    @updatedAt @db.Timestamptz(6)
+  deletedAt      DateTime?   @db.Timestamptz(6)
+
+  client       Client             @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  property     Property           @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  agent        AgentProfile       @relation(fields: [agentId], references: [id], onDelete: Restrict)
+  viewings     Viewing[]
+  offers       Offer[]
+  contract     Contract?
+  commission   Commission?
+  stageHistory DealStageHistory[]
+  activities   Activity[]
+  tasks        Task[]
+  documents    Document[]
+
+  @@index([agentId, stage])
+  @@index([clientId])
+  @@index([propertyId])
+  @@map("deals")
+}
+
+model DealStageHistory {
+  id          String     @id @default(uuid(7)) @db.Uuid
+  dealId      String     @db.Uuid
+  fromStage   DealStage?
+  toStage     DealStage
+  changedById String?    @db.Uuid
+  note        String?    @db.VarChar(500)
+  changedAt   DateTime   @default(now()) @db.Timestamptz(6)
+
+  deal      Deal  @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  changedBy User? @relation(fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([dealId, changedAt])
+  @@map("deal_stage_history")
+}
+
+model Offer {
+  id            String      @id @default(uuid(7)) @db.Uuid
+  dealId        String      @db.Uuid
+  parentOfferId String?     @db.Uuid
+  madeBy        OfferParty
+  amount        Decimal     @db.Decimal(14, 2)
+  currency      String      @db.Char(3)
+  status        OfferStatus @default(PENDING)
+  conditions    String?     @db.Text
+  expiresAt     DateTime?   @db.Timestamptz(6)
+  respondedAt   DateTime?   @db.Timestamptz(6)
+  createdById   String?     @db.Uuid
+  createdAt     DateTime    @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime    @updatedAt @db.Timestamptz(6)
+
+  deal          Deal    @relation(fields: [dealId], references: [id], onDelete: Restrict)
+  parentOffer   Offer?  @relation("OfferCounters", fields: [parentOfferId], references: [id], onDelete: SetNull)
+  counterOffers Offer[] @relation("OfferCounters")
+  createdBy     User?   @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([dealId, createdAt])
+  @@index([status])
+  @@map("offers")
+}
+
+model Contract {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  dealId     String         @unique @db.Uuid
+  documentId String?        @unique @db.Uuid
+  type       ContractType
+  status     ContractStatus @default(DRAFT)
+  price      Decimal        @db.Decimal(14, 2)
+  currency   String         @db.Char(3)
+  deposit    Decimal?       @db.Decimal(14, 2)
+  startDate  DateTime       @db.Timestamptz(6)
+  endDate    DateTime?      @db.Timestamptz(6)
+  signedAt   DateTime?      @db.Timestamptz(6)
+  terms      String?        @db.Text
+  createdAt  DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime       @updatedAt @db.Timestamptz(6)
+
+  deal     Deal      @relation(fields: [dealId], references: [id], onDelete: Restrict)
+  document Document? @relation(fields: [documentId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([endDate])
+  @@map("contracts")
+}
+
+model Commission {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  dealId    String           @unique @db.Uuid
+  agentId   String           @db.Uuid
+  amount    Decimal          @db.Decimal(14, 2)
+  currency  String           @db.Char(3)
+  rate      Decimal?         @db.Decimal(5, 2)
+  status    CommissionStatus @default(PENDING)
+  paidAt    DateTime?        @db.Timestamptz(6)
+  createdAt DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime         @updatedAt @db.Timestamptz(6)
+
+  deal  Deal         @relation(fields: [dealId], references: [id], onDelete: Restrict)
+  agent AgentProfile @relation(fields: [agentId], references: [id], onDelete: Restrict)
+
+  @@index([agentId, status])
+  @@map("commissions")
+}
+
+// ─────────────────── ACTIVITIES & TASKS ───────────────────
+
+model Activity {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  type        ActivityType
+  subject     String?      @db.VarChar(200)
+  body        String?      @db.Text
+  occurredAt  DateTime     @default(now()) @db.Timestamptz(6)
+  createdById String       @db.Uuid
+  clientId    String?      @db.Uuid
+  ownerId     String?      @db.Uuid
+  propertyId  String?      @db.Uuid
+  dealId      String?      @db.Uuid
+  createdAt   DateTime     @default(now()) @db.Timestamptz(6)
+
+  createdBy User      @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  client    Client?   @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  owner     Owner?    @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  property  Property? @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  deal      Deal?     @relation(fields: [dealId], references: [id], onDelete: SetNull)
+
+  @@index([clientId, occurredAt])
+  @@index([ownerId, occurredAt])
+  @@index([dealId, occurredAt])
+  @@index([propertyId])
+  @@index([createdById])
+  @@map("activities")
+}
+
+model Task {
+  id           String       @id @default(uuid(7)) @db.Uuid
+  title        String       @db.VarChar(200)
+  description  String?      @db.Text
+  dueAt        DateTime?    @db.Timestamptz(6)
+  status       TaskStatus   @default(TODO)
+  priority     TaskPriority @default(MEDIUM)
+  assignedToId String       @db.Uuid
+  createdById  String       @db.Uuid
+  clientId     String?      @db.Uuid
+  ownerId      String?      @db.Uuid
+  propertyId   String?      @db.Uuid
+  dealId       String?      @db.Uuid
+  completedAt  DateTime?    @db.Timestamptz(6)
+  createdAt    DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime     @updatedAt @db.Timestamptz(6)
+
+  assignedTo User      @relation("TaskAssignee", fields: [assignedToId], references: [id], onDelete: Restrict)
+  createdBy  User      @relation("TaskCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  client     Client?   @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  owner      Owner?    @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  property   Property? @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  deal       Deal?     @relation(fields: [dealId], references: [id], onDelete: SetNull)
+
+  @@index([assignedToId, status, dueAt])
+  @@index([clientId])
+  @@index([ownerId])
+  @@index([propertyId])
+  @@index([dealId])
+  @@map("tasks")
+}
+
+// ───────────────────────── CHAT ─────────────────────────
+
+model Conversation {
+  id            String           @id @default(uuid(7)) @db.Uuid
+  type          ConversationType
+  propertyId    String?          @db.Uuid
+  lastMessageAt DateTime?        @db.Timestamptz(6)
+  createdAt     DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime         @updatedAt @db.Timestamptz(6)
+
+  property     Property?                 @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  participants ConversationParticipant[]
+  messages     Message[]
+
+  @@index([propertyId])
+  @@index([lastMessageAt])
+  @@map("conversations")
+}
+
+model ConversationParticipant {
+  conversationId String    @db.Uuid
+  userId         String    @db.Uuid
+  joinedAt       DateTime  @default(now()) @db.Timestamptz(6)
+  lastReadAt     DateTime? @db.Timestamptz(6)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+  @@index([userId])
+  @@map("conversation_participants")
+}
+
+model Message {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  conversationId String    @db.Uuid
+  senderId       String    @db.Uuid
+  body           String    @db.Text
+  editedAt       DateTime? @db.Timestamptz(6)
+  deletedAt      DateTime? @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(6)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id], onDelete: Restrict)
+
+  @@index([conversationId, createdAt])
+  @@index([senderId])
+  @@map("messages")
+}
+
+// ─────────────────────── DOCUMENTS ───────────────────────
+
+model Document {
+  id           String       @id @default(uuid(7)) @db.Uuid
+  type         DocumentType
+  fileName     String       @db.VarChar(255)
+  mimeType     String       @db.VarChar(100)
+  sizeBytes    Int
+  storageKey   String       @unique
+  isPrivate    Boolean      @default(true)
+  uploadedById String       @db.Uuid
+  propertyId   String?      @db.Uuid
+  dealId       String?      @db.Uuid
+  clientId     String?      @db.Uuid
+  ownerId      String?      @db.Uuid
+  createdAt    DateTime     @default(now()) @db.Timestamptz(6)
+  deletedAt    DateTime?    @db.Timestamptz(6)
+
+  uploadedBy User      @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  property   Property? @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  deal       Deal?     @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  client     Client?   @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  owner      Owner?    @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  contract   Contract?
+
+  @@index([propertyId])
+  @@index([dealId])
+  @@index([clientId])
+  @@index([ownerId])
+  @@map("documents")
+}
+
+// ──────────────────── NOTIFICATIONS & AUDIT ────────────────────
+
+model Notification {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  userId    String           @db.Uuid
+  type      NotificationType
+  title     String           @db.VarChar(200)
+  body      String?          @db.Text
+  data      Json?
+  readAt    DateTime?        @db.Timestamptz(6)
+  createdAt DateTime         @default(now()) @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  actorId    String?  @db.Uuid
+  action     String   @db.VarChar(100)
+  entityType String   @db.VarChar(50)
+  entityId   String   @db.Uuid
+  changes    Json?
+  ipAddress  String?  @db.VarChar(45)
+  requestId  String?  @db.VarChar(64)
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorId, createdAt])
+  @@map("audit_logs")
 }
