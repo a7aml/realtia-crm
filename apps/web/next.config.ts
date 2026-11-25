@@ -1,10 +1,10 @@
 import type { NextConfig } from "next";
+import { serverEnv } from "./src/config/server-env";
 import { env } from "./src/lib/env";
 import { buildSecurityHeaders } from "./src/lib/security-headers";
 
 const securityHeaders = buildSecurityHeaders({
   isProduction: process.env.NODE_ENV === "production",
-  apiUrl: env.NEXT_PUBLIC_API_URL,
   socketUrl: env.NEXT_PUBLIC_SOCKET_URL,
 });
 
@@ -21,7 +21,24 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    return [
+      { source: "/(.*)", headers: securityHeaders },
+      // The admin area is not linked anywhere; keep it out of search engines.
+      {
+        source: "/admin/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+    ];
+  },
+  // The browser only talks to this site. /api/* is forwarded to the API, so
+  // its httpOnly cookies are first-party (they would not be sent cross-site).
+  async rewrites() {
+    return [
+      {
+        source: "/api/:path*",
+        destination: `${serverEnv.API_ORIGIN}/api/:path*`,
+      },
+    ];
   },
 };
 

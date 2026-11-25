@@ -1,6 +1,5 @@
 interface SecurityHeadersOptions {
   isProduction: boolean;
-  apiUrl: string;
   socketUrl: string;
 }
 
@@ -20,10 +19,10 @@ function toWebSocketOrigin(url: string): string {
  * `unsafe-eval` is only needed by the dev server.
  */
 function buildContentSecurityPolicy(options: SecurityHeadersOptions): string {
-  const { isProduction, apiUrl, socketUrl } = options;
+  const { isProduction, socketUrl } = options;
+  // API calls go to /api on this site ('self'); only Socket.io connects out.
   const connectSources = [
     "'self'",
-    new URL(apiUrl).origin,
     new URL(socketUrl).origin,
     toWebSocketOrigin(socketUrl),
   ];
