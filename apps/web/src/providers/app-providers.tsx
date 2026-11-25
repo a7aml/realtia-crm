@@ -1,9 +1,9 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ThemeProvider } from "next-themes";
 import { type ReactNode, useState } from "react";
 import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 function createQueryClient(): QueryClient {
   return new QueryClient({
@@ -13,20 +13,15 @@ function createQueryClient(): QueryClient {
   });
 }
 
-/** Theme (system by default), server state (TanStack Query) and toasts. */
+/** Server state (TanStack Query), tooltips and toasts. Light mode only. */
 export function AppProviders({ children }: { children: ReactNode }) {
   const [queryClient] = useState(createQueryClient);
   return (
-    <ThemeProvider
-      attribute="class"
-      defaultTheme="system"
-      enableSystem
-      disableTransitionOnChange
-    >
-      <QueryClientProvider client={queryClient}>
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
         {children}
         <Toaster position="bottom-right" />
-      </QueryClientProvider>
-    </ThemeProvider>
+      </TooltipProvider>
+    </QueryClientProvider>
   );
 }

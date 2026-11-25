@@ -116,8 +116,8 @@ Apply rule #6 when nesting.
   - in progress (negotiation, pending, requested) → `info` or `warning`
   - negative (lost, rejected, cancelled, overdue) → `destructive`
   - neutral (draft, new, withdrawn) → `muted`
-- **Contrast:** text ≥ 4.5:1, large text and UI elements ≥ 3:1 (WCAG AA), in both themes.
-- **Dark mode** supported from day one through tokens (`next-themes`). Every screen checked in light and dark.
+- **Contrast:** text ≥ 4.5:1, large text and UI elements ≥ 3:1 (WCAG AA).
+- **Light mode only.** One light theme, defined by the tokens. No dark mode.
 
 ---
 
@@ -232,6 +232,6 @@ Use **shadcn/ui** components. Don't build a new button, input, dialog, dropdown,
 - [ ] Only tokens for color, spacing, type, radius, shadow.
 - [ ] One primary action; clear hierarchy.
 - [ ] Loading, empty, error and no-results states implemented.
-- [ ] Works in light + dark mode, on mobile/tablet/desktop.
+- [ ] Light mode only; works on mobile/tablet/desktop.
 - [ ] Keyboard accessible, visible focus, contrast AA, `aria-label` on icon buttons.
 - [ ] Uses existing shadcn/ui components and lucide icons only.
