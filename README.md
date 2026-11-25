@@ -54,9 +54,18 @@ Every variable is listed with a description in the example files:
 
 A pre-commit hook (Husky + lint-staged) formats and lints staged files. CI runs audit, format check, lint, type-check, tests and build for both apps on every PR.
 
+## Authentication (local)
+
+- Open http://localhost:3000, choose **Create account** (Client or Owner).
+- Emails are not sent in development: the confirmation link is printed in the **API log** (`Development email: verify your email`). Open it in the browser.
+- Admin accounts are never created through sign-up. Create one with `npm run admin:create` (in `apps/api`), then sign in at http://localhost:3000/admin/sign-in (not linked anywhere). The demo seed already has `admin@realtia.test`.
+- The web app forwards `/api/*` to the API (`API_ORIGIN` in `apps/web/.env.local`), so the browser only talks to port 3000.
+- How it works and why: [docs/adr/0005-authentication.md](docs/adr/0005-authentication.md).
+
 ## API basics
 
-- `GET /health/live`: process is up. `GET /health/ready`: database reachable.
+- `GET /health/live`: process is up. `GET /health/ready`: database and Redis reachable.
+- All other routes are under `/api` and require sign-in unless marked public.
 - Every response carries `X-Request-Id`; every error uses one JSON shape (see [docs/errors.md](docs/errors.md)).
 
 ## Database
@@ -81,7 +90,9 @@ npm run db:seed      # wipe local data and load demo data (safe to re-run)
 | `npm run db:status` | Show migration status | Anywhere |
 | `npm run db:studio` | Browse data in Prisma Studio | Local |
 
-**Port already in use?** If another PostgreSQL already listens on 5432, set `POSTGRES_PORT=5433` in the root `.env` and use port 5433 in `apps/api/.env` (`DATABASE_URL`, `DIRECT_URL`).
+**Port already in use?** If another PostgreSQL already listens on 5432, set `POSTGRES_PORT=5433` in the root `.env` and use port 5433 in `apps/api/.env` (`DATABASE_URL`, `DIRECT_URL`). Same for Redis: `REDIS_PORT=6380` in the root `.env` and `REDIS_URL=redis://localhost:6380` in `apps/api/.env`.
+
+**Tests:** `npm run test:e2e` (in `apps/api`) needs Postgres and Redis running. It uses a separate `<db>_test` database, created and migrated automatically, so demo data is never touched.
 
 ### Demo accounts (local only)
 

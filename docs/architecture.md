@@ -11,18 +11,27 @@ Current state of the system. Update this file in the same PR as any change to se
 | Worker | `apps/api/src/worker.ts` | NestJS, BullMQ | Railway | Not started (added with the first queue) |
 | AI | `apps/ai` | FastAPI | — | Not started |
 | Database | `apps/api/prisma` | PostgreSQL 17 | Neon (local: Docker) | Schema, migrations and seed in place |
-| Redis | — | Redis 7.4 | Railway (local: Docker) | Available locally, not used yet |
+| Redis | — | Redis 7.4 | Railway (local: Docker) | Rate limits and sign-in lockout |
 
-## Request flow (API)
+## Request flow
 
 ```
-request
+browser → web (Next.js) → /api/* forwarded to the API (cookies stay first-party)
+
+API request
   → pino-http          assigns requestId (X-Request-Id), logs the request at the end
-  → helmet, CORS, body limit
+  → helmet, cookie-parser, CORS, body limit
+  → global guards, in order:
+      ThrottlerGuard   per-IP limits in Redis (stricter on auth routes)
+      CsrfGuard        X-CSRF-Token must match the realtia_csrf cookie (non-GET)
+      JwtAuthGuard     access-token cookie, user reloaded; skipped for @Public()
+      RolesGuard       @Roles(...)
   → ValidationPipe     (global, whitelist + forbidNonWhitelisted)
   → Controller → Service → Repository → PrismaService
   → AllExceptionsFilter  every error → one JSON shape (see errors.md)
 ```
+
+Auth design and the production client-IP requirement: [adr/0005-authentication.md](adr/0005-authentication.md).
 
 ## What exists in the API
 
@@ -33,12 +42,18 @@ request
 - `src/common/swagger/` — OpenAPI at `/docs` (not mounted in production).
 - `src/common/security/` — `password-hasher` (argon2id): the only password hasher, used by the seed now and by auth later.
 - `src/prisma/` — the single `PrismaService` (Prisma 7 + `pg` adapter, pool size from `DATABASE_POOL_SIZE`). With the adapter, `$connect()` does not open a connection; `/health/ready` is the real database check.
-- `src/health/` — `GET /health/live` (process up), `GET /health/ready` (database reachable).
+- `src/health/` — `GET /health/live` (process up), `GET /health/ready` (database and Redis reachable).
+- `src/common/auth/`, `src/common/rate-limit/`, `src/common/redis/` — auth decorators and cookie contract, Redis throttler storage, shared Redis client.
+- `src/modules/auth/` — sign-up, email verification, sign-in (portal and admin), refresh, sign-out, me; guards; token and session services.
+- `src/modules/users/` — the only access to the `users` table. `src/modules/mail/` — `MailSender` port with a development (log) adapter.
+- `scripts/create-admin.ts` — `npm run admin:create`.
 
 ## What exists in the web app
 
-- Security headers + CSP (`src/lib/security-headers.ts`), env validation (`src/lib/env.ts`).
+- Security headers + CSP (`src/lib/security-headers.ts`), env validation (`src/lib/env.ts`, `src/config/server-env.ts`), `/api/*` forwarding (`next.config.ts`).
 - Root `error.tsx` and `not-found.tsx`.
+- `src/lib/api-client.ts` — the one API client: CSRF header, error shape, one refresh-and-retry on 401 (shared across tabs with a Web Lock).
+- Pages: `/` (landing), `/sign-in`, `/sign-up`, `/verify-email`, `/admin/sign-in` (unlinked, noindex), `/account`. Auth UI lives in `src/features/auth/`.
 
 ## Database (`apps/api/prisma`)
 
@@ -50,4 +65,4 @@ request
 
 ## Not built yet (added when a feature needs them)
 
-Repositories, Auth (JWT + `RolesGuard`), Redis client, cache, rate limiting with Redis storage, BullMQ worker, Socket.io gateway with Redis adapter, Sentry, file storage adapter, a performance seed (10k+ rows for `EXPLAIN ANALYZE`, §5.6), TanStack Query + API client in the web app.
+Business-feature repositories, password reset, Google sign-in, admin screens (agent invitations), cache, BullMQ worker, Socket.io gateway with Redis adapter, Sentry, file storage adapter, a performance seed (10k+ rows for `EXPLAIN ANALYZE`, §5.6).
