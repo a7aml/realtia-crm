@@ -1,53 +1,56 @@
-import type { NestExpressApplication } from '@nestjs/platform-express';
-import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import type { App } from 'supertest/types.js';
-import { AppModule } from '../src/app.module.js';
-import { configureApp } from '../src/app.setup.js';
+import { createTestApp, type TestContext } from './support/test-app.js';
 
 describe('App (e2e)', () => {
-  let app: NestExpressApplication;
-  let server: App;
+  let context: TestContext;
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    app = moduleRef.createNestApplication<NestExpressApplication>({
-      bufferLogs: true,
-    });
-    configureApp(app);
-    await app.init();
-    server = app.getHttpServer();
+    context = await createTestApp();
   });
 
   afterAll(async () => {
-    await app.close();
+    await context.app.close();
   });
 
   it('GET /health/live answers 200 with a request id', async () => {
-    const response = await request(server).get('/health/live').expect(200);
+    const response = await request(context.server)
+      .get('/health/live')
+      .expect(200);
 
     expect(response.body.status).toBe('ok');
     expect(response.headers['x-request-id']).toBeDefined();
   });
 
-  it('returns the standard error shape for an unknown route', async () => {
-    const response = await request(server)
-      .get('/does-not-exist')
-      .set('X-Request-Id', 'e2e-req-1')
-      .expect(404);
+  it('GET /health/ready checks the database and Redis', async () => {
+    const response = await request(context.server)
+      .get('/health/ready')
+      .expect(200);
 
-    expect(response.body).toMatchObject({
-      statusCode: 404,
-      code: 'COMMON_NOT_FOUND',
-      requestId: 'e2e-req-1',
-      details: [],
+    expect(response.body.info).toMatchObject({
+      database: { status: 'up' },
+      redis: { status: 'up' },
     });
   });
 
+  it.each(['/api/does-not-exist', '/does-not-exist'])(
+    'returns the standard error shape for an unknown route (%s)',
+    async (path) => {
+      const response = await request(context.server)
+        .get(path)
+        .set('X-Request-Id', 'e2e-req-1')
+        .expect(404);
+
+      expect(response.body).toMatchObject({
+        statusCode: 404,
+        code: 'COMMON_NOT_FOUND',
+        requestId: 'e2e-req-1',
+        details: [],
+      });
+    },
+  );
+
   it('sends security headers and hides the framework', async () => {
-    const response = await request(server).get('/health/live');
+    const response = await request(context.server).get('/health/live');
 
     expect(response.headers['x-content-type-options']).toBe('nosniff');
     expect(response.headers['x-powered-by']).toBeUndefined();

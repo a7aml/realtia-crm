@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config';
+import { buildE2eEnv } from './test/support/e2e-env.js';
 
 export default defineConfig({
   resolve: { tsconfigPaths: true },
@@ -6,12 +7,13 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.e2e-spec.ts'],
-    // Self-contained test env: no .env file or running database needed.
-    env: {
-      NODE_ENV: 'test',
-      LOG_LEVEL: 'fatal',
-      CORS_ORIGINS: 'http://localhost:3000',
-      DATABASE_URL: 'postgresql://test:test@localhost:5432/test',
-    },
+    // Needs Postgres and Redis (npm run services:up). Uses a separate
+    // "<db>_test" database that is migrated before the run.
+    env: buildE2eEnv(),
+    globalSetup: ['./test/support/global-setup.ts'],
+    // One shared database: test files must not run at the same time.
+    fileParallelism: false,
+    hookTimeout: 60_000,
+    testTimeout: 30_000,
   },
 });
