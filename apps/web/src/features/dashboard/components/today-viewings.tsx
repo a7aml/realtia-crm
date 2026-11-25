@@ -1,0 +1,130 @@
+"use client";
+
+import { BedDouble, CalendarX, Plus, Ruler, Tag } from "lucide-react";
+import { EmptyState, SectionError } from "@/components/data-states";
+import { StatusBadge } from "@/components/status-badge";
+import { UnavailableAction } from "@/components/unavailable-action";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { formatAreaSqft, formatMoney, formatTime } from "@/lib/format";
+import { VIEWING_STATUS } from "@/lib/status-colors";
+import { useTodayViewings } from "../hooks/use-dashboard-data";
+import type { TodayViewing } from "../types";
+
+function ViewingRow({ viewing }: { viewing: TodayViewing }) {
+  const status = VIEWING_STATUS[viewing.status];
+  return (
+    <li className="grid gap-3 border-t py-4 first:border-t-0 sm:grid-cols-[6rem_1fr_auto]">
+      <div className="flex gap-2 sm:flex-col sm:gap-0">
+        <span className="text-sm font-medium tabular-nums">
+          {formatTime(viewing.startsAt)}
+        </span>
+        <span className="text-xs text-muted-foreground">
+          {viewing.district}
+        </span>
+      </div>
+      <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-medium">{viewing.propertyTitle}</span>
+          <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
+        </div>
+        <span className="text-sm text-muted-foreground">
+          {viewing.clientName} · {viewing.clientNote}
+        </span>
+        <span className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground tabular-nums">
+          <span className="inline-flex items-center gap-1">
+            <BedDouble className="size-3.5" aria-hidden="true" />
+            {viewing.bedrooms} beds
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <Ruler className="size-3.5" aria-hidden="true" />
+            {formatAreaSqft(viewing.sizeSqm)}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <Tag className="size-3.5" aria-hidden="true" />
+            {formatMoney(viewing.price)}
+          </span>
+        </span>
+      </div>
+      <UnavailableAction>
+        <Button
+          variant="ghost"
+          className="justify-self-start text-primary sm:justify-self-end"
+        >
+          View details
+        </Button>
+      </UnavailableAction>
+    </li>
+  );
+}
+
+function ViewingsBody() {
+  const { data, error, refetch } = useTodayViewings();
+  if (error)
+    return <SectionError error={error} onRetry={() => void refetch()} />;
+  if (!data) {
+    return (
+      <div
+        className="flex flex-col gap-4 py-2"
+        aria-busy="true"
+        aria-label="Loading viewings"
+      >
+        {[0, 1, 2].map((row) => (
+          <Skeleton key={row} className="h-16 w-full" />
+        ))}
+      </div>
+    );
+  }
+  if (data.length === 0) {
+    return (
+      <EmptyState
+        icon={CalendarX}
+        title="No viewings today"
+        description="Scheduled viewings for today will appear here."
+      />
+    );
+  }
+  return (
+    <ul>
+      {data.map((viewing) => (
+        <ViewingRow key={viewing.id} viewing={viewing} />
+      ))}
+    </ul>
+  );
+}
+
+export function TodayViewings() {
+  const { data } = useTodayViewings();
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          Today&apos;s viewings
+          {data && (
+            <span className="ml-2 text-sm font-normal text-muted-foreground">
+              {data.length} scheduled
+            </span>
+          )}
+        </CardTitle>
+        <CardAction>
+          <UnavailableAction>
+            <Button variant="outline">
+              <Plus aria-hidden="true" />
+              Schedule viewing
+            </Button>
+          </UnavailableAction>
+        </CardAction>
+      </CardHeader>
+      <CardContent>
+        <ViewingsBody />
+      </CardContent>
+    </Card>
+  );
+}
