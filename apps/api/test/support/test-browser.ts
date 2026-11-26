@@ -27,6 +27,14 @@ export class TestBrowser {
     return this.agent.post(path).set(CSRF_HEADER, this.csrfToken).send(body);
   }
 
+  patch(path: string, body?: object) {
+    return this.agent.patch(path).set(CSRF_HEADER, this.csrfToken).send(body);
+  }
+
+  delete(path: string) {
+    return this.agent.delete(path).set(CSRF_HEADER, this.csrfToken);
+  }
+
   signIn(email: string, password: string, path = '/api/auth/sign-in') {
     return this.post(path, { email, password });
   }
