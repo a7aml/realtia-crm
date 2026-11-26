@@ -6,6 +6,9 @@ const VALID_ENV = {
   REDIS_URL: 'redis://localhost:6379',
   JWT_ACCESS_SECRET: 'a'.repeat(32),
   REFRESH_TOKEN_SECRET: 'b'.repeat(32),
+  CLOUDINARY_CLOUD_NAME: 'demo',
+  CLOUDINARY_API_KEY: '123',
+  CLOUDINARY_API_SECRET: 'secret',
 };
 
 describe('validateEnv', () => {
@@ -55,5 +58,10 @@ describe('validateEnv', () => {
         COOKIE_SECURE: 'false',
       }),
     ).toThrow(/COOKIE_SECURE/);
+  });
+
+  it('requires the Cloudinary credentials', () => {
+    const { CLOUDINARY_API_SECRET: _secret, ...withoutSecret } = VALID_ENV;
+    expect(() => validateEnv(withoutSecret)).toThrow(/CLOUDINARY_API_SECRET/);
   });
 });

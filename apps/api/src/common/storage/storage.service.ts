@@ -1,0 +1,43 @@
+/**
+ * What the browser needs for a direct, signed upload: POST the file as
+ * multipart form data to `uploadUrl`, with every entry of `fields`.
+ */
+export interface UploadTicket {
+  uploadUrl: string;
+  storageKey: string;
+  fields: Record<string, string>;
+  /** Unix seconds; the provider refuses the signature after this. */
+  expiresAt: number;
+}
+
+/** A file the provider really holds, as it reports it. */
+export interface StoredAsset {
+  storageKey: string;
+  /** Lower-case file format detected from the content, e.g. "jpg". */
+  format: string;
+  bytes: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * File storage (Adapter pattern, engineering principles §3). Business code
+ * depends only on this; `CloudinaryStorageAdapter` is the implementation.
+ * An abstract class so it can be the Nest injection token.
+ */
+export abstract class StorageService {
+  /**
+   * Signs a direct image upload into `folder` (e.g. `properties/<id>`).
+   * The storage key is chosen here, never by the browser.
+   */
+  abstract createImageUpload(folder: string): UploadTicket;
+
+  /** The asset, or null when the provider has no such file. */
+  abstract findAsset(storageKey: string): Promise<StoredAsset | null>;
+
+  /** Idempotent: deleting a missing asset succeeds. */
+  abstract deleteAsset(storageKey: string): Promise<void>;
+
+  /** Public delivery URL, resized to `width` and in a modern format. */
+  abstract imageUrl(storageKey: string, width: number): string;
+}

@@ -60,9 +60,17 @@ const authSchema = z.object({
   COOKIE_SECURE: booleanString(true),
 });
 
+// Listing photos (docs/business/storage.md). Find them in the Cloudinary console.
+const storageSchema = z.object({
+  CLOUDINARY_CLOUD_NAME: z.string().min(1),
+  CLOUDINARY_API_KEY: z.string().min(1),
+  CLOUDINARY_API_SECRET: z.string().min(1),
+});
+
 export const envSchema = serverSchema
   .extend(dataSchema.shape)
   .extend(authSchema.shape)
+  .extend(storageSchema.shape)
   .superRefine((env, context) => {
     if (env.JWT_ACCESS_SECRET === env.REFRESH_TOKEN_SECRET) {
       context.addIssue({

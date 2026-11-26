@@ -11,6 +11,7 @@ import { AppConfigModule } from './config/app-config.module.js';
 import { AppConfigService } from './config/app-config.service.js';
 import { HealthModule } from './health/health.module.js';
 import { CacheModule } from './common/cache/cache.module.js';
+import { StorageModule } from './common/storage/storage.module.js';
 import { AdminDashboardModule } from './modules/admin-dashboard/admin-dashboard.module.js';
 import { AgentsModule } from './modules/agents/agents.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
@@ -25,6 +26,7 @@ import { RolesGuard } from './modules/auth/guards/roles.guard.js';
       inject: [AppConfigService],
       useFactory: (config: AppConfigService) =>
         buildLoggerParams({
+          service: 'api',
           nodeEnv: config.nodeEnv,
           logLevel: config.logLevel,
           appVersion: config.appVersion,
@@ -33,6 +35,7 @@ import { RolesGuard } from './modules/auth/guards/roles.guard.js';
     RedisModule,
     RateLimitModule,
     CacheModule,
+    StorageModule,
     HealthModule,
     AuthModule,
     AgentsModule,

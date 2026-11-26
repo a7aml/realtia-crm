@@ -1,0 +1,29 @@
+import type { JobsOptions } from 'bullmq';
+
+/** One queue per domain area (scalability rules §3). */
+export const MEDIA_QUEUE = 'media';
+
+export const MediaJobName = {
+  DELETE_ASSET: 'delete-asset',
+} as const;
+
+/** Carried by every job so worker logs share the request's id. */
+export interface JobMeta {
+  correlationId: string | null;
+}
+
+export interface DeleteAssetJobData {
+  storageKey: string;
+  meta: JobMeta;
+}
+
+const KEEP_COMPLETED_JOBS = 1_000;
+const KEEP_FAILED_JOBS = 5_000;
+
+/** Retries with exponential backoff; finished jobs are trimmed so Redis stays small. */
+export const DEFAULT_JOB_OPTIONS: JobsOptions = {
+  attempts: 5,
+  backoff: { type: 'exponential', delay: 2_000 },
+  removeOnComplete: KEEP_COMPLETED_JOBS,
+  removeOnFail: KEEP_FAILED_JOBS,
+};

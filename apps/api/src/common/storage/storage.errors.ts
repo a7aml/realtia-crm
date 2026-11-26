@@ -1,0 +1,40 @@
+import { HttpStatus } from '@nestjs/common';
+import { AppException } from '../exceptions/app.exception.js';
+import { MAX_IMAGE_BYTES } from './storage.constants.js';
+
+/** File storage error codes. Documented in docs/errors.md. */
+export enum StorageErrorCode {
+  UPLOAD_NOT_FOUND = 'STORAGE_UPLOAD_NOT_FOUND',
+  FILE_TOO_LARGE = 'STORAGE_FILE_TOO_LARGE',
+  FILE_TYPE_NOT_ALLOWED = 'STORAGE_FILE_TYPE_NOT_ALLOWED',
+  UNAVAILABLE = 'STORAGE_UNAVAILABLE',
+}
+
+const MAX_MEGABYTES = MAX_IMAGE_BYTES / (1024 * 1024);
+
+export const storageErrors = {
+  uploadNotFound: () =>
+    new AppException({
+      code: StorageErrorCode.UPLOAD_NOT_FOUND,
+      message: 'The uploaded file was not found. Upload it again.',
+      status: HttpStatus.BAD_REQUEST,
+    }),
+  fileTooLarge: () =>
+    new AppException({
+      code: StorageErrorCode.FILE_TOO_LARGE,
+      message: `Photos can be at most ${MAX_MEGABYTES} MB.`,
+      status: HttpStatus.BAD_REQUEST,
+    }),
+  fileTypeNotAllowed: () =>
+    new AppException({
+      code: StorageErrorCode.FILE_TYPE_NOT_ALLOWED,
+      message: 'Only JPG, PNG and WebP photos are allowed.',
+      status: HttpStatus.BAD_REQUEST,
+    }),
+  unavailable: () =>
+    new AppException({
+      code: StorageErrorCode.UNAVAILABLE,
+      message: 'File storage is not available. Try again in a moment.',
+      status: HttpStatus.SERVICE_UNAVAILABLE,
+    }),
+};
