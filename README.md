@@ -27,10 +27,13 @@ npm run setup          # creates missing env files from the examples, installs r
 npm run services:up    # starts Postgres 17 and Redis on 127.0.0.1
 
 cd apps/api && npm run start:dev   # http://localhost:3001  (Swagger: /docs)
+cd apps/api && npm run start:worker  # background jobs (queues), no HTTP
 cd apps/web && npm run dev         # http://localhost:3000
 ```
 
 `npm run services:down` stops the containers (data is kept in Docker volumes).
+
+Photo uploads need a Cloudinary account: put its cloud name, API key and secret in `apps/api/.env` (`CLOUDINARY_*`). With the placeholder values the app and the tests run, but uploads fail. Why it works this way: [ADR 0008](docs/adr/0008-file-storage-and-queue.md).
 
 ## Environment variables
 
@@ -47,6 +50,7 @@ Every variable is listed with a description in the example files:
 | Script | api | web |
 | --- | --- | --- |
 | Dev server | `npm run start:dev` | `npm run dev` |
+| Worker (queues) | `npm run start:worker` (prod: `npm run start:worker:prod`) | — |
 | Lint / format | `npm run lint`, `npm run format` | `npm run lint`, `npm run format` |
 | Type-check | `npm run typecheck` | `npm run typecheck` |
 | Tests | `npm test`, `npm run test:e2e` | — |
