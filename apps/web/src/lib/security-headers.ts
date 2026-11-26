@@ -1,12 +1,21 @@
 interface SecurityHeadersOptions {
   isProduction: boolean;
   socketUrl: string;
+  /** Images are allowed from this Cloudinary account only. */
+  cloudinaryCloudName: string;
 }
 
 interface Header {
   key: string;
   value: string;
 }
+
+// Listing photos come from Cloudinary's CDN; the browser uploads them
+// straight to Cloudinary with a signature from the API (ADR 0008).
+const CLOUDINARY_IMAGE_ORIGIN = "https://res.cloudinary.com";
+const cloudinaryImages = (cloudName: string) =>
+  `${CLOUDINARY_IMAGE_ORIGIN}/${encodeURIComponent(cloudName)}/`;
+const CLOUDINARY_UPLOAD_ORIGIN = "https://api.cloudinary.com";
 
 /** The websocket origin matching an http(s) URL, for Socket.io connections. */
 function toWebSocketOrigin(url: string): string {
@@ -19,18 +28,20 @@ function toWebSocketOrigin(url: string): string {
  * `unsafe-eval` is only needed by the dev server.
  */
 function buildContentSecurityPolicy(options: SecurityHeadersOptions): string {
-  const { isProduction, socketUrl } = options;
-  // API calls go to /api on this site ('self'); only Socket.io connects out.
+  const { isProduction, socketUrl, cloudinaryCloudName } = options;
+  // API calls go to /api on this site ('self'); Socket.io and photo
+  // uploads connect out.
   const connectSources = [
     "'self'",
     new URL(socketUrl).origin,
     toWebSocketOrigin(socketUrl),
+    CLOUDINARY_UPLOAD_ORIGIN,
   ];
   return [
     "default-src 'self'",
     `script-src 'self' 'unsafe-inline'${isProduction ? "" : " 'unsafe-eval'"}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' blob: data:",
+    `img-src 'self' blob: data: ${cloudinaryImages(cloudinaryCloudName)}`,
     "font-src 'self'",
     `connect-src ${[...new Set(connectSources)].join(" ")}`,
     "object-src 'none'",

@@ -1,3 +1,4 @@
+import type { Abstract, Type } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { Redis } from 'ioredis';
@@ -13,11 +14,24 @@ export interface TestContext {
   prisma: PrismaService;
 }
 
-/** The real app, with the same setup as production. */
-export async function createTestApp(): Promise<TestContext> {
-  const moduleRef = await Test.createTestingModule({
-    imports: [AppModule],
-  }).compile();
+/** A provider replaced for a test file (e.g. external services). */
+export interface ProviderOverride {
+  token: Type | Abstract<unknown> | string | symbol;
+  value: unknown;
+}
+
+/**
+ * The real app, with the same setup as production. Overrides replace
+ * providers that call external services (storage, queues).
+ */
+export async function createTestApp(
+  overrides: ProviderOverride[] = [],
+): Promise<TestContext> {
+  const builder = Test.createTestingModule({ imports: [AppModule] });
+  for (const { token, value } of overrides) {
+    builder.overrideProvider(token).useValue(value);
+  }
+  const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({
     bufferLogs: true,
   });

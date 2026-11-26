@@ -7,23 +7,11 @@ import {
   pickByIndex,
   requireId,
 } from './helpers.js';
+import { demoImages } from './demo-images.js';
 import { PROPERTIES, type PropertyData } from './property-data.js';
 import type { Db, IdsByKey, SeededProperty, SeededUsers } from './types.js';
 
 const IMAGES_PER_PROPERTY = 3;
-const DEMO_IMAGE_BASE_URL = 'https://cdn.example.com';
-
-function buildImages(propertyKey: string) {
-  return Array.from({ length: IMAGES_PER_PROPERTY }, (_, index) => {
-    const storageKey = `demo/properties/${propertyKey}/${index + 1}.jpg`;
-    return {
-      url: `${DEMO_IMAGE_BASE_URL}/${storageKey}`,
-      storageKey,
-      sortOrder: index,
-      isCover: index === 0,
-    };
-  });
-}
 
 function buildAddress(property: PropertyData, index: number) {
   return {
@@ -55,7 +43,7 @@ async function createProperty(db: Db, input: CreatePropertyInput) {
       publishedAt: isPublished ? daysFromNow(-60 + index * 3) : null,
       ownerId,
       agentId: agentProfileId,
-      images: { create: buildImages(key) },
+      images: { create: demoImages(key, index, IMAGES_PER_PROPERTY) },
     },
     select: { id: true },
   });

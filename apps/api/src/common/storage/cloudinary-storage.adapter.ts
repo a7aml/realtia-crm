@@ -24,6 +24,9 @@ import {
 const DELIVERY_TYPE = 'authenticated';
 const RESOURCE_TYPE = 'image';
 const NOT_FOUND_STATUS = 404;
+// The last part of every key this adapter issues (randomUUID()).
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // destroy() answers with one of these when the asset is gone.
 const DELETED_RESULTS = new Set(['ok', 'not found']);
 
@@ -90,6 +93,14 @@ export class CloudinaryStorageAdapter extends StorageService {
       fields: { ...signed, api_key: this.apiKey, signature },
       expiresAt: timestamp + UPLOAD_SIGNATURE_TTL_SECONDS,
     };
+  }
+
+  isInFolder(storageKey: string, folder: string): boolean {
+    const prefix = `${this.rootFolder}/${folder}/`;
+    return (
+      storageKey.startsWith(prefix) &&
+      UUID_PATTERN.test(storageKey.slice(prefix.length))
+    );
   }
 
   async findAsset(storageKey: string): Promise<StoredAsset | null> {

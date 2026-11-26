@@ -32,6 +32,12 @@ export abstract class StorageService {
    */
   abstract createImageUpload(folder: string): UploadTicket;
 
+  /**
+   * True when `storageKey` is a key this service would issue for `folder`,
+   * so a browser cannot confirm a file from another folder or tenant.
+   */
+  abstract isInFolder(storageKey: string, folder: string): boolean;
+
   /** The asset, or null when the provider has no such file. */
   abstract findAsset(storageKey: string): Promise<StoredAsset | null>;
 

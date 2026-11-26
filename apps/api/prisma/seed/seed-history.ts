@@ -15,6 +15,7 @@ import {
 } from './helpers.js';
 import { generateHistory, type HistoryDeal } from './history-data.js';
 import type { Db, SeedRefs, SeededAgent } from './types.js';
+import { demoImages } from './demo-images.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PAID_AFTER_DAYS = 60;
@@ -68,6 +69,15 @@ async function createProperties(
       publishedAt: deal.property.createdAt,
     })),
     select: { id: true, addressLine: true },
+  });
+  // One cover photo each, so every published listing meets the publish rules.
+  await db.propertyImage.createMany({
+    data: rows.flatMap(({ id }, index) =>
+      demoImages(`history-${index + 1}`, index, 1).map((image) => ({
+        ...image,
+        propertyId: id,
+      })),
+    ),
   });
   return new Map(
     rows.map(({ id, addressLine }) => [addressLine.split(' ')[0] ?? '', id]),
