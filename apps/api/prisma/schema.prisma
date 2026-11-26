@@ -319,8 +319,8 @@ model Client {
 
   @@index([assignedAgentId, status])
   @@index([leadSourceId])
-  @@index([email])
-  @@index([phone])
+  // Duplicate guards and search are custom SQL (migration
+  // index_client_contacts): partial and expression indexes.
   @@index([status, createdAt])
   @@index([createdAt])
   @@index([assignedAgentId, createdAt])
