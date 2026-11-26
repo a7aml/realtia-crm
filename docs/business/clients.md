@@ -54,3 +54,7 @@ LOST → LEAD  (reopen)
 - A manual `LEAD → ACTIVE` is allowed, as well as the automatic one from the first viewing.
 - Preferences: min ≤ max applies to budget, bedrooms and size. Any currency is accepted; the default is `SGD`.
 - A phone number without a country code is treated as Singapore (+65), as for owners.
+- **Delete** is also refused when the client has deals: viewings and deals are both history (`CLIENT_HAS_HISTORY`).
+- **Inactive lead sources** are hidden from pickers but still shown on clients who already have them.
+- **Portal-linked clients** (with a login): agents edit the CRM email and phone; the login email does not change.
+- **Reopening** (`LOST → LEAD`) clears `lostReason`; the old reason stays in the audit log.
