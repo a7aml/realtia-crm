@@ -28,6 +28,7 @@ import { SessionsService } from './services/sessions.service.js';
     JwtAuthGuard,
     RolesGuard,
   ],
-  exports: [CsrfGuard, JwtAuthGuard, RolesGuard],
+  // SessionsService: other modules end a user's sessions (suspend, reset).
+  exports: [CsrfGuard, JwtAuthGuard, RolesGuard, SessionsService],
 })
 export class AuthModule {}

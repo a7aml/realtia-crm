@@ -12,6 +12,9 @@ const MESSAGES: Record<string, string> = {
   AUTH_TOO_MANY_ATTEMPTS:
     "Too many failed attempts for this email. Try again later.",
   AUTH_WEAK_PASSWORD: "Choose a stronger password.",
+  AUTH_CURRENT_PASSWORD_INVALID: "Your current password is not correct.",
+  AUTH_PASSWORD_UNCHANGED: "Choose a password different from the current one.",
+  AUTH_PASSWORD_CHANGE_REQUIRED: "Set a new password to continue.",
   AUTH_CSRF_INVALID:
     "Your session needs a refresh. Reload the page and try again.",
   AUTH_SESSION_EXPIRED: "Your session has ended. Sign in again.",

@@ -1,0 +1,57 @@
+import { Injectable } from '@nestjs/common';
+import type { RequestContext } from '../../common/auth/request-context.decorator.js';
+import { AuditRepository } from './audit.repository.js';
+
+/** Plain field values only, so a snapshot is always valid JSON. */
+export type AuditSnapshot = Record<string, string | number | boolean | null>;
+
+export interface AuditEntry {
+  action: string;
+  entityType: string;
+  entityId: string;
+  before?: AuditSnapshot | null;
+  after?: AuditSnapshot | null;
+}
+
+// Never stored in an audit log, whatever a caller passes (security rules §12).
+const SECRET_FIELDS = new Set([
+  'password',
+  'passwordHash',
+  'temporaryPassword',
+  'newPassword',
+  'currentPassword',
+  'token',
+  'tokenHash',
+]);
+
+function withoutSecrets(
+  snapshot: AuditSnapshot | null | undefined,
+): AuditSnapshot | null {
+  if (!snapshot) {
+    return null;
+  }
+  return Object.fromEntries(
+    Object.entries(snapshot).filter(([field]) => !SECRET_FIELDS.has(field)),
+  );
+}
+
+/** Append-only audit trail of admin write actions (docs/business/admin.md §1). */
+@Injectable()
+export class AuditService {
+  constructor(private readonly audit: AuditRepository) {}
+
+  record(context: RequestContext, entry: AuditEntry): Promise<void> {
+    return this.audit.create({
+      actorId: context.actorId,
+      requestId: context.requestId,
+      ipAddress: context.ipAddress,
+      action: entry.action,
+      entityType: entry.entityType,
+      entityId: entry.entityId,
+      changes: {
+        before: withoutSecrets(entry.before),
+        after: withoutSecrets(entry.after),
+      },
+    });
+  }
+}

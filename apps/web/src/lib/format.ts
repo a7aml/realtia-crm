@@ -99,3 +99,28 @@ function startOfDay(date: Date): Date {
 export function formatPercent(value: number): string {
   return `${Math.round(value)}%`;
 }
+
+const dateFormatter = new Intl.DateTimeFormat(LOCALE, {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+
+/** "26 Nov 2026": the one date format for tables and details. */
+export function formatDate(iso: string): string {
+  return dateFormatter.format(new Date(iso));
+}
+
+/** A rate stored as a decimal string ("2.50") → "2.5%". */
+export function formatRate(rate: string): string {
+  return `${Number(rate)}%`;
+}
+
+/** "Today, 10:30 AM", "Yesterday, 5:20 PM", else "22 Oct 2026" (for logs). */
+export function formatLogTime(iso: string, now = new Date()): string {
+  const days = Math.floor(
+    (startOfDay(now).getTime() - startOfDay(new Date(iso)).getTime()) /
+      86_400_000,
+  );
+  return days <= 1 ? formatRelativeDateTime(iso, now) : formatDate(iso);
+}

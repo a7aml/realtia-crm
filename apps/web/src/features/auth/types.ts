@@ -13,6 +13,8 @@ export interface CurrentUser {
   role: UserRole;
   firstName: string;
   lastName: string;
+  /** Set when an admin created or reset the password; nothing else works until it is changed. */
+  mustChangePassword: boolean;
 }
 
 export const ROLE_LABELS: Record<UserRole, string> = {

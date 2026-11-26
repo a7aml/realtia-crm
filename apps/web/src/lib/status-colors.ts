@@ -50,3 +50,24 @@ export const DEAL_STAGE: Record<
   WON: { label: "Won", tone: "success" },
   LOST: { label: "Lost", tone: "danger" },
 };
+
+export type AccountStatus = "ACTIVE" | "SUSPENDED";
+
+export const ACCOUNT_STATUS: Record<
+  AccountStatus,
+  { label: string; tone: StatusTone }
+> = {
+  ACTIVE: { label: "Active", tone: "success" },
+  SUSPENDED: { label: "Suspended", tone: "danger" },
+};
+
+export type CommissionStatus = "PENDING" | "APPROVED" | "PAID";
+
+export const COMMISSION_STATUS: Record<
+  CommissionStatus,
+  { label: string; tone: StatusTone }
+> = {
+  PENDING: { label: "Pending", tone: "warning" },
+  APPROVED: { label: "Approved", tone: "info" },
+  PAID: { label: "Paid", tone: "success" },
+};

@@ -33,6 +33,18 @@ export const authApi = {
     return response.user;
   },
 
+  /** Replaces the password and starts a fresh session (other devices are signed out). */
+  async changePassword(values: {
+    currentPassword: string;
+    newPassword: string;
+  }): Promise<CurrentUser> {
+    const response = await apiRequest<UserResponse>("/auth/change-password", {
+      method: "POST",
+      body: values,
+    });
+    return response.user;
+  },
+
   signOut(): Promise<void> {
     return apiRequest("/auth/sign-out", { method: "POST" });
   },

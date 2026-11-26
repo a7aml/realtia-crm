@@ -12,11 +12,16 @@ import { ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { AUTH_COOKIES } from '../../common/auth/auth-cookies.js';
 import type { AuthUser } from '../../common/auth/auth-user.js';
-import { CurrentUser, Public } from '../../common/auth/auth.decorators.js';
+import {
+  AllowedDuringPasswordChange,
+  CurrentUser,
+  Public,
+} from '../../common/auth/auth.decorators.js';
 import { readCookie } from '../../common/auth/read-cookie.js';
 import { AuthRateLimit } from '../../common/rate-limit/auth-rate-limit.decorator.js';
 import { AuthCookieWriter } from './auth-cookie.writer.js';
 import { authErrors } from './auth.errors.js';
+import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { SignInDto } from './dto/sign-in.dto.js';
 import { SignUpDto } from './dto/sign-up.dto.js';
 import {
@@ -134,9 +139,29 @@ export class AuthController {
     this.cookies.clearSession(response);
   }
 
+  @AllowedDuringPasswordChange()
   @Get('me')
   me(@CurrentUser() user: AuthUser): UserResponse {
     return { user };
+  }
+
+  /** Sets a new password; required first after an admin creates or resets it. */
+  @AllowedDuringPasswordChange()
+  @AuthRateLimit()
+  @Post('change-password')
+  @HttpCode(HttpStatus.OK)
+  async changePassword(
+    @CurrentUser() user: AuthUser,
+    @Body() body: ChangePasswordDto,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<UserResponse> {
+    const session = await this.auth.changePassword(
+      user.id,
+      body,
+      sessionMeta(request),
+    );
+    return this.respondWithSession(response, session);
   }
 
   private async signInWithScope(

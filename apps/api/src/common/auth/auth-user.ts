@@ -7,6 +7,8 @@ export interface AuthUser {
   role: UserRole;
   firstName: string;
   lastName: string;
+  /** While true the user may only change their password or sign out. */
+  mustChangePassword: boolean;
 }
 
 declare global {

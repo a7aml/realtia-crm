@@ -27,6 +27,14 @@ export class UsersService {
     });
   }
 
+  findCredentialsById(id: string): Promise<UserCredentials | null> {
+    return this.users.findCredentialsById(id);
+  }
+
+  setOwnPassword(id: string, passwordHash: string): Promise<void> {
+    return this.users.setOwnPassword(id, passwordHash);
+  }
+
   recordSignIn(id: string): Promise<void> {
     return this.users.recordSignIn(id, new Date());
   }

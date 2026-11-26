@@ -51,6 +51,13 @@ export class AppConfigService {
     return this.config.get('REDIS_URL', { infer: true });
   }
 
+  get agency(): AgencyConfig {
+    return {
+      currency: this.config.get('AGENCY_CURRENCY', { infer: true }),
+      timeZone: this.config.get('AGENCY_TIME_ZONE', { infer: true }),
+    };
+  }
+
   get rateLimit(): RateLimitConfig {
     return {
       perMinute: this.config.get('RATE_LIMIT_PER_MINUTE', { infer: true }),
@@ -73,6 +80,11 @@ export class AppConfigService {
       cookieSecure: get('COOKIE_SECURE'),
     };
   }
+}
+
+export interface AgencyConfig {
+  currency: string;
+  timeZone: string;
 }
 
 export interface RateLimitConfig {

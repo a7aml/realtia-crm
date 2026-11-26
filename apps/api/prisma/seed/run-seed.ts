@@ -4,6 +4,7 @@ import { seedActivities, seedTasks } from './seed-activities.js';
 import { seedChat, seedNotifications } from './seed-chat.js';
 import { seedClients } from './seed-clients.js';
 import { seedDeals } from './seed-deals.js';
+import { seedHistory } from './seed-history.js';
 import { seedLeadSources } from './seed-lead-sources.js';
 import { seedOwners } from './seed-owners.js';
 import { seedProperties } from './seed-properties.js';
@@ -30,6 +31,7 @@ export async function runSeed(prisma: PrismaClient): Promise<void> {
   await clearDatabase(prisma);
   const refs = await seedReferences(prisma);
   await seedDeals(prisma, refs);
+  await seedHistory(prisma, refs);
   await seedViewings(prisma, refs);
   await seedActivities(prisma, refs);
   await seedTasks(prisma, refs);

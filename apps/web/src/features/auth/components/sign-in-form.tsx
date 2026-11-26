@@ -11,10 +11,9 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { safeRedirectPath } from "@/lib/safe-redirect";
 import { authApi } from "../api/auth-api";
 import { describeError } from "../error-messages";
-import { homePathFor } from "../home-path";
+import { landingPathFor } from "../home-path";
 import { CURRENT_USER_KEY } from "../hooks/use-current-user";
 import { type SignInValues, signInSchema } from "../schemas/auth-schemas";
 import type { SignInScope } from "../types";
@@ -38,11 +37,7 @@ export function SignInForm({ scope }: SignInFormProps) {
     mutationFn: (values: SignInValues) => authApi.signIn(values, scope),
     onSuccess: (user) => {
       queryClient.setQueryData(CURRENT_USER_KEY, user);
-      router.replace(
-        next
-          ? safeRedirectPath(next, homePathFor(user.role))
-          : homePathFor(user.role),
-      );
+      router.replace(landingPathFor(user, next));
     },
   });
   const { errors } = form.formState;
