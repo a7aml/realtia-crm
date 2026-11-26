@@ -10,6 +10,10 @@ export const DEMO_ACCOUNTS = {
     'sarah.lim@realtia.test',
     'daniel.tan@realtia.test',
     'aisha.rahman@realtia.test',
+    'marcus.ng@realtia.test',
+    'priya.raman@realtia.test',
+    // Suspended: cannot sign in (shows the suspended state in the admin UI).
+    'jason.teo@realtia.test',
   ],
   client: 'client@realtia.test',
   owner: 'owner@realtia.test',

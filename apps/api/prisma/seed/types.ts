@@ -1,4 +1,4 @@
-import type { Prisma } from '../../src/generated/prisma/client.js';
+import type { Prisma, UserStatus } from '../../src/generated/prisma/client.js';
 
 /** A Prisma client or an interactive transaction: every seed step accepts both. */
 export type Db = Prisma.TransactionClient;
@@ -9,6 +9,8 @@ export type IdsByKey = Map<string, string>;
 export interface SeededAgent {
   userId: string;
   profileId: string;
+  status: UserStatus;
+  email: string;
 }
 
 export interface SeededUsers {

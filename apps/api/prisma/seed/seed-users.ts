@@ -1,6 +1,8 @@
-import { UserRole } from '../../src/generated/prisma/client.js';
+import { UserRole, UserStatus } from '../../src/generated/prisma/client.js';
 import { hashPassword } from '../../src/common/security/password-hasher.js';
+import { AGENTS, type AgentData } from './agent-data.js';
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from './demo-accounts.js';
+import { daysFromNow } from './helpers.js';
 import type { Db, SeededAgent, SeededUsers } from './types.js';
 
 interface PersonData {
@@ -10,48 +12,14 @@ interface PersonData {
   phone: string;
 }
 
-interface AgentData extends PersonData {
-  licenseNumber: string;
-  commissionRate: string;
-  bio: string;
-}
-
-const [SARAH_EMAIL, DANIEL_EMAIL, AISHA_EMAIL] = DEMO_ACCOUNTS.agents;
-
-const AGENTS: AgentData[] = [
-  {
-    email: SARAH_EMAIL,
-    firstName: 'Sarah',
-    lastName: 'Lim',
-    phone: '+6591234501',
-    licenseNumber: 'R012345A',
-    commissionRate: '2.00',
-    bio: 'Condo and HDB resale specialist in the central region.',
-  },
-  {
-    email: DANIEL_EMAIL,
-    firstName: 'Daniel',
-    lastName: 'Tan',
-    phone: '+6591234502',
-    licenseNumber: 'R023456B',
-    commissionRate: '1.75',
-    bio: 'Landed homes and luxury rentals in the east.',
-  },
-  {
-    email: AISHA_EMAIL,
-    firstName: 'Aisha',
-    lastName: 'Rahman',
-    phone: '+6591234503',
-    licenseNumber: 'R034567C',
-    commissionRate: '2.25',
-    bio: 'First-time buyers and family rentals in the north-east.',
-  },
-];
-
 interface CreateUserInput extends PersonData {
   role: UserRole;
   passwordHash: string;
+  status?: UserStatus;
+  createdAt?: Date;
 }
+
+const DAYS_PER_MONTH = 30;
 
 async function createUser(db: Db, input: CreateUserInput): Promise<string> {
   const user = await db.user.create({
@@ -66,17 +34,24 @@ async function createAgent(
   agent: AgentData,
   passwordHash: string,
 ): Promise<SeededAgent> {
-  const { licenseNumber, commissionRate, bio, ...person } = agent;
+  const { licenseNumber, commissionRate, bio, joinedMonthsAgo, ...person } =
+    agent;
   const userId = await createUser(db, {
     ...person,
     role: UserRole.AGENT,
     passwordHash,
+    createdAt: daysFromNow(-joinedMonthsAgo * DAYS_PER_MONTH),
   });
   const profile = await db.agentProfile.create({
     data: { userId, licenseNumber, commissionRate, bio },
     select: { id: true },
   });
-  return { userId, profileId: profile.id };
+  return {
+    userId,
+    profileId: profile.id,
+    status: agent.status,
+    email: agent.email,
+  };
 }
 
 const ADMIN: PersonData = {
@@ -102,7 +77,7 @@ const OWNER_PORTAL_USER: PersonData = {
   phone: '+6598765501',
 };
 
-/** One admin, three agents, and one portal login for a client and an owner. */
+/** One admin, six agents (one suspended), and a portal login each for a client and an owner. */
 export async function seedUsers(db: Db): Promise<SeededUsers> {
   const passwordHash = await hashPassword(DEMO_PASSWORD);
   const withRole = (person: PersonData, role: UserRole) =>
