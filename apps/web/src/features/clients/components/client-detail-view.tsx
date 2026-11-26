@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  ArrowLeft,
-  CalendarDays,
-  Pencil,
-  SlidersHorizontal,
-  UserX,
-} from "lucide-react";
+import { ArrowLeft, Pencil, SlidersHorizontal, UserX } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
@@ -35,6 +29,7 @@ import { ClientActionsMenu } from "./client-actions-menu";
 import { ClientFormSheet } from "./client-form-sheet";
 import { ClientPreferencesSheet } from "./client-preferences-sheet";
 import { ClientStatusActions } from "./client-status-actions";
+import { RelatedViewings } from "@/features/viewings/components/related-viewings";
 
 function Section({
   id,
@@ -299,13 +294,11 @@ export function ClientDetailView({
         <Rows rows={contactRows} />
       </Section>
       <Preferences client={data} canEdit={canEdit} />
-      <Section id="viewings-heading" title="Viewings">
-        <EmptyState
-          icon={CalendarDays}
-          title="Viewings are coming soon"
-          description="Viewings booked for this client will be listed here."
-        />
-      </Section>
+      <RelatedViewings
+        mode={mode}
+        filter={{ clientId: data.id }}
+        canBook={data.status === "LEAD" || data.status === "ACTIVE"}
+      />
       {canEdit && (
         <ClientFormSheet
           open={editing}

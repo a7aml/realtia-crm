@@ -1,6 +1,4 @@
-import { CalendarDays } from "lucide-react";
 import type { ReactNode } from "react";
-import { EmptyState } from "@/components/data-states";
 import { Separator } from "@/components/ui/separator";
 import { formatAreaSqft, formatDate, formatPhone } from "@/lib/format";
 import {
@@ -137,18 +135,6 @@ export function PropertyContacts({
         </p>
       )}
       <Rows rows={rows} />
-    </Section>
-  );
-}
-
-export function PropertyViewings() {
-  return (
-    <Section id="viewings-heading" title="Viewings">
-      <EmptyState
-        icon={CalendarDays}
-        title="Viewings are coming soon"
-        description="Viewings booked for this listing will be listed here."
-      />
     </Section>
   );
 }
