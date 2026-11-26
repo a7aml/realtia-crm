@@ -55,3 +55,7 @@ WITHDRAWN → DRAFT (relist)
 - The **last photo** of a property that is not `DRAFT` cannot be deleted (`PROPERTY_PHOTO_REQUIRED`).
 - On their own listing, the listing agent sees other agents' viewings with **time and status only**, never the client's details.
 - The owner type does **not** limit the listing type.
+- **SOLD and RENTED listings are read-only**: no field, photo or status changes (Deals will own them). Every other status can be edited.
+- **Rent prices are monthly** amounts ("S$4,500 / month"); sale prices are the full price.
+- **Shared listings** show the listing agent's name but nothing about the owner (not even the name).
+- **Demo photos** (seed data) are static placeholder images served by the web app; their storage keys start with `demo/` and are never sent to Cloudinary.
