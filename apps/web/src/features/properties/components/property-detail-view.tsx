@@ -27,11 +27,8 @@ import {
 import { PropertyDeleteDialog } from "./property-delete-dialog";
 import { PropertyGallery } from "./property-gallery";
 import { PropertyPhotoManager } from "./property-photo-manager";
-import {
-  PropertyContacts,
-  PropertyFacts,
-  PropertyViewings,
-} from "./property-sections";
+import { RelatedViewings } from "@/features/viewings/components/related-viewings";
+import { PropertyContacts, PropertyFacts } from "./property-sections";
 import { PropertyStatusActions } from "./property-status-actions";
 
 function BackLink({ mode }: { mode: PropertiesMode }) {
@@ -169,7 +166,11 @@ export function PropertyDetailView({
       {canEdit && <PropertyPhotoManager property={data} />}
       <PropertyFacts property={data} />
       <PropertyContacts property={data} mode={mode} />
-      <PropertyViewings />
+      <RelatedViewings
+        mode={mode}
+        filter={{ propertyId: data.id }}
+        canBook={["AVAILABLE", "RESERVED", "UNDER_OFFER"].includes(data.status)}
+      />
     </div>
   );
 }

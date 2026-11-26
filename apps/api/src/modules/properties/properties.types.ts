@@ -117,6 +117,15 @@ export interface NewProperty extends PropertyFieldValues {
   agentId: string;
 }
 
+/** A listing as a viewing sees it: locked for the booking transaction. */
+export interface ViewableProperty {
+  id: string;
+  title: string;
+  status: PropertyStatus;
+  /** The listing agent's profile id. */
+  agentProfileId: string | null;
+}
+
 export interface NewPropertyImage {
   propertyId: string;
   storageKey: string;

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { type Prisma, PropertyStatus } from '../../generated/prisma/client.js';
+import { Prisma, PropertyStatus } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import type { DbClient } from '../../prisma/transaction-runner.js';
 import type { RecordScope } from '../access/record-scope.js';
@@ -7,6 +7,7 @@ import type {
   NewProperty,
   PropertyFieldValues,
   PropertyRecord,
+  ViewableProperty,
 } from './properties.types.js';
 import { SHARED_STATUSES } from './property-status.machine.js';
 
@@ -133,6 +134,26 @@ export class PropertiesRepository {
       select: PROPERTY_SELECT,
     });
     return toRecord(row);
+  }
+
+  /**
+   * Locks a live listing the agent may book on (their own, or another
+   * agent's shared listing) until the transaction ends. Locking the row
+   * serializes bookings on the same property for the overlap check.
+   */
+  async lockViewable(
+    id: string,
+    agentProfileId: string,
+    db: DbClient,
+  ): Promise<ViewableProperty | null> {
+    const rows = await db.$queryRaw<ViewableProperty[]>`
+      SELECT p.id, p.title, p.status, p."agentId" AS "agentProfileId"
+      FROM properties p
+      WHERE p.id = ${id}::uuid AND p."deletedAt" IS NULL
+        AND (p."agentId" = ${agentProfileId}::uuid
+             OR p.status::text IN (${Prisma.join([...SHARED_STATUSES])}))
+      FOR UPDATE`;
+    return rows[0] ?? null;
   }
 
   async findById(id: string, db: DbClient): Promise<PropertyRecord> {

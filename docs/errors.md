@@ -75,6 +75,25 @@ Routes under `/api/owners` (docs/business/owners.md). Agents read and write thei
 
 An invalid phone number is a validation error (`COMMON_VALIDATION_FAILED`, `details[0].field` = `phone`).
 
+## Viewings (`apps/api/src/modules/viewings/viewings.errors.ts`)
+
+Routes under `/api/viewings` (docs/business/viewings.md). Agents book and change their own viewings; on their own listings they also read other agents' viewings (time and status only). Admins read all and get `AUTH_FORBIDDEN` on writes.
+
+| Code | Status | Meaning | Likely cause / fix |
+|---|---|---|---|
+| `VIEWING_NOT_FOUND` | 404 | No viewing with this id that the user may see or change | Wrong id, or another agent's viewing (never revealed as 403). |
+| `VIEWING_CLIENT_INVALID` | 400 | The client is not one of the agent's live clients | `details[0].field` is `clientId`. |
+| `VIEWING_PROPERTY_UNAVAILABLE` | 409 | The listing is not open for viewings | Only `AVAILABLE`, `RESERVED` or `UNDER_OFFER` listings (own or shared). Also for a listing the agent cannot see. |
+| `VIEWING_IN_PAST` | 400 | The time is not in the future | Booking and rescheduling need a future time. |
+| `VIEWING_TIME_CONFLICT` | 409 | Overlaps a requested or confirmed viewing of the same agent or listing | Touching slots (one ends as the next starts) are allowed. Bookings are serialized per agent and per listing, so this also holds under races. |
+| `VIEWING_INVALID_STATUS_TRANSITION` | 409 | The status move is not allowed | REQUESTED → CONFIRMED → COMPLETED; REQUESTED/CONFIRMED → CANCELLED or NO_SHOW. |
+| `VIEWING_NOT_STARTED` | 409 | COMPLETED or NO_SHOW before the start time | Wait until the viewing has started. |
+| `VIEWING_CANCEL_REASON_REQUIRED` | 400 | CANCELLED without a reason | `details[0].field` is `cancelReason`. |
+| `VIEWING_NOT_RESCHEDULABLE` | 409 | Rescheduling a viewing that is not requested or confirmed | Book a new viewing instead. |
+| `VIEWING_FEEDBACK_NOT_ALLOWED` | 409 | Feedback before the viewing is completed | Mark it completed first. |
+
+`scheduledAt` must be an ISO date-time with its offset (e.g. `…+08:00` or `…Z`); a time without one is a validation error.
+
 ## Clients (`apps/api/src/modules/clients/clients.errors.ts`)
 
 Routes under `/api/clients` (docs/business/clients.md). Agents read and write their own clients; admins read all and get `AUTH_FORBIDDEN` on writes.

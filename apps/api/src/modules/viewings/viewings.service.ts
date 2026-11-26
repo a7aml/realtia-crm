@@ -1,0 +1,302 @@
+import { Injectable } from '@nestjs/common';
+import { ViewingStatus } from '../../generated/prisma/client.js';
+import type { AuthUser } from '../../common/auth/auth-user.js';
+import type { RequestContext } from '../../common/auth/request-context.decorator.js';
+import { AppException } from '../../common/exceptions/app.exception.js';
+import {
+  type DbClient,
+  TransactionRunner,
+} from '../../prisma/transaction-runner.js';
+import { AccessService } from '../access/access.service.js';
+import { AuditService } from '../audit/audit.service.js';
+import { ClientsService } from '../clients/clients.service.js';
+import { PropertiesService } from '../properties/properties.service.js';
+import {
+  type ChangeViewingStatusDto,
+  type CreateViewingDto,
+  DEFAULT_DURATION,
+  type RescheduleViewingDto,
+  type ViewingFeedbackDto,
+} from './dto/viewing-input.dto.js';
+import type { ListViewingsQueryDto } from './dto/list-viewings-query.dto.js';
+import type {
+  ViewingDto,
+  ViewingListResponseDto,
+} from './dto/viewing-responses.dto.js';
+import { viewingErrors } from './viewings.errors.js';
+import { toAuditSnapshot, toViewingDto } from './viewings.mapper.js';
+import { viewingsPolicy } from './viewings.policy.js';
+import { ViewingsRepository } from './viewings.repository.js';
+import type { ViewingRow } from './viewings.types.js';
+
+const ENTITY = 'Viewing';
+const MINUTE_MS = 60_000;
+
+/** Turns the other module's "not found" into this module's answer. */
+async function mapNotFound<T>(
+  work: Promise<T>,
+  code: string,
+  replacement: () => AppException,
+): Promise<T> {
+  try {
+    return await work;
+  } catch (error) {
+    if (error instanceof AppException && error.code === code) {
+      throw replacement();
+    }
+    throw error;
+  }
+}
+
+/** Viewings (docs/business/viewings.md). Agents book their own; admins read. */
+@Injectable()
+export class ViewingsService {
+  constructor(
+    private readonly viewings: ViewingsRepository,
+    private readonly access: AccessService,
+    private readonly clients: ClientsService,
+    private readonly properties: PropertiesService,
+    private readonly audit: AuditService,
+    private readonly transactions: TransactionRunner,
+  ) {}
+
+  async list(
+    user: AuthUser,
+    query: ListViewingsQueryDto,
+  ): Promise<ViewingListResponseDto> {
+    const scope = await this.access.scopeFor(user);
+    const { rows, total } = await this.viewings.list({ ...query, scope });
+    const now = new Date();
+    return {
+      items: rows.map((row) => toViewingDto(row, scope, now)),
+      page: query.page,
+      pageSize: query.pageSize,
+      total,
+    };
+  }
+
+  async get(user: AuthUser, id: string): Promise<ViewingDto> {
+    const scope = await this.access.scopeFor(user);
+    const row = await this.viewings.findReadable(id, scope);
+    if (!row) throw viewingErrors.notFound();
+    return toViewingDto(row, scope, new Date());
+  }
+
+  /**
+   * §3: own client, open listing (own or shared), future time, no overlap
+   * for the agent or the listing; a LEAD client becomes ACTIVE. Locks are
+   * taken in one order (agent → property → client) to avoid deadlocks.
+   */
+  async create(
+    user: AuthUser,
+    input: CreateViewingDto,
+    context: RequestContext,
+  ): Promise<ViewingDto> {
+    const agentId = await this.writerAgentId(user);
+    viewingsPolicy.assertFuture(input.scheduledAt, new Date());
+    const durationMinutes = input.durationMinutes ?? DEFAULT_DURATION;
+    return this.writeAndShow(agentId, async (tx) => {
+      await this.holdSlot(agentId, input.propertyId, tx);
+      await mapNotFound(
+        this.clients.holdForViewing(input.clientId, agentId, context, tx),
+        'CLIENT_NOT_FOUND',
+        viewingErrors.clientInvalid,
+      );
+      await this.assertFree(agentId, input, durationMinutes, null, tx);
+      const id = await this.viewings.create(
+        {
+          agentId,
+          clientId: input.clientId,
+          propertyId: input.propertyId,
+          scheduledAt: input.scheduledAt,
+          durationMinutes,
+          notes: input.notes ?? null,
+        },
+        tx,
+      );
+      const created = await this.viewings.findById(id, tx);
+      await this.record(context, 'viewing.created', id, { after: created }, tx);
+      return created;
+    });
+  }
+
+  /** §4: a requested or confirmed viewing moves, with the same checks. */
+  async reschedule(
+    user: AuthUser,
+    id: string,
+    input: RescheduleViewingDto,
+    context: RequestContext,
+  ): Promise<ViewingDto> {
+    const agentId = await this.writerAgentId(user);
+    viewingsPolicy.assertFuture(input.scheduledAt, new Date());
+    const current = await this.viewings.findReadable(id, {
+      kind: 'agent',
+      agentProfileId: agentId,
+    });
+    if (!current || current.agentProfileId !== agentId) {
+      throw viewingErrors.notFound();
+    }
+    const durationMinutes = input.durationMinutes ?? current.durationMinutes;
+    return this.writeAndShow(agentId, async (tx) => {
+      await this.holdSlot(agentId, current.propertyId, tx);
+      const before = await this.lockOwn(id, agentId, tx);
+      viewingsPolicy.assertReschedulable(before.status);
+      await this.assertFree(
+        agentId,
+        { propertyId: before.propertyId, scheduledAt: input.scheduledAt },
+        durationMinutes,
+        id,
+        tx,
+      );
+      await this.viewings.reschedule(
+        id,
+        input.scheduledAt,
+        durationMinutes,
+        tx,
+      );
+      const after = await this.viewings.findById(id, tx);
+      await this.record(
+        context,
+        'viewing.rescheduled',
+        id,
+        { before, after },
+        tx,
+      );
+      return after;
+    });
+  }
+
+  /** §4: the state machine; cancelling needs a reason. */
+  async changeStatus(
+    user: AuthUser,
+    id: string,
+    input: ChangeViewingStatusDto,
+    context: RequestContext,
+  ): Promise<ViewingDto> {
+    const agentId = await this.writerAgentId(user);
+    const reason = input.cancelReason ?? null;
+    return this.writeAndShow(agentId, async (tx) => {
+      const before = await this.lockOwn(id, agentId, tx);
+      viewingsPolicy.assertTransition(before, input.status, reason, new Date());
+      const cancelReason =
+        input.status === ViewingStatus.CANCELLED ? reason : before.cancelReason;
+      await this.viewings.setStatus(id, input.status, cancelReason, tx);
+      const after = await this.viewings.findById(id, tx);
+      await this.record(
+        context,
+        'viewing.status_changed',
+        id,
+        { before, after },
+        tx,
+      );
+      return after;
+    });
+  }
+
+  /** §4: feedback and a 1–5 rating, once completed. */
+  async saveFeedback(
+    user: AuthUser,
+    id: string,
+    input: ViewingFeedbackDto,
+    context: RequestContext,
+  ): Promise<ViewingDto> {
+    const agentId = await this.writerAgentId(user);
+    return this.writeAndShow(agentId, async (tx) => {
+      const before = await this.lockOwn(id, agentId, tx);
+      viewingsPolicy.assertFeedbackAllowed(before.status);
+      await this.viewings.setFeedback(id, input.feedback, input.rating, tx);
+      const after = await this.viewings.findById(id, tx);
+      await this.record(
+        context,
+        'viewing.feedback_saved',
+        id,
+        { before, after },
+        tx,
+      );
+      return after;
+    });
+  }
+
+  /** Locks the agent's calendar, then the listing (open for viewings). */
+  private async holdSlot(
+    agentId: string,
+    propertyId: string,
+    tx: DbClient,
+  ): Promise<void> {
+    await this.viewings.lockAgentCalendar(agentId, tx);
+    const property = await mapNotFound(
+      this.properties.holdForViewing(propertyId, agentId, tx),
+      'PROPERTY_NOT_FOUND',
+      viewingErrors.propertyUnavailable,
+    );
+    viewingsPolicy.assertBookable(property.status);
+  }
+
+  private async assertFree(
+    agentId: string,
+    input: { propertyId: string; scheduledAt: Date },
+    durationMinutes: number,
+    excludeId: string | null,
+    tx: DbClient,
+  ): Promise<void> {
+    const start = input.scheduledAt;
+    const end = new Date(start.getTime() + durationMinutes * MINUTE_MS);
+    const busy = await this.viewings.hasOverlap(
+      {
+        agentProfileId: agentId,
+        propertyId: input.propertyId,
+        start,
+        end,
+        excludeId,
+      },
+      tx,
+    );
+    if (busy) throw viewingErrors.timeConflict();
+  }
+
+  private async lockOwn(
+    id: string,
+    agentId: string,
+    tx: DbClient,
+  ): Promise<ViewingRow> {
+    const row = await this.viewings.lockOwn(id, agentId, tx);
+    if (!row) throw viewingErrors.notFound();
+    return row;
+  }
+
+  private async writeAndShow(
+    agentId: string,
+    work: (tx: DbClient) => Promise<ViewingRow>,
+  ): Promise<ViewingDto> {
+    const row = await this.transactions.run(work);
+    return toViewingDto(
+      row,
+      { kind: 'agent', agentProfileId: agentId },
+      new Date(),
+    );
+  }
+
+  private async writerAgentId(user: AuthUser): Promise<string> {
+    return viewingsPolicy.writerAgentId(await this.access.scopeFor(user));
+  }
+
+  private record(
+    context: RequestContext,
+    action: string,
+    entityId: string,
+    change: { before?: ViewingRow; after?: ViewingRow },
+    tx: DbClient,
+  ): Promise<void> {
+    return this.audit.record(
+      context,
+      {
+        action,
+        entityType: ENTITY,
+        entityId,
+        before: change.before ? toAuditSnapshot(change.before) : null,
+        after: change.after ? toAuditSnapshot(change.after) : null,
+      },
+      tx,
+    );
+  }
+}

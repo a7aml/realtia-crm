@@ -58,3 +58,5 @@ REQUESTED / CONFIRMED → NO_SHOW   (only after the scheduled time)
 - Only `REQUESTED` and `CONFIRMED` viewings block a time slot.
 - No buffer between viewings: only real overlaps conflict.
 - A migration adds the `notes` column to `viewings`.
+- Rescheduling also needs the listing to still be open for viewings (`AVAILABLE`, `RESERVED` or `UNDER_OFFER`), like booking.
+- On their own listing, the listing agent sees other agents' viewings as busy slots: time, status and the booking agent, never the client, notes or feedback.
