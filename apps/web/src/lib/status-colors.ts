@@ -93,3 +93,15 @@ export const PROPERTY_STATUS: Record<
   RENTED: { label: "Rented", tone: "success" },
   WITHDRAWN: { label: "Withdrawn", tone: "neutral" },
 };
+
+export type ClientStatus = "LEAD" | "ACTIVE" | "CLOSED" | "LOST";
+
+export const CLIENT_STATUS: Record<
+  ClientStatus,
+  { label: string; tone: StatusTone }
+> = {
+  LEAD: { label: "Lead", tone: "info" },
+  ACTIVE: { label: "Active", tone: "success" },
+  CLOSED: { label: "Closed", tone: "neutral" },
+  LOST: { label: "Lost", tone: "danger" },
+};

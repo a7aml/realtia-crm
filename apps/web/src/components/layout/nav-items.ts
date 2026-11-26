@@ -9,6 +9,7 @@ import {
   ListChecks,
   MessageSquare,
   Settings,
+  UserRound,
   Users,
 } from "lucide-react";
 
@@ -27,7 +28,7 @@ export const AGENT_NAV: NavItem[] = [
     icon: LayoutDashboard,
     isAvailable: true,
   },
-  { label: "Clients", href: "/clients", icon: Users, isAvailable: false },
+  { label: "Clients", href: "/clients", icon: Users, isAvailable: true },
   { label: "Owners", href: "/owners", icon: KeyRound, isAvailable: true },
   {
     label: "Properties",
@@ -66,6 +67,12 @@ export const ADMIN_NAV: NavItem[] = [
     isAvailable: true,
   },
   { label: "Agents", href: "/admin/agents", icon: Users, isAvailable: true },
+  {
+    label: "Clients",
+    href: "/admin/clients",
+    icon: UserRound,
+    isAvailable: true,
+  },
   {
     label: "Owners",
     href: "/admin/owners",
