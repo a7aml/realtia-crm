@@ -62,6 +62,19 @@ Returned by the routes that confirm an upload (docs/business/storage.md).
 | `STORAGE_FILE_TYPE_NOT_ALLOWED` | 400 | The stored file is not jpg, png or webp | The type is read from the content, not the file name. Convert the photo. |
 | `STORAGE_UNAVAILABLE` | 503 | Cloudinary did not answer or failed | Check the Cloudinary status page and the `CLOUDINARY_*` variables; retry. Logged with the requestId. |
 
+## Owners (`apps/api/src/modules/owners/owners.errors.ts`)
+
+Routes under `/api/owners` (docs/business/owners.md). Agents read and write their own owners; admins read every owner and get `AUTH_FORBIDDEN` on writes.
+
+| Code | Status | Meaning | Likely cause / fix |
+|---|---|---|---|
+| `OWNER_NOT_FOUND` | 404 | No owner with this id that the user may see | Wrong id, the owner was deleted, or it belongs to another agent (never revealed as 403). |
+| `OWNER_DUPLICATE` | 409 | A live owner already has this email or phone | Emails match without regard to case; phones are compared in E.164 (`9123 4567` = `+65 9123 4567`). Applies across all agents; the response never says whose. The agent asks an admin. |
+| `OWNER_CONTACT_REQUIRED` | 400 | Neither email nor phone | Create, or an edit that would clear both. `details` names `email` and `phone`. |
+| `OWNER_HAS_PROPERTIES` | 409 | Delete refused | The owner still has live (not deleted) properties. |
+
+An invalid phone number is a validation error (`COMMON_VALIDATION_FAILED`, `details[0].field` = `phone`).
+
 ## Agents (`apps/api/src/modules/agents/agents.errors.ts`)
 
 Admin-only routes under `/api/admin/agents` (docs/business/admin.md §3). A non-admin gets `AUTH_FORBIDDEN`.

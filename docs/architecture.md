@@ -32,7 +32,7 @@ API request
   → AllExceptionsFilter  every error → one JSON shape (see errors.md)
 ```
 
-Auth design and the production client-IP requirement: [adr/0005-authentication.md](adr/0005-authentication.md); no email verification: [adr/0006-no-email-verification.md](adr/0006-no-email-verification.md); admin dashboard and agents management: [adr/0007-admin-dashboard-and-agents.md](adr/0007-admin-dashboard-and-agents.md); file storage and the worker: [adr/0008-file-storage-and-queue.md](adr/0008-file-storage-and-queue.md).
+Auth design and the production client-IP requirement: [adr/0005-authentication.md](adr/0005-authentication.md); no email verification: [adr/0006-no-email-verification.md](adr/0006-no-email-verification.md); admin dashboard and agents management: [adr/0007-admin-dashboard-and-agents.md](adr/0007-admin-dashboard-and-agents.md); file storage and the worker: [adr/0008-file-storage-and-queue.md](adr/0008-file-storage-and-queue.md); record scopes, duplicate guards and audited transactions: [adr/0009-record-scopes-and-transactions.md](adr/0009-record-scopes-and-transactions.md).
 
 ## What exists in the API
 
@@ -52,6 +52,10 @@ Auth design and the production client-IP requirement: [adr/0005-authentication.m
 - `src/modules/users/` — the only access to the `users` table.
 - `src/modules/agents/` — admin-only agents management (`/api/admin/agents`): list (raw SQL with trigram search), detail stats, create with a one-time temporary password, edit, reset password, suspend, reactivate, delete. Rules in `agents.policy.ts`.
 - `src/modules/admin-dashboard/` — admin-only dashboard sections (`/api/admin/dashboard/*`). Every figure is a database aggregate; sections are cached in Redis for 60 s per filter set (`src/common/cache/`). Periods are resolved in the agency time zone (`src/common/time/agency-period.ts`).
+- `src/modules/access/` — `AccessService.scopeFor(user)`: the `RecordScope` (admin: whole agency; agent: their profile) that the CRM repositories put in their `WHERE`.
+- `src/modules/owners/` — owners (`/api/owners`): agents list, create, edit and soft delete their own; admins read all (with an agent filter). Duplicate email/phone guarded by partial unique indexes; rules in `owners.policy.ts`.
+- `src/prisma/transaction-runner.ts` — `TransactionRunner` (Unit of Work); repositories and `AuditService.record()` accept its `DbClient` handle so a write and its audit row commit together.
+- `src/common/utils/phone.ts`, `src/common/utils/transforms.ts`, `src/common/pagination/`, `src/common/dto/money.dto.ts` — E.164 phones (`libphonenumber-js`, default SG), DTO transforms, paging and money shapes shared by every module.
 - `src/modules/audit/` — `AuditService.record()`: one `audit_logs` row per admin write, with before/after snapshots that never contain secrets.
 - Forced password change: users with `mustChangePassword` reach only `GET /auth/me` and `POST /auth/change-password` (`@AllowedDuringPasswordChange()`).
 - `scripts/create-admin.ts` — `npm run admin:create`.
@@ -63,6 +67,8 @@ Auth design and the production client-IP requirement: [adr/0005-authentication.m
 - `src/lib/api-client.ts` — the one API client: CSRF header, error shape, one refresh-and-retry on 401 (shared across tabs with a Web Lock).
 - Pages: `/` (landing), `/sign-in`, `/sign-up`, `/admin/sign-in` (unlinked, noindex), `/account`, `/change-password`. Auth UI lives in `src/features/auth/`.
 - Admin area (`app/(admin)/`, admins only): `/admin/dashboard` (`src/features/admin-dashboard/`), `/admin/agents` and `/admin/agents/[id]` (`src/features/agents/`). The agent and admin shells share `components/layout/app-shell.tsx`; each role has its own nav list in `nav-items.ts`.
+- Owners (`src/features/owners/`): agent `/owners` and `/owners/[id]` (create/edit Sheet, delete confirmation); admin `/admin/owners` and `/admin/owners/[id]`, the same views in read-only mode with an agent column and filter.
+- Shared list pieces: `components/list/` (pagination, sortable header, table skeleton, row click) and `hooks/use-debounced.ts`.
 
 ## Database (`apps/api/prisma`)
 
