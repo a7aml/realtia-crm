@@ -6,6 +6,7 @@ import { buildSecurityHeaders } from "./src/lib/security-headers";
 const securityHeaders = buildSecurityHeaders({
   isProduction: process.env.NODE_ENV === "production",
   socketUrl: env.NEXT_PUBLIC_SOCKET_URL,
+  cloudinaryCloudName: env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
 });
 
 const nextConfig: NextConfig = {
