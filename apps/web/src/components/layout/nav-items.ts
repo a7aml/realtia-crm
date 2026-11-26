@@ -28,7 +28,7 @@ export const AGENT_NAV: NavItem[] = [
     isAvailable: true,
   },
   { label: "Clients", href: "/clients", icon: Users, isAvailable: false },
-  { label: "Owners", href: "/owners", icon: KeyRound, isAvailable: false },
+  { label: "Owners", href: "/owners", icon: KeyRound, isAvailable: true },
   {
     label: "Properties",
     href: "/properties",
@@ -66,6 +66,12 @@ export const ADMIN_NAV: NavItem[] = [
     isAvailable: true,
   },
   { label: "Agents", href: "/admin/agents", icon: Users, isAvailable: true },
+  {
+    label: "Owners",
+    href: "/admin/owners",
+    icon: KeyRound,
+    isAvailable: true,
+  },
   {
     label: "Settings",
     href: "/admin/settings",
