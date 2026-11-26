@@ -47,3 +47,27 @@ Every API error has this shape:
 | `AUTH_SESSION_EXPIRED` | 401 | Refresh failed | Refresh cookie missing, expired, signed out, or the user was deactivated. Sign in again. |
 | `AUTH_SESSION_REVOKED` | 401 | An already-used refresh token was used again | Possible token theft: every session of the user was ended. Sign in again; check the `warn` log "Refresh token reuse detected". |
 | `AUTH_CSRF_INVALID` | 403 | CSRF header missing or not matching the cookie | Client must call `GET /api/auth/csrf` and send `X-CSRF-Token` on every non-GET request. |
+| `AUTH_PASSWORD_CHANGE_REQUIRED` | 403 | The user has a temporary password | An admin created the account or reset its password. Only `GET /api/auth/me` and `POST /api/auth/change-password` work until it is changed; the web app redirects to `/change-password`. |
+| `AUTH_CURRENT_PASSWORD_INVALID` | 400 | Change password: the current password is wrong | `details[0].field` is `currentPassword`. The route is rate-limited. |
+| `AUTH_PASSWORD_UNCHANGED` | 400 | Change password: the new password equals the current one | Choose a different password. `details[0].field` is `newPassword`. |
+
+## Agents (`apps/api/src/modules/agents/agents.errors.ts`)
+
+Admin-only routes under `/api/admin/agents` (docs/business/admin.md §3). A non-admin gets `AUTH_FORBIDDEN`.
+
+| Code | Status | Meaning | Likely cause / fix |
+|---|---|---|---|
+| `AGENT_NOT_FOUND` | 404 | No agent with this id | Wrong id, the agent was deleted, or the id belongs to a non-agent account (admins, clients and owners are never managed here). |
+| `AGENT_EMAIL_TAKEN` | 409 | Another account uses this email | Emails are unique without regard to case. `details[0].field` is `email`. |
+| `AGENT_LICENSE_TAKEN` | 409 | Another agent has this license number | `details[0].field` is `licenseNumber`. |
+| `AGENT_HAS_HISTORY` | 409 | Delete refused | The agent has signed in or has related records (admin.md §5). Suspend instead. |
+| `AGENT_ALREADY_SUSPENDED` | 409 | Suspend on a suspended agent | Usually a double click or a stale page; reload. |
+| `AGENT_ALREADY_ACTIVE` | 409 | Reactivate on an active agent | Usually a double click or a stale page; reload. |
+
+`AUTH_WEAK_PASSWORD` is also returned by create and reset when the admin types a temporary password that fails the policy (`details[0].field` is `temporaryPassword`).
+
+## Admin dashboard (`apps/api/src/modules/admin-dashboard/admin-dashboard.errors.ts`)
+
+| Code | Status | Meaning | Likely cause / fix |
+|---|---|---|---|
+| `DASHBOARD_INVALID_PERIOD` | 400 | Custom period rejected | `from`/`to` missing, `from` after `to`, an impossible date, or a range longer than 3 years. |

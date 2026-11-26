@@ -31,7 +31,7 @@ API request
   → AllExceptionsFilter  every error → one JSON shape (see errors.md)
 ```
 
-Auth design and the production client-IP requirement: [adr/0005-authentication.md](adr/0005-authentication.md); no email verification: [adr/0006-no-email-verification.md](adr/0006-no-email-verification.md).
+Auth design and the production client-IP requirement: [adr/0005-authentication.md](adr/0005-authentication.md); no email verification: [adr/0006-no-email-verification.md](adr/0006-no-email-verification.md); admin dashboard and agents management: [adr/0007-admin-dashboard-and-agents.md](adr/0007-admin-dashboard-and-agents.md).
 
 ## What exists in the API
 
@@ -46,6 +46,10 @@ Auth design and the production client-IP requirement: [adr/0005-authentication.m
 - `src/common/auth/`, `src/common/rate-limit/`, `src/common/redis/` — auth decorators and cookie contract, Redis throttler storage, shared Redis client.
 - `src/modules/auth/` — sign-up (signs in at once), sign-in (portal and admin), refresh, sign-out, me; guards; token and session services.
 - `src/modules/users/` — the only access to the `users` table.
+- `src/modules/agents/` — admin-only agents management (`/api/admin/agents`): list (raw SQL with trigram search), detail stats, create with a one-time temporary password, edit, reset password, suspend, reactivate, delete. Rules in `agents.policy.ts`.
+- `src/modules/admin-dashboard/` — admin-only dashboard sections (`/api/admin/dashboard/*`). Every figure is a database aggregate; sections are cached in Redis for 60 s per filter set (`src/common/cache/`). Periods are resolved in the agency time zone (`src/common/time/agency-period.ts`).
+- `src/modules/audit/` — `AuditService.record()`: one `audit_logs` row per admin write, with before/after snapshots that never contain secrets.
+- Forced password change: users with `mustChangePassword` reach only `GET /auth/me` and `POST /auth/change-password` (`@AllowedDuringPasswordChange()`).
 - `scripts/create-admin.ts` — `npm run admin:create`.
 
 ## What exists in the web app
@@ -53,7 +57,8 @@ Auth design and the production client-IP requirement: [adr/0005-authentication.m
 - Security headers + CSP (`src/lib/security-headers.ts`), env validation (`src/lib/env.ts`, `src/config/server-env.ts`), `/api/*` forwarding (`next.config.ts`).
 - Root `error.tsx` and `not-found.tsx`.
 - `src/lib/api-client.ts` — the one API client: CSRF header, error shape, one refresh-and-retry on 401 (shared across tabs with a Web Lock).
-- Pages: `/` (landing), `/sign-in`, `/sign-up`, `/admin/sign-in` (unlinked, noindex), `/account`. Auth UI lives in `src/features/auth/`.
+- Pages: `/` (landing), `/sign-in`, `/sign-up`, `/admin/sign-in` (unlinked, noindex), `/account`, `/change-password`. Auth UI lives in `src/features/auth/`.
+- Admin area (`app/(admin)/`, admins only): `/admin/dashboard` (`src/features/admin-dashboard/`), `/admin/agents` and `/admin/agents/[id]` (`src/features/agents/`). The agent and admin shells share `components/layout/app-shell.tsx`; each role has its own nav list in `nav-items.ts`.
 
 ## Database (`apps/api/prisma`)
 
@@ -65,4 +70,4 @@ Auth design and the production client-IP requirement: [adr/0005-authentication.m
 
 ## Not built yet (added when a feature needs them)
 
-Business-feature repositories, email provider, password reset, Google sign-in, admin screens (agent invitations), cache, BullMQ worker, Socket.io gateway with Redis adapter, Sentry, file storage adapter, a performance seed (10k+ rows for `EXPLAIN ANALYZE`, §5.6).
+Business-feature repositories, email provider, password reset by email, Google sign-in, BullMQ worker, Socket.io gateway with Redis adapter, Sentry, file storage adapter, a performance seed (10k+ rows for `EXPLAIN ANALYZE`, §5.6).

@@ -57,7 +57,7 @@ A pre-commit hook (Husky + lint-staged) formats and lints staged files. CI runs 
 ## Authentication (local)
 
 - Open http://localhost:3000, choose **Create account** (Client or Owner). The account works immediately: there is no email confirmation ([ADR 0006](docs/adr/0006-no-email-verification.md)).
-- Admin accounts are never created through sign-up. Create one with `npm run admin:create` (in `apps/api`), then sign in at http://localhost:3000/admin/sign-in (not linked anywhere). The demo seed already has `admin@realtia.test`.
+- Admin accounts are never created through sign-up. Create one with `npm run admin:create` (in `apps/api`), then sign in at http://localhost:3000/admin/sign-in (not linked anywhere). The demo seed already has `admin@realtia.test`. Admins create agent accounts at `/admin/agents`; the agent signs in with the one-time temporary password and must choose a new one ([ADR 0007](docs/adr/0007-admin-dashboard-and-agents.md)).
 - The web app forwards `/api/*` to the API (`API_ORIGIN` in `apps/web/.env.local`), so the browser only talks to port 3000.
 - How it works and why: [docs/adr/0005-authentication.md](docs/adr/0005-authentication.md) and [0006](docs/adr/0006-no-email-verification.md).
 
@@ -100,11 +100,14 @@ All demo accounts use the password `Realtia-demo-2026!` (defined in `apps/api/pr
 | Role | Email |
 | --- | --- |
 | Admin | `admin@realtia.test` |
-| Agent | `sarah.lim@realtia.test`, `daniel.tan@realtia.test`, `aisha.rahman@realtia.test` |
+| Agent | `sarah.lim@realtia.test`, `daniel.tan@realtia.test`, `aisha.rahman@realtia.test`, `marcus.ng@realtia.test`, `priya.raman@realtia.test` |
+| Agent (suspended: sign-in is refused) | `jason.teo@realtia.test` |
 | Client (portal) | `client@realtia.test` |
 | Owner (portal) | `owner@realtia.test` |
 
 The seed also creates owners, 15 properties with images, clients with preferences, viewings, one deal in every pipeline stage (with stage history, offers including a counter-offer chain, contracts and a commission), activities, tasks, chats and notifications.
+
+For the admin dashboard it adds 12 months of history per agent, generated with a fixed random seed so every run is identical: clients from every lead source, listings, deals in every stage with won and lost deals spread over the months, commissions that are pending, approved or paid depending on their age, and audit-log entries for the admin's actions on agent accounts.
 
 ## Docs
 
