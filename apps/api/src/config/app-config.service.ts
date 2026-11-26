@@ -72,6 +72,7 @@ export class AppConfigService {
       cloudName: this.config.get('CLOUDINARY_CLOUD_NAME', { infer: true }),
       apiKey: this.config.get('CLOUDINARY_API_KEY', { infer: true }),
       apiSecret: this.config.get('CLOUDINARY_API_SECRET', { infer: true }),
+      folder: this.config.get('CLOUDINARY_FOLDER', { infer: true }),
     };
   }
 
@@ -105,6 +106,8 @@ export interface CloudinaryConfig {
   cloudName: string;
   apiKey: string;
   apiSecret: string;
+  /** Root folder for every key, e.g. realtia/dev. */
+  folder: string;
 }
 
 export interface AuthConfig {

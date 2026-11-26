@@ -52,6 +52,7 @@ export function buildE2eEnv(): Record<string, string> {
     CLOUDINARY_CLOUD_NAME: 'e2e-cloud',
     CLOUDINARY_API_KEY: 'e2e-key',
     CLOUDINARY_API_SECRET: 'e2e-secret',
+    CLOUDINARY_FOLDER: 'realtia/test',
     // Lockout is tested; IP rate limits are tested on the storage directly.
     LOGIN_MAX_FAILED_ATTEMPTS: '5',
     RATE_LIMIT_PER_MINUTE: '100000',

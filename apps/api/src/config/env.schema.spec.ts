@@ -9,6 +9,7 @@ const VALID_ENV = {
   CLOUDINARY_CLOUD_NAME: 'demo',
   CLOUDINARY_API_KEY: '123',
   CLOUDINARY_API_SECRET: 'secret',
+  CLOUDINARY_FOLDER: 'realtia/dev',
 };
 
 describe('validateEnv', () => {
@@ -58,6 +59,12 @@ describe('validateEnv', () => {
         COOKIE_SECURE: 'false',
       }),
     ).toThrow(/COOKIE_SECURE/);
+  });
+
+  it('refuses a Cloudinary folder with unsafe characters', () => {
+    expect(() =>
+      validateEnv({ ...VALID_ENV, CLOUDINARY_FOLDER: '../realtia' }),
+    ).toThrow(/CLOUDINARY_FOLDER/);
   });
 
   it('requires the Cloudinary credentials', () => {

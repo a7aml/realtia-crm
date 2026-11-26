@@ -14,8 +14,12 @@ vi.mock('cloudinary', () => ({
 }));
 
 const config = {
-  nodeEnv: 'test',
-  cloudinary: { cloudName: 'demo', apiKey: 'key', apiSecret: 'secret' },
+  cloudinary: {
+    cloudName: 'demo',
+    apiKey: 'key',
+    apiSecret: 'secret',
+    folder: 'realtia/test',
+  },
 } as unknown as AppConfigService;
 
 describe('CloudinaryStorageAdapter', () => {

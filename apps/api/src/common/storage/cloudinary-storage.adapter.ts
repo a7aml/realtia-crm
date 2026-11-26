@@ -58,7 +58,7 @@ export class CloudinaryStorageAdapter extends StorageService {
     this.apiKey = settings.apiKey;
     this.apiSecret = settings.apiSecret;
     // One Cloudinary account can serve several environments.
-    this.rootFolder = `realtia/${config.nodeEnv}`;
+    this.rootFolder = settings.folder;
     // The SDK reads credentials from its global config; only this class uses it.
     cloudinary.config({
       cloud_name: this.cloudName,
