@@ -46,6 +46,9 @@ export interface ActivityRow {
   createdAt: Date;
   actorFirstName: string | null;
   actorLastName: string | null;
+  /** The account's current name, when the entity is a user that still exists. */
+  entityFirstName: string | null;
+  entityLastName: string | null;
   changes: Prisma.JsonValue;
 }
 
@@ -136,8 +139,11 @@ export class AdminDashboardSectionsRepository {
   recentActivity(limit: number): Promise<ActivityRow[]> {
     return this.prisma.$queryRaw<ActivityRow[]>`
       SELECT a.id, a.action, a."entityType", a."entityId", a."createdAt", a.changes,
-             u."firstName" AS "actorFirstName", u."lastName" AS "actorLastName"
-      FROM audit_logs a LEFT JOIN users u ON u.id = a."actorId"
+             u."firstName" AS "actorFirstName", u."lastName" AS "actorLastName",
+             e."firstName" AS "entityFirstName", e."lastName" AS "entityLastName"
+      FROM audit_logs a
+      LEFT JOIN users u ON u.id = a."actorId"
+      LEFT JOIN users e ON a."entityType" = 'User' AND e.id = a."entityId"
       ORDER BY a."createdAt" DESC
       LIMIT ${limit}`;
   }

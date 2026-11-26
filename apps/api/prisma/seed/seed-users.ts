@@ -17,6 +17,7 @@ interface CreateUserInput extends PersonData {
   passwordHash: string;
   status?: UserStatus;
   createdAt?: Date;
+  lastLoginAt?: Date;
 }
 
 const DAYS_PER_MONTH = 30;
@@ -41,6 +42,8 @@ async function createAgent(
     role: UserRole.AGENT,
     passwordHash,
     createdAt: daysFromNow(-joinedMonthsAgo * DAYS_PER_MONTH),
+    // Every demo agent has used the app; the suspended one stopped a month ago.
+    lastLoginAt: daysFromNow(agent.status === UserStatus.ACTIVE ? -1 : -35),
   });
   const profile = await db.agentProfile.create({
     data: { userId, licenseNumber, commissionRate, bio },

@@ -158,7 +158,7 @@ async function createAuditLogs(db: Db, refs: SeedRefs) {
   ) => ({
     actorId: refs.users.adminId,
     action,
-    entityType: 'agent',
+    entityType: 'User',
     entityId: agentAt(refs, index).userId,
     changes: { before, after } as Prisma.InputJsonValue,
     requestId: `seed-${action}-${index}`,
@@ -180,8 +180,8 @@ async function createAuditLogs(db: Db, refs: SeedRefs) {
         1,
         'agent.updated',
         120,
-        { commissionRate: '1.50' },
-        { commissionRate: '1.75' },
+        { ...snapshot(1), commissionRate: '1.50' },
+        snapshot(1),
       ),
       entry(4, 'agent.password_reset', 40, null, null),
       entry(
@@ -195,8 +195,8 @@ async function createAuditLogs(db: Db, refs: SeedRefs) {
         3,
         'agent.updated',
         6,
-        { phone: '+6591234599' },
-        { phone: AGENTS[3]?.phone ?? null },
+        { ...snapshot(3), phone: '+6591234599' },
+        snapshot(3),
       ),
     ],
   });

@@ -77,7 +77,7 @@ export function toLeadSource(
 }
 
 /** The name recorded in the audit snapshot (after, else before), if any. */
-function entityName(changes: ActivityRow['changes']): string | null {
+function snapshotName(changes: ActivityRow['changes']): string | null {
   if (!changes || typeof changes !== 'object' || Array.isArray(changes))
     return null;
   const snapshot = (changes.after ?? changes.before) as Record<
@@ -101,7 +101,13 @@ export function toActivity(row: ActivityRow): ActivityItemDto {
         : null,
     entityType: row.entityType,
     entityId: row.entityId,
-    entityName: entityName(row.changes),
+    // The snapshot names the entity as it was; a password reset records no
+    // snapshot, so the account's current name is used.
+    entityName:
+      snapshotName(row.changes) ??
+      (row.entityFirstName && row.entityLastName
+        ? `${row.entityFirstName} ${row.entityLastName}`
+        : null),
     occurredAt: row.createdAt.toISOString(),
   };
 }
