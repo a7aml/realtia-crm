@@ -3,7 +3,6 @@ import type { Params } from 'nestjs-pino';
 import type { Env } from '../../config/env.schema.js';
 import { resolveRequestId } from './request-id.js';
 
-const SERVICE_NAME = 'api';
 const UNLOGGED_PATHS = new Set(['/health/live']);
 
 /** Never written to logs (security rules §12). */
@@ -18,7 +17,11 @@ export const REDACTED_PATHS = [
   '*.refreshToken',
 ];
 
+/** Which process writes the logs (maintainability rules §1). */
+export type ServiceName = 'api' | 'worker';
+
 interface LoggerOptions {
+  service: ServiceName;
   nodeEnv: Env['NODE_ENV'];
   logLevel: Env['LOG_LEVEL'];
   appVersion: string;
@@ -40,7 +43,7 @@ export function buildLoggerParams(options: LoggerOptions): Params {
     pinoHttp: {
       level: options.logLevel,
       base: {
-        service: SERVICE_NAME,
+        service: options.service,
         env: options.nodeEnv,
         version: options.appVersion,
       },

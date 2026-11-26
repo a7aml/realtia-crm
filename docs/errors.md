@@ -51,6 +51,17 @@ Every API error has this shape:
 | `AUTH_CURRENT_PASSWORD_INVALID` | 400 | Change password: the current password is wrong | `details[0].field` is `currentPassword`. The route is rate-limited. |
 | `AUTH_PASSWORD_UNCHANGED` | 400 | Change password: the new password equals the current one | Choose a different password. `details[0].field` is `newPassword`. |
 
+## File storage (`apps/api/src/common/storage/storage.errors.ts`)
+
+Returned by the routes that confirm an upload (docs/business/storage.md).
+
+| Code | Status | Meaning | Likely cause / fix |
+|---|---|---|---|
+| `STORAGE_UPLOAD_NOT_FOUND` | 400 | The confirmed key is not in Cloudinary | The upload failed or never finished, or the key was changed. Upload again with a new signature. |
+| `STORAGE_FILE_TOO_LARGE` | 400 | The stored file is over 10 MB | Resize the photo before uploading. The file is removed from Cloudinary by a queue job. |
+| `STORAGE_FILE_TYPE_NOT_ALLOWED` | 400 | The stored file is not jpg, png or webp | The type is read from the content, not the file name. Convert the photo. |
+| `STORAGE_UNAVAILABLE` | 503 | Cloudinary did not answer or failed | Check the Cloudinary status page and the `CLOUDINARY_*` variables; retry. Logged with the requestId. |
+
 ## Agents (`apps/api/src/modules/agents/agents.errors.ts`)
 
 Admin-only routes under `/api/admin/agents` (docs/business/admin.md §3). A non-admin gets `AUTH_FORBIDDEN`.

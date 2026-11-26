@@ -67,6 +67,15 @@ export class AppConfigService {
     };
   }
 
+  get cloudinary(): CloudinaryConfig {
+    return {
+      cloudName: this.config.get('CLOUDINARY_CLOUD_NAME', { infer: true }),
+      apiKey: this.config.get('CLOUDINARY_API_KEY', { infer: true }),
+      apiSecret: this.config.get('CLOUDINARY_API_SECRET', { infer: true }),
+      folder: this.config.get('CLOUDINARY_FOLDER', { infer: true }),
+    };
+  }
+
   get auth(): AuthConfig {
     const get = <K extends keyof Env>(key: K): Env[K] =>
       this.config.get(key, { infer: true });
@@ -91,6 +100,14 @@ export interface RateLimitConfig {
   perMinute: number;
   /** Stricter limit for sign-in, sign-up and other auth endpoints. */
   authPerMinute: number;
+}
+
+export interface CloudinaryConfig {
+  cloudName: string;
+  apiKey: string;
+  apiSecret: string;
+  /** Root folder for every key, e.g. realtia/dev. */
+  folder: string;
 }
 
 export interface AuthConfig {

@@ -1,0 +1,27 @@
+import { Module } from '@nestjs/common';
+import { LoggerModule } from 'nestjs-pino';
+import { buildLoggerParams } from './common/logger/logger.config.js';
+import { MediaProcessor } from './common/storage/processors/media.processor.js';
+import { StorageModule } from './common/storage/storage.module.js';
+import { AppConfigModule } from './config/app-config.module.js';
+import { AppConfigService } from './config/app-config.service.js';
+
+/** The worker process: queue processors only, no HTTP (scalability rules §1). */
+@Module({
+  imports: [
+    AppConfigModule,
+    LoggerModule.forRootAsync({
+      inject: [AppConfigService],
+      useFactory: (config: AppConfigService) =>
+        buildLoggerParams({
+          service: 'worker',
+          nodeEnv: config.nodeEnv,
+          logLevel: config.logLevel,
+          appVersion: config.appVersion,
+        }),
+    }),
+    StorageModule,
+  ],
+  providers: [MediaProcessor],
+})
+export class WorkerModule {}

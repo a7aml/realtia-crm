@@ -8,10 +8,11 @@ Current state of the system. Update this file in the same PR as any change to se
 |---|---|---|---|---|
 | Web | `apps/web` | Next.js 16 (App Router) | Vercel | Scaffolded |
 | API | `apps/api` | NestJS 12 (Express) | Railway | Scaffolded |
-| Worker | `apps/api/src/worker.ts` | NestJS, BullMQ | Railway | Not started (added with the first queue) |
+| Worker | `apps/api/src/worker.ts` | NestJS, BullMQ | Railway | `media` queue: deletes Cloudinary assets |
 | AI | `apps/ai` | FastAPI | — | Not started |
 | Database | `apps/api/prisma` | PostgreSQL 17 | Neon (local: Docker) | Schema, migrations and seed in place |
-| Redis | — | Redis 7.4 | Railway (local: Docker) | Rate limits and sign-in lockout |
+| Redis | — | Redis 7.4 | Railway (local: Docker) | Rate limits, sign-in lockout, cache, BullMQ queues |
+| File storage | — | Cloudinary | Cloudinary | Listing photos (private originals, signed delivery URLs) |
 
 ## Request flow
 
@@ -31,7 +32,7 @@ API request
   → AllExceptionsFilter  every error → one JSON shape (see errors.md)
 ```
 
-Auth design and the production client-IP requirement: [adr/0005-authentication.md](adr/0005-authentication.md); no email verification: [adr/0006-no-email-verification.md](adr/0006-no-email-verification.md); admin dashboard and agents management: [adr/0007-admin-dashboard-and-agents.md](adr/0007-admin-dashboard-and-agents.md).
+Auth design and the production client-IP requirement: [adr/0005-authentication.md](adr/0005-authentication.md); no email verification: [adr/0006-no-email-verification.md](adr/0006-no-email-verification.md); admin dashboard and agents management: [adr/0007-admin-dashboard-and-agents.md](adr/0007-admin-dashboard-and-agents.md); file storage and the worker: [adr/0008-file-storage-and-queue.md](adr/0008-file-storage-and-queue.md).
 
 ## What exists in the API
 
@@ -44,6 +45,9 @@ Auth design and the production client-IP requirement: [adr/0005-authentication.m
 - `src/prisma/` — the single `PrismaService` (Prisma 7 + `pg` adapter, pool size from `DATABASE_POOL_SIZE`). With the adapter, `$connect()` does not open a connection; `/health/ready` is the real database check.
 - `src/health/` — `GET /health/live` (process up), `GET /health/ready` (database and Redis reachable).
 - `src/common/auth/`, `src/common/rate-limit/`, `src/common/redis/` — auth decorators and cookie contract, Redis throttler storage, shared Redis client.
+- `src/common/storage/` — `StorageService` (adapter interface) and `CloudinaryStorageAdapter`: signed direct uploads, asset lookup, delete, signed delivery URLs. `findUploadedImageProblem()` checks an upload's real format and size. `MediaQueueService` enqueues deletions.
+- `src/queues/` — BullMQ root config (`QueuesModule`, keys under `realtia:<env>:bull`), queue names, job payload types and default retry options.
+- `src/worker.ts` + `src/worker.module.ts` — the worker process (no HTTP): runs `MediaProcessor` (`src/common/storage/processors/`).
 - `src/modules/auth/` — sign-up (signs in at once), sign-in (portal and admin), refresh, sign-out, me; guards; token and session services.
 - `src/modules/users/` — the only access to the `users` table.
 - `src/modules/agents/` — admin-only agents management (`/api/admin/agents`): list (raw SQL with trigram search), detail stats, create with a one-time temporary password, edit, reset password, suspend, reactivate, delete. Rules in `agents.policy.ts`.
@@ -70,4 +74,4 @@ Auth design and the production client-IP requirement: [adr/0005-authentication.m
 
 ## Not built yet (added when a feature needs them)
 
-Business-feature repositories, email provider, password reset by email, Google sign-in, BullMQ worker, Socket.io gateway with Redis adapter, Sentry, file storage adapter, a performance seed (10k+ rows for `EXPLAIN ANALYZE`, §5.6).
+Business-feature repositories, email provider, password reset by email, Google sign-in, Socket.io gateway with Redis adapter, Sentry, R2 adapter for private documents, a performance seed (10k+ rows for `EXPLAIN ANALYZE`, §5.6).
