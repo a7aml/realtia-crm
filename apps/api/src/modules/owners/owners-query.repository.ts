@@ -41,7 +41,10 @@ export class OwnersQueryRepository {
         Prisma.sql`o."assignedAgentId" = ${query.scope.agentProfileId}::uuid`,
       );
     } else if (query.agentId) {
-      conditions.push(Prisma.sql`o."assignedAgentId" = ${query.agentId}::uuid`);
+      // The admin filters by the agent's user id, as on the agents pages.
+      conditions.push(
+        Prisma.sql`o."assignedAgentId" = (SELECT ap.id FROM agent_profiles ap WHERE ap."userId" = ${query.agentId}::uuid)`,
+      );
     }
     if (query.type) {
       conditions.push(Prisma.sql`o.type = ${query.type}::"OwnerType"`);
@@ -64,7 +67,7 @@ export class OwnersQueryRepository {
     const [rows, totals] = await Promise.all([
       this.prisma.$queryRaw<OwnerListRow[]>`
         SELECT o.id, o.type, o."firstName", o."lastName", o.email, o.phone,
-               o."createdAt", a.id AS "agentId",
+               o."createdAt", a."userId" AS "agentId",
                au."firstName" AS "agentFirstName", au."lastName" AS "agentLastName",
                (SELECT count(*) FROM properties p
                 WHERE p."ownerId" = o.id AND p."deletedAt" IS NULL)::int AS "propertyCount"

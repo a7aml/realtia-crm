@@ -27,7 +27,10 @@ const OWNER_SELECT = {
   createdAt: true,
   updatedAt: true,
   assignedAgent: {
-    select: { id: true, user: { select: { firstName: true, lastName: true } } },
+    select: {
+      userId: true,
+      user: { select: { firstName: true, lastName: true } },
+    },
   },
 } satisfies Prisma.OwnerSelect;
 
@@ -37,7 +40,7 @@ function toRecord(row: OwnerRow): OwnerRecord {
   const { assignedAgent, ...owner } = row;
   return {
     ...owner,
-    agentId: assignedAgent?.id ?? null,
+    agentId: assignedAgent?.userId ?? null,
     agentFirstName: assignedAgent?.user.firstName ?? null,
     agentLastName: assignedAgent?.user.lastName ?? null,
   };

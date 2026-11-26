@@ -7,7 +7,8 @@ import {
 import { MoneyDto } from '../../../common/dto/money.dto.js';
 
 export class OwnerAgentDto {
-  @ApiProperty({ format: 'uuid', description: 'Agent profile id' }) id!: string;
+  @ApiProperty({ format: 'uuid', description: "The agent's user id" })
+  id!: string;
   @ApiProperty() firstName!: string;
   @ApiProperty() lastName!: string;
 }

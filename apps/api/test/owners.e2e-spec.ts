@@ -151,7 +151,7 @@ describe('Owners (e2e)', () => {
     it('lets the owning agent read, edit and delete', async () => {
       const agent = await signIn(AGENT_A_EMAIL);
       const owner = await createOwner(agent);
-      expect(owner.agent?.id).toBe(agentA.profileId);
+      expect(owner.agent?.id).toBe(agentA.userId);
 
       expect((await agent.get(`/api/owners/${owner.id}`)).status).toBe(200);
       const edited = await agent.patch(`/api/owners/${owner.id}`, {
@@ -193,7 +193,7 @@ describe('Owners (e2e)', () => {
 
       const assigned = await agent.post('/api/owners', {
         ...NEW_OWNER,
-        assignedAgentId: agentB.profileId,
+        assignedAgentId: agentB.userId,
       });
       expect(assigned.status).toBe(400);
     });
@@ -219,7 +219,7 @@ describe('Owners (e2e)', () => {
         expect(response.status).toBe(409);
         expect(response.body.code).toBe('OWNER_DUPLICATE');
         const text = JSON.stringify(response.body);
-        expect(text).not.toContain(agentA.profileId);
+        expect(text).not.toContain(agentA.userId);
         expect(text).not.toContain('Wei Ming');
       }
     });
@@ -278,17 +278,17 @@ describe('Owners (e2e)', () => {
       const all = await admin.get('/api/owners');
       const ofA = await admin
         .get('/api/owners')
-        .query({ agentId: agentA.profileId });
+        .query({ agentId: agentA.userId });
       const sneaky = await agentBBrowser
         .get('/api/owners')
-        .query({ agentId: agentA.profileId });
+        .query({ agentId: agentA.userId });
 
       expect(all.body.total).toBe(2);
       expect(ofA.body.total).toBe(1);
-      expect(ofA.body.items[0].agent.id).toBe(agentA.profileId);
+      expect(ofA.body.items[0].agent.id).toBe(agentA.userId);
       const sneakyItems = (sneaky.body as { items: OwnerBody[] }).items;
       expect(sneakyItems.map((item) => item.agent?.id)).toEqual([
-        agentB.profileId,
+        agentB.userId,
       ]);
     });
   });

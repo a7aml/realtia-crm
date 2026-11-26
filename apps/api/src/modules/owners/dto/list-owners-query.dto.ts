@@ -30,7 +30,7 @@ export class ListOwnersQueryDto extends PaginationQueryDto {
 
   @ApiPropertyOptional({
     format: 'uuid',
-    description: 'Admins only: owners of one agent (agent profile id)',
+    description: "Admins only: owners of one agent (the agent's user id)",
   })
   @IsOptional()
   @IsUUID()

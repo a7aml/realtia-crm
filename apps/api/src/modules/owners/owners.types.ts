@@ -8,7 +8,7 @@ import type { RecordScope } from '../access/record-scope.js';
 
 export type OwnerSort = 'name' | 'createdAt';
 
-/** The agent an owner is assigned to, by profile id. */
+/** The agent an owner is assigned to, by the agent's user id. */
 export interface OwnerAgentRow {
   agentId: string | null;
   agentFirstName: string | null;
