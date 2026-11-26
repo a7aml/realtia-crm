@@ -15,16 +15,7 @@ import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
 } from '../../../common/security/password-policy.js';
-
-const trim = ({ value }: { value: unknown }) =>
-  typeof value === 'string' ? value.trim() : value;
-
-/** Empty string clears an optional text field. */
-const trimOrNull = ({ value }: { value: unknown }) => {
-  if (typeof value !== 'string') return value;
-  const trimmed = value.trim();
-  return trimmed === '' ? null : trimmed;
-};
+import { trim, trimOrNull } from '../../../common/utils/transforms.js';
 
 const PHONE = /^\+?[0-9 ()-]{6,30}$/;
 
