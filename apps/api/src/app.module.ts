@@ -10,6 +10,9 @@ import { RedisModule } from './common/redis/redis.module.js';
 import { AppConfigModule } from './config/app-config.module.js';
 import { AppConfigService } from './config/app-config.service.js';
 import { HealthModule } from './health/health.module.js';
+import { CacheModule } from './common/cache/cache.module.js';
+import { AdminDashboardModule } from './modules/admin-dashboard/admin-dashboard.module.js';
+import { AgentsModule } from './modules/agents/agents.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CsrfGuard } from './modules/auth/guards/csrf.guard.js';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard.js';
@@ -29,11 +32,19 @@ import { RolesGuard } from './modules/auth/guards/roles.guard.js';
     }),
     RedisModule,
     RateLimitModule,
+    CacheModule,
     HealthModule,
     AuthModule,
+    AgentsModule,
+    AdminDashboardModule,
     // Feature APIs live under /api (the path the web app forwards); health
     // probes stay at the root. Add each new feature module here.
-    RouterModule.register([{ path: 'api', children: [AuthModule] }]),
+    RouterModule.register([
+      {
+        path: 'api',
+        children: [AuthModule, AgentsModule, AdminDashboardModule],
+      },
+    ]),
   ],
   providers: [
     { provide: APP_PIPE, useFactory: createValidationPipe },

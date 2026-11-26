@@ -36,6 +36,9 @@ const serverSchema = z.object({
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
   BODY_LIMIT: z.string().min(1).default('1mb'),
   RATE_LIMIT_PER_MINUTE: positiveInt(100),
+  // The agency's currency and time zone (docs/business/admin.md §5).
+  AGENCY_CURRENCY: z.string().length(3).default('SGD'),
+  AGENCY_TIME_ZONE: z.string().min(1).default('Asia/Singapore'),
 });
 
 const dataSchema = z.object({
