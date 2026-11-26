@@ -13,6 +13,9 @@ export enum AuthErrorCode {
   SESSION_EXPIRED = 'AUTH_SESSION_EXPIRED',
   SESSION_REVOKED = 'AUTH_SESSION_REVOKED',
   CSRF_INVALID = 'AUTH_CSRF_INVALID',
+  PASSWORD_CHANGE_REQUIRED = 'AUTH_PASSWORD_CHANGE_REQUIRED',
+  CURRENT_PASSWORD_INVALID = 'AUTH_CURRENT_PASSWORD_INVALID',
+  PASSWORD_UNCHANGED = 'AUTH_PASSWORD_UNCHANGED',
 }
 
 const error = (code: AuthErrorCode, message: string, status: HttpStatus) =>
@@ -51,12 +54,42 @@ export const authErrors = {
       'Too many failed sign-in attempts. Try again later.',
       HttpStatus.TOO_MANY_REQUESTS,
     ),
-  weakPassword: (problem: string) =>
+  weakPassword: (problem: string, field = 'password') =>
     new AppException({
       code: AuthErrorCode.WEAK_PASSWORD,
       message: 'Choose a stronger password.',
       status: HttpStatus.BAD_REQUEST,
-      details: [{ field: 'password', message: problem }],
+      details: [{ field, message: problem }],
+    }),
+  passwordChangeRequired: () =>
+    error(
+      AuthErrorCode.PASSWORD_CHANGE_REQUIRED,
+      'Choose a new password to continue.',
+      HttpStatus.FORBIDDEN,
+    ),
+  currentPasswordInvalid: () =>
+    new AppException({
+      code: AuthErrorCode.CURRENT_PASSWORD_INVALID,
+      message: 'The current password is not correct.',
+      status: HttpStatus.BAD_REQUEST,
+      details: [
+        {
+          field: 'currentPassword',
+          message: 'The current password is not correct.',
+        },
+      ],
+    }),
+  passwordUnchanged: () =>
+    new AppException({
+      code: AuthErrorCode.PASSWORD_UNCHANGED,
+      message: 'Choose a password different from the current one.',
+      status: HttpStatus.BAD_REQUEST,
+      details: [
+        {
+          field: 'newPassword',
+          message: 'Choose a password different from the current one.',
+        },
+      ],
     }),
   unauthorized: () =>
     error(

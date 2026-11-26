@@ -13,6 +13,7 @@ const AUTH_USER_SELECT = {
   role: true,
   firstName: true,
   lastName: true,
+  mustChangePassword: true,
 } satisfies Prisma.UserSelect;
 
 const CREDENTIALS_SELECT = {
@@ -61,6 +62,21 @@ export class UsersRepository {
       }
       throw error;
     }
+  }
+
+  findCredentialsById(id: string): Promise<UserCredentials | null> {
+    return this.prisma.user.findFirst({
+      where: { id, deletedAt: null },
+      select: CREDENTIALS_SELECT,
+    });
+  }
+
+  /** Sets a password the user chose; clears "must change password". */
+  async setOwnPassword(id: string, passwordHash: string): Promise<void> {
+    await this.prisma.user.update({
+      where: { id },
+      data: { passwordHash, mustChangePassword: false },
+    });
   }
 
   async recordSignIn(id: string, signedInAt: Date): Promise<void> {

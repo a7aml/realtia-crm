@@ -183,20 +183,23 @@ enum VerificationTokenType {
 // ─────────────────────── USERS & AUTH ───────────────────────
 
 model User {
-  id              String     @id @default(uuid(7)) @db.Uuid
-  email           String     @unique @db.VarChar(255)
-  passwordHash    String
-  role            UserRole
-  status          UserStatus @default(ACTIVE)
-  firstName       String     @db.VarChar(100)
-  lastName        String     @db.VarChar(100)
-  phone           String?    @db.VarChar(30)
-  avatarUrl       String?
-  emailVerifiedAt DateTime?  @db.Timestamptz(6)
-  lastLoginAt     DateTime?  @db.Timestamptz(6)
-  createdAt       DateTime   @default(now()) @db.Timestamptz(6)
-  updatedAt       DateTime   @updatedAt @db.Timestamptz(6)
-  deletedAt       DateTime?  @db.Timestamptz(6)
+  id                 String     @id @default(uuid(7)) @db.Uuid
+  email              String     @unique @db.VarChar(255)
+  passwordHash       String
+  role               UserRole
+  status             UserStatus @default(ACTIVE)
+  // Set when an admin creates the account or resets its password; the user
+  // must choose a new password before doing anything else (docs/business/admin.md).
+  mustChangePassword Boolean    @default(false)
+  firstName          String     @db.VarChar(100)
+  lastName           String     @db.VarChar(100)
+  phone              String?    @db.VarChar(30)
+  avatarUrl          String?
+  emailVerifiedAt    DateTime?  @db.Timestamptz(6)
+  lastLoginAt        DateTime?  @db.Timestamptz(6)
+  createdAt          DateTime   @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime   @updatedAt @db.Timestamptz(6)
+  deletedAt          DateTime?  @db.Timestamptz(6)
 
   agentProfile       AgentProfile?
   client             Client?
@@ -319,6 +322,8 @@ model Client {
   @@index([email])
   @@index([phone])
   @@index([status, createdAt])
+  @@index([createdAt])
+  @@index([assignedAgentId, createdAt])
   @@map("clients")
 }
 
@@ -517,7 +522,9 @@ model Deal {
   tasks        Task[]
   documents    Document[]
 
-  @@index([agentId, stage])
+  // (agentId, stage, closedAt) also serves (agentId, stage) queries.
+  @@index([agentId, stage, closedAt])
+  @@index([stage, closedAt])
   @@index([clientId])
   @@index([propertyId])
   @@map("deals")
@@ -604,6 +611,8 @@ model Commission {
   agent AgentProfile @relation(fields: [agentId], references: [id], onDelete: Restrict)
 
   @@index([agentId, status])
+  @@index([status])
+  @@index([createdAt])
   @@map("commissions")
 }
 
@@ -783,5 +792,6 @@ model AuditLog {
 
   @@index([entityType, entityId, createdAt])
   @@index([actorId, createdAt])
+  @@index([createdAt])
   @@map("audit_logs")
 }

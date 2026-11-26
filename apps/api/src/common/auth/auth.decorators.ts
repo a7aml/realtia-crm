@@ -9,9 +9,18 @@ import type { AuthUser } from './auth-user.js';
 
 export const IS_PUBLIC_KEY = 'auth:public';
 export const ROLES_KEY = 'auth:roles';
+export const ALLOWED_DURING_PASSWORD_CHANGE_KEY =
+  'auth:allowed-during-password-change';
 
 /** Opens a route to unauthenticated callers. Every other route needs sign-in. */
 export const Public = () => SetMetadata(IS_PUBLIC_KEY, true);
+
+/**
+ * Lets a signed-in user who must change their password still call this
+ * route (only "me", "change password" and "sign out" use it).
+ */
+export const AllowedDuringPasswordChange = () =>
+  SetMetadata(ALLOWED_DURING_PASSWORD_CHANGE_KEY, true);
 
 /** Restricts a route to the given roles (checked by RolesGuard). */
 export const Roles = (...roles: UserRole[]) => SetMetadata(ROLES_KEY, roles);

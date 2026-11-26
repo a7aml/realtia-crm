@@ -24,6 +24,7 @@ function account(overrides: Partial<UserCredentials> = {}): UserCredentials {
     lastName: 'B',
     passwordHash: 'stored-hash',
     status: UserStatus.ACTIVE,
+    mustChangePassword: false,
     ...overrides,
   };
 }

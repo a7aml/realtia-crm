@@ -36,6 +36,11 @@ export interface SignInInput {
   password: string;
 }
 
+export interface ChangePasswordInput {
+  currentPassword: string;
+  newPassword: string;
+}
+
 export interface AuthSession {
   user: AuthUser;
   accessToken: string;
@@ -118,6 +123,40 @@ export class AuthService implements OnModuleInit {
     };
   }
 
+  /**
+   * The user sets their own password (also after an admin reset). Ends every
+   * other session and starts a fresh one for this device.
+   */
+  async changePassword(
+    userId: string,
+    input: ChangePasswordInput,
+    meta: SessionMeta,
+  ): Promise<AuthSession> {
+    const account = await this.users.findCredentialsById(userId);
+    if (
+      !account ||
+      !(await verifyPassword(account.passwordHash, input.currentPassword))
+    ) {
+      throw authErrors.currentPasswordInvalid();
+    }
+    if (input.newPassword === input.currentPassword) {
+      throw authErrors.passwordUnchanged();
+    }
+    const problem = findPasswordProblem(input.newPassword, account.email);
+    if (problem) {
+      throw authErrors.weakPassword(problem, 'newPassword');
+    }
+    await this.users.setOwnPassword(
+      userId,
+      await hashPassword(input.newPassword),
+    );
+    await this.sessions.revokeAll(userId);
+    return this.startSession(
+      { ...toAuthUser(account), mustChangePassword: false },
+      meta,
+    );
+  }
+
   signOut(refreshToken: string): Promise<void> {
     return this.sessions.end(refreshToken);
   }
@@ -158,6 +197,6 @@ function assertCanSignIn(account: UserCredentials): void {
 }
 
 function toAuthUser(account: UserCredentials): AuthUser {
-  const { id, email, role, firstName, lastName } = account;
-  return { id, email, role, firstName, lastName };
+  const { id, email, role, firstName, lastName, mustChangePassword } = account;
+  return { id, email, role, firstName, lastName, mustChangePassword };
 }
