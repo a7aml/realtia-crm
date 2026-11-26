@@ -23,3 +23,4 @@ Listing photos must be uploaded without passing through the API, checked by thei
 - Image URLs carry a signature, so the web app must use the URLs the API returns and cannot build its own transformations.
 - A signed upload that is never confirmed stays in Cloudinary (decided: no cleanup for now).
 - Local development needs real Cloudinary keys only to upload; everything else, including the tests, runs with placeholders.
+- Addendum (properties, 2026-11-26): the web app shows photos with `next/image` in unoptimized mode (signed URLs cannot be rewritten, and the CDN already resizes and converts them). Seed photos are static files in `apps/web/public/demo/properties/` with `demo/` storage keys; the API returns their stored path and never sends them to Cloudinary.

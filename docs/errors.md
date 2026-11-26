@@ -75,6 +75,25 @@ Routes under `/api/owners` (docs/business/owners.md). Agents read and write thei
 
 An invalid phone number is a validation error (`COMMON_VALIDATION_FAILED`, `details[0].field` = `phone`).
 
+## Properties (`apps/api/src/modules/properties/properties.errors.ts`)
+
+Routes under `/api/properties` (docs/business/properties.md). Agents write their own listings; they read their own plus other agents' `AVAILABLE` / `RESERVED` / `UNDER_OFFER` listings (without the owner). Admins read everything and get `AUTH_FORBIDDEN` on writes.
+
+| Code | Status | Meaning | Likely cause / fix |
+|---|---|---|---|
+| `PROPERTY_NOT_FOUND` | 404 | No listing with this id that the user may read or write | Wrong id, deleted, another agent's draft/withdrawn listing, or a write to another agent's shared listing (never revealed as 403). |
+| `PROPERTY_OWNER_INVALID` | 400 | `ownerId` is not one of the agent's live owners | Choose one of your own owners. `details[0].field` is `ownerId`. |
+| `PROPERTY_READ_ONLY` | 409 | The listing is `SOLD` or `RENTED` | Closed listings can't change (Deals will own them). |
+| `PROPERTY_INVALID_STATUS_TRANSITION` | 409 | The status move is not allowed | See the state machine in properties.md §3. `SOLD`/`RENTED` are never set by hand. |
+| `PROPERTY_NOT_PUBLISHABLE` | 409 | Going `AVAILABLE` (or editing a live listing) without what it needs | `details` lists each missing item: `price`, `addressLine`, `district`, `photos` (at least one, with a cover). |
+| `PROPERTY_CANNOT_DELETE` | 409 | Delete refused | Only drafts without viewings can be deleted; withdraw instead. |
+| `PROPERTY_PHOTO_NOT_FOUND` | 404 | The photo is not on this listing | Stale page; reload. |
+| `PROPERTY_PHOTO_LIMIT` | 409 | The listing already has 20 photos | Delete one first. The uploaded file is removed from storage by the worker. |
+| `PROPERTY_PHOTO_REQUIRED` | 409 | Deleting the last photo of a listing that is not a draft | Add another photo first. |
+| `PROPERTY_PHOTO_ORDER_INVALID` | 400 | A reorder did not list every photo exactly once | Stale page (a photo was added or removed meanwhile); reload. |
+
+Photo uploads also return the `STORAGE_*` codes above. Signing and confirming uploads are rate-limited per IP (`UPLOAD_RATE_LIMIT_PER_MINUTE`, default 30).
+
 ## Agents (`apps/api/src/modules/agents/agents.errors.ts`)
 
 Admin-only routes under `/api/admin/agents` (docs/business/admin.md §3). A non-admin gets `AUTH_FORBIDDEN`.
