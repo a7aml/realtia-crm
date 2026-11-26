@@ -9,7 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useAgentOptions } from "../hooks/use-admin-dashboard";
+import { useAgentOptions } from "@/features/agents/hooks/use-agents";
 import type { DashboardFilters, PeriodPreset } from "../types";
 
 const PERIODS: { value: PeriodPreset; label: string }[] = [

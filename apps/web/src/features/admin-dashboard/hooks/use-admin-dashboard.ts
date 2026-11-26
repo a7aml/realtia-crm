@@ -1,7 +1,6 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { agentsApi } from "@/features/agents/api/agents-api";
 import { adminDashboardApi } from "../api/admin-dashboard-api";
 import type {
   Commissions,
@@ -43,28 +42,5 @@ export function useRecentAdminActivity() {
   return useQuery({
     queryKey: [KEY, "activity"],
     queryFn: adminDashboardApi.activity,
-  });
-}
-
-const MAX_AGENTS = 100;
-
-/** Agents for the filter (all statuses: a suspended agent still has history). */
-export function useAgentOptions() {
-  return useQuery({
-    queryKey: ["agents", "options"],
-    queryFn: () =>
-      agentsApi.list({
-        page: 1,
-        pageSize: MAX_AGENTS,
-        search: "",
-        status: "ALL",
-        sort: "name",
-        order: "asc",
-      }),
-    select: (list) =>
-      list.items.map((agent) => ({
-        value: agent.id,
-        label: `${agent.firstName} ${agent.lastName}`,
-      })),
   });
 }
