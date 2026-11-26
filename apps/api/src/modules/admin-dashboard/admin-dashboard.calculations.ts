@@ -1,28 +1,10 @@
-import { Prisma } from '../../generated/prisma/client.js';
-
 /**
  * Small derivations over figures the database already aggregated. No rows
  * are loaded or summed here (docs/business/admin.md §4).
  */
 
-const PERCENT_DECIMALS = 1;
-
-/** % change vs the previous period; null when there is nothing to compare. */
-export function percentChange(
-  current: string,
-  previous: string,
-): number | null {
-  const before = new Prisma.Decimal(previous);
-  if (before.isZero()) {
-    return null;
-  }
-  return new Prisma.Decimal(current)
-    .minus(before)
-    .dividedBy(before)
-    .times(100)
-    .toDecimalPlaces(PERCENT_DECIMALS)
-    .toNumber();
-}
+// Shared with the agent dashboard.
+export { percentChange } from '../../common/utils/percent-change.js';
 
 /** won ÷ (won + lost) as a 0–1 ratio; null when nothing closed. */
 export function winRate(won: number, lost: number): number | null {
