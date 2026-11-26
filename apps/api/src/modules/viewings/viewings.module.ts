@@ -1,0 +1,22 @@
+import { Module } from '@nestjs/common';
+import { PrismaModule } from '../../prisma/prisma.module.js';
+import { AccessModule } from '../access/access.module.js';
+import { AuditModule } from '../audit/audit.module.js';
+import { ClientsModule } from '../clients/clients.module.js';
+import { PropertiesModule } from '../properties/properties.module.js';
+import { ViewingsController } from './viewings.controller.js';
+import { ViewingsRepository } from './viewings.repository.js';
+import { ViewingsService } from './viewings.service.js';
+
+@Module({
+  imports: [
+    PrismaModule,
+    AccessModule,
+    AuditModule,
+    ClientsModule,
+    PropertiesModule,
+  ],
+  controllers: [ViewingsController],
+  providers: [ViewingsService, ViewingsRepository],
+})
+export class ViewingsModule {}

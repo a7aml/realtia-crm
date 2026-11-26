@@ -477,6 +477,7 @@ model Viewing {
   feedback        String?       @db.Text
   rating          Int?
   cancelReason    String?       @db.VarChar(500)
+  notes           String?       @db.Text
   createdAt       DateTime      @default(now()) @db.Timestamptz(6)
   updatedAt       DateTime      @updatedAt @db.Timestamptz(6)
 
@@ -487,9 +488,12 @@ model Viewing {
 
   @@index([agentId, scheduledAt])
   @@index([propertyId, scheduledAt])
-  @@index([clientId])
+  // A client's viewings, by date (client detail page).
+  @@index([clientId, scheduledAt])
   @@index([dealId])
   @@index([status, scheduledAt])
+  // Every agent's viewings in a date range (admin calendar).
+  @@index([scheduledAt])
   @@map("viewings")
 }
 

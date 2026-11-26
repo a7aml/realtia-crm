@@ -30,6 +30,7 @@ import { PropertiesRepository } from './properties.repository.js';
 import type {
   PropertyFieldValues,
   PropertyRecord,
+  ViewableProperty,
 } from './properties.types.js';
 
 /** Listings (docs/business/properties.md). Agents write their own. */
@@ -168,6 +169,25 @@ export class PropertiesService {
     return this.access.toOwnDetail(
       await this.access.withOwnListing(user, id, work),
     );
+  }
+
+  /**
+   * For viewings (viewings.md §3): the listing, locked in `tx`, when the
+   * agent may book on it (own, or another agent's shared listing). Its
+   * status is checked by the caller. Anything else is PROPERTY_NOT_FOUND.
+   */
+  async holdForViewing(
+    propertyId: string,
+    agentProfileId: string,
+    tx: DbClient,
+  ): Promise<ViewableProperty> {
+    const property = await this.properties.lockViewable(
+      propertyId,
+      agentProfileId,
+      tx,
+    );
+    if (!property) throw propertyErrors.notFound();
+    return property;
   }
 
   /** The owner must be the agent's and stays so until the commit (§2). */
