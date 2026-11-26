@@ -75,6 +75,21 @@ Routes under `/api/owners` (docs/business/owners.md). Agents read and write thei
 
 An invalid phone number is a validation error (`COMMON_VALIDATION_FAILED`, `details[0].field` = `phone`).
 
+## Clients (`apps/api/src/modules/clients/clients.errors.ts`)
+
+Routes under `/api/clients` (docs/business/clients.md). Agents read and write their own clients; admins read all and get `AUTH_FORBIDDEN` on writes.
+
+| Code | Status | Meaning | Likely cause / fix |
+|---|---|---|---|
+| `CLIENT_NOT_FOUND` | 404 | No client with this id that the user may see | Wrong id, deleted, or another agent's client (never revealed as 403). |
+| `CLIENT_DUPLICATE` | 409 | A live client already has this email or phone | Emails match without regard to case; phones in E.164. Across all agents; the response never says whose. |
+| `CLIENT_CONTACT_REQUIRED` | 400 | Neither email nor phone | `details` names `email` and `phone`. |
+| `CLIENT_INVALID_STATUS_TRANSITION` | 409 | The status move is not allowed | LEAD → ACTIVE → CLOSED; LEAD/ACTIVE → LOST; LOST → LEAD. |
+| `CLIENT_LOST_REASON_REQUIRED` | 400 | LOST without a reason | `details[0].field` is `lostReason`. |
+| `CLIENT_HAS_HISTORY` | 409 | Delete refused | The client has viewings or deals; mark them lost instead. |
+| `CLIENT_LEAD_SOURCE_INVALID` | 400 | Unknown or inactive lead source chosen | Inactive sources stay on existing clients but cannot be chosen again. |
+| `CLIENT_PREFERENCES_INVALID` | 400 | A preference range is upside down | `details` names each `max*` field below its `min*`. |
+
 ## Properties (`apps/api/src/modules/properties/properties.errors.ts`)
 
 Routes under `/api/properties` (docs/business/properties.md). Agents write their own listings; they read their own plus other agents' `AVAILABLE` / `RESERVED` / `UNDER_OFFER` listings (without the owner). Admins read everything and get `AUTH_FORBIDDEN` on writes.
