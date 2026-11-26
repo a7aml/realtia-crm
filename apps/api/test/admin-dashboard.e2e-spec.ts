@@ -118,7 +118,12 @@ describe('Admin dashboard aggregates (e2e)', () => {
       data: { name: 'Website' },
     });
     const owner = await context.prisma.owner.create({
-      data: { type: OwnerType.BOTH, firstName: 'O', lastName: 'Wner' },
+      data: {
+        type: OwnerType.BOTH,
+        firstName: 'O',
+        lastName: 'Wner',
+        phone: '+6590000001',
+      },
     });
     for (const [index, fixture] of DEALS.entries()) {
       const when = at[fixture.when];
