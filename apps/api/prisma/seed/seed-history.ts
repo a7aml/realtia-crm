@@ -88,6 +88,8 @@ async function createClients(db: Db, refs: SeedRefs, deals: HistoryDeal[]) {
   const rows = await db.client.createManyAndReturn({
     data: deals.map((deal) => ({
       ...deal.client,
+      // A lost client carries the reason of the deal it lost (clients.md §4).
+      lostReason: deal.lostReason,
       assignedAgentId: agentAt(refs, deal.agentIndex).profileId,
       leadSourceId: deal.leadSourceKey
         ? requireId(refs.leadSourceIds, deal.leadSourceKey)

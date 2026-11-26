@@ -146,6 +146,7 @@ describe('Admin dashboard aggregates (e2e)', () => {
         data: {
           firstName: 'C',
           lastName: String(index),
+          phone: `+659100${String(index).padStart(4, '0')}`,
           intent: 'BUY',
           assignedAgentId: profiles[fixture.agent],
           leadSourceId: fixture.leadSource ? source.id : null,

@@ -10,29 +10,14 @@ import {
   MaxLength,
 } from 'class-validator';
 import { OwnerType } from '../../../generated/prisma/client.js';
-import { normalizeEmail } from '../../../common/utils/normalize-email.js';
-import { normalizePhone } from '../../../common/utils/phone.js';
+import {
+  E164_PATTERN,
+  toEmail,
+  toPhone,
+} from '../../../common/utils/contact-transforms.js';
 import { trim, trimOrNull } from '../../../common/utils/transforms.js';
 
-const E164 = /^\+[1-9]\d{6,14}$/;
 const MAX_NOTES_LENGTH = 5_000;
-
-/** Empty clears; otherwise stored trimmed and lower-case. */
-const toEmail = ({ value }: { value: unknown }): unknown => {
-  const cleaned = trimOrNull({ value });
-  return typeof cleaned === 'string' ? normalizeEmail(cleaned) : cleaned;
-};
-
-/**
- * Empty clears; a valid number becomes E.164 (no country code = +65).
- * An invalid one is kept as typed so the E.164 check below rejects it.
- */
-const toPhone = ({ value }: { value: unknown }): unknown => {
-  const cleaned = trimOrNull({ value });
-  return typeof cleaned === 'string'
-    ? (normalizePhone(cleaned) ?? cleaned)
-    : cleaned;
-};
 
 /**
  * Fields an agent may set. The assigned agent, ids and dates are not here,
@@ -74,7 +59,7 @@ export class OwnerFieldsDto {
   @Transform(toPhone)
   @IsOptional()
   @IsString()
-  @Matches(E164, { message: 'phone must be a valid phone number' })
+  @Matches(E164_PATTERN, { message: 'phone must be a valid phone number' })
   phone?: string | null;
 
   @ApiPropertyOptional({ nullable: true, maxLength: MAX_NOTES_LENGTH })
