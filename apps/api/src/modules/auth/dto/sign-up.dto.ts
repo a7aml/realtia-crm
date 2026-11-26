@@ -1,6 +1,7 @@
 import { Transform } from 'class-transformer';
 import { IsEmail, IsIn, IsString, Length, MaxLength } from 'class-validator';
 import { UserRole } from '../../../generated/prisma/client.js';
+import { trim } from '../../../common/utils/transforms.js';
 import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
@@ -12,9 +13,6 @@ import {
  */
 export const SELF_SIGN_UP_ROLES = [UserRole.CLIENT, UserRole.OWNER] as const;
 export type SelfSignUpRole = (typeof SELF_SIGN_UP_ROLES)[number];
-
-const trim = ({ value }: { value: unknown }) =>
-  typeof value === 'string' ? value.trim() : value;
 
 export class SignUpDto {
   @Transform(trim)

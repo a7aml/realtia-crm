@@ -1,4 +1,5 @@
 import type { UserStatus } from '../../generated/prisma/client.js';
+import type { SortOrder } from '../../common/pagination/pagination-query.dto.js';
 
 /** An agent account: the user plus their agent profile. */
 export interface AgentRecord {
@@ -42,7 +43,6 @@ export interface OpenRecordCounts {
 }
 
 export type AgentSort = 'name' | 'createdAt' | 'wonValue';
-export type SortOrder = 'asc' | 'desc';
 
 export interface AgentListFilter {
   page: number;

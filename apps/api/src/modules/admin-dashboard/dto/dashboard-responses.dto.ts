@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { MoneyDto } from '../../agents/dto/agent-responses.dto.js';
+import { MoneyDto } from '../../../common/dto/money.dto.js';
 
 export class PeriodDto {
   @ApiProperty({ format: 'date-time' }) start!: string;

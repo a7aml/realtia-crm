@@ -1,10 +1,10 @@
 import { Prisma } from '../../generated/prisma/client.js';
+import type { MoneyDto } from '../../common/dto/money.dto.js';
 import type { AuditSnapshot } from '../audit/audit.service.js';
 import type {
   AgentDetailDto,
   AgentListItemDto,
   AgentStatsDto,
-  MoneyDto,
 } from './dto/agent-responses.dto.js';
 import type {
   AgentListRow,

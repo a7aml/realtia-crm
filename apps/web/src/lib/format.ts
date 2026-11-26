@@ -124,3 +124,12 @@ export function formatLogTime(iso: string, now = new Date()): string {
   );
   return days <= 1 ? formatRelativeDateTime(iso, now) : formatDate(iso);
 }
+
+// Singapore numbers are stored as +65 and 8 digits; shown as "+65 9123 4567".
+const SG_PHONE = /^\+65(\d{4})(\d{4})$/;
+
+/** A stored E.164 phone in a readable form; other countries as stored. */
+export function formatPhone(e164: string): string {
+  const match = SG_PHONE.exec(e164);
+  return match ? `+65 ${match[1]} ${match[2]}` : e164;
+}

@@ -28,3 +28,21 @@ export async function createTestUser(
   });
   return user.id;
 }
+
+export interface TestAgent {
+  userId: string;
+  profileId: string;
+}
+
+/** An agent account with its AgentProfile, as an admin would create it. */
+export async function createTestAgent(
+  prisma: PrismaService,
+  email: string,
+): Promise<TestAgent> {
+  const userId = await createTestUser(prisma, { email, role: UserRole.AGENT });
+  const profile = await prisma.agentProfile.create({
+    data: { userId },
+    select: { id: true },
+  });
+  return { userId, profileId: profile.id };
+}

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client.js';
+import { containsPattern } from '../../common/pagination/pagination-query.dto.js';
 import type { DateRange } from '../../common/time/agency-period.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import type {
@@ -23,10 +24,6 @@ const SORT_COLUMNS: Record<AgentSort, Prisma.Sql> = {
 /** Same expression as users_search_trgm_idx, so the index is used. */
 const SEARCH_EXPRESSION = Prisma.sql`lower(u."firstName" || ' ' || u."lastName" || ' ' || u.email || ' ' || coalesce(u.phone, ''))`;
 
-function likePattern(term: string): string {
-  return `%${term.toLowerCase().replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
-}
-
 export interface ListQuery extends AgentListFilter {
   month: DateRange;
   currency: string;
@@ -47,7 +44,7 @@ export class AgentsQueryRepository {
     }
     if (query.search) {
       conditions.push(
-        Prisma.sql`${SEARCH_EXPRESSION} LIKE ${likePattern(query.search)} ESCAPE '\\'`,
+        Prisma.sql`${SEARCH_EXPRESSION} LIKE ${containsPattern(query.search)} ESCAPE '\\'`,
       );
     }
     return Prisma.join(conditions, ' AND ');

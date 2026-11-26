@@ -16,6 +16,7 @@ import { AdminDashboardModule } from './modules/admin-dashboard/admin-dashboard.
 import { AgentsModule } from './modules/agents/agents.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CsrfGuard } from './modules/auth/guards/csrf.guard.js';
+import { OwnersModule } from './modules/owners/owners.module.js';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from './modules/auth/guards/roles.guard.js';
 
@@ -40,12 +41,18 @@ import { RolesGuard } from './modules/auth/guards/roles.guard.js';
     AuthModule,
     AgentsModule,
     AdminDashboardModule,
+    OwnersModule,
     // Feature APIs live under /api (the path the web app forwards); health
     // probes stay at the root. Add each new feature module here.
     RouterModule.register([
       {
         path: 'api',
-        children: [AuthModule, AgentsModule, AdminDashboardModule],
+        children: [
+          AuthModule,
+          AgentsModule,
+          AdminDashboardModule,
+          OwnersModule,
+        ],
       },
     ]),
   ],

@@ -376,7 +376,8 @@ model Owner {
   documents     Document[]
 
   @@index([assignedAgentId])
-  @@index([email])
+  // Duplicate guards, search and list indexes are custom SQL
+  // (migration index_owner_contacts): partial and expression indexes.
   @@map("owners")
 }
 

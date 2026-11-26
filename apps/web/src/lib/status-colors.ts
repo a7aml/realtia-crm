@@ -71,3 +71,25 @@ export const COMMISSION_STATUS: Record<
   APPROVED: { label: "Approved", tone: "info" },
   PAID: { label: "Paid", tone: "success" },
 };
+
+export type PropertyStatus =
+  | "DRAFT"
+  | "AVAILABLE"
+  | "RESERVED"
+  | "UNDER_OFFER"
+  | "SOLD"
+  | "RENTED"
+  | "WITHDRAWN";
+
+export const PROPERTY_STATUS: Record<
+  PropertyStatus,
+  { label: string; tone: StatusTone }
+> = {
+  DRAFT: { label: "Draft", tone: "neutral" },
+  AVAILABLE: { label: "Available", tone: "success" },
+  RESERVED: { label: "Reserved", tone: "info" },
+  UNDER_OFFER: { label: "Under offer", tone: "warning" },
+  SOLD: { label: "Sold", tone: "success" },
+  RENTED: { label: "Rented", tone: "success" },
+  WITHDRAWN: { label: "Withdrawn", tone: "neutral" },
+};

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import type { DbClient } from '../../prisma/transaction-runner.js';
 
 export interface NewAuditLog {
   actorId: string;
@@ -16,7 +17,8 @@ export interface NewAuditLog {
 export class AuditRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(entry: NewAuditLog): Promise<void> {
-    await this.prisma.auditLog.create({ data: entry });
+  /** Pass `db` to write inside the caller's transaction. */
+  async create(entry: NewAuditLog, db: DbClient = this.prisma): Promise<void> {
+    await db.auditLog.create({ data: entry });
   }
 }

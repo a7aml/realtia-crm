@@ -7,13 +7,15 @@ import {
   useReactTable,
   type VisibilityState,
 } from "@tanstack/react-table";
-import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { MouseEvent } from "react";
 import { cn } from "cn";
 import { StatusBadge } from "@/components/status-badge";
-import { Button } from "@/components/ui/button";
+import { isPlainRowClick } from "@/components/list/row-click";
+import {
+  SortHeader,
+  type TableSort as SharedTableSort,
+} from "@/components/list/sort-header";
 import {
   Table,
   TableBody,
@@ -24,63 +26,10 @@ import {
 } from "@/components/ui/table";
 import { formatCount, formatDate, formatMoney, formatRate } from "@/lib/format";
 import { ACCOUNT_STATUS } from "@/lib/status-colors";
-import {
-  type AgentListItem,
-  type AgentSort,
-  agentName,
-  type SortOrder,
-} from "../types";
+import { type AgentListItem, type AgentSort, agentName } from "../types";
 import { AgentActionsMenu } from "./agent-actions-menu";
 
-export interface TableSort {
-  sort: AgentSort;
-  order: SortOrder;
-}
-
-interface SortHeaderProps {
-  label: string;
-  column: AgentSort;
-  current: TableSort;
-  onSort: (sort: TableSort) => void;
-  alignEnd?: boolean;
-}
-
-function SortHeader({
-  label,
-  column,
-  current,
-  onSort,
-  alignEnd,
-}: SortHeaderProps) {
-  const isActive = current.sort === column;
-  const Icon = !isActive
-    ? ArrowUpDown
-    : current.order === "asc"
-      ? ArrowUp
-      : ArrowDown;
-  const nextOrder: SortOrder =
-    isActive && current.order === "asc"
-      ? "desc"
-      : isActive
-        ? "asc"
-        : column === "name"
-          ? "asc"
-          : "desc";
-  return (
-    <Button
-      variant="ghost"
-      className={cn("-mx-3 h-10 px-3 font-medium", alignEnd && "ml-auto flex")}
-      onClick={() => onSort({ sort: column, order: nextOrder })}
-      aria-label={`Sort by ${label.toLowerCase()}`}
-    >
-      {label}
-      <Icon
-        className={cn(!isActive && "text-muted-foreground")}
-        aria-hidden="true"
-      />
-    </Button>
-  );
-}
+export type TableSort = SharedTableSort<AgentSort>;
 
 const RIGHT = "text-right tabular-nums";
 
@@ -105,7 +54,13 @@ function buildColumns(
       id: "name",
       enableHiding: false,
       header: () => (
-        <SortHeader label="Name" column="name" current={sort} onSort={onSort} />
+        <SortHeader
+          label="Name"
+          column="name"
+          current={sort}
+          onSort={onSort}
+          firstOrder="asc"
+        />
       ),
       cell: ({ row }) => (
         <Link
@@ -209,18 +164,6 @@ interface AgentsTableProps {
   onEdit: (agent: AgentListItem) => void;
   columnVisibility: VisibilityState;
   isFetching: boolean;
-}
-
-/**
- * A click on the row itself, not on its links and buttons, and not inside a
- * dialog opened from the row (React events bubble out of portals).
- */
-function isPlainRowClick(event: MouseEvent<HTMLTableRowElement>): boolean {
-  const target = event.target as HTMLElement;
-  return (
-    event.currentTarget.contains(target) &&
-    target.closest("a, button, [role='menuitem']") === null
-  );
 }
 
 export function AgentsTable({

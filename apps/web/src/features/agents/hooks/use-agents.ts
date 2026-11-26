@@ -68,3 +68,29 @@ export const useReactivateAgent = () =>
 
 export const useDeleteAgent = () =>
   useAgentMutation((id: string) => agentsApi.remove(id));
+
+const MAX_AGENTS = 100;
+
+/**
+ * Agents for filter menus (all statuses: a suspended agent still has
+ * history). Values are agent user ids.
+ */
+export function useAgentOptions() {
+  return useQuery({
+    queryKey: ["agents", "options"],
+    queryFn: () =>
+      agentsApi.list({
+        page: 1,
+        pageSize: MAX_AGENTS,
+        search: "",
+        status: "ALL",
+        sort: "name",
+        order: "asc",
+      }),
+    select: (list) =>
+      list.items.map((agent) => ({
+        value: agent.id,
+        label: `${agent.firstName} ${agent.lastName}`,
+      })),
+  });
+}

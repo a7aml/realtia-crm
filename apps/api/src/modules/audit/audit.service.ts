@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { RequestContext } from '../../common/auth/request-context.decorator.js';
+import type { DbClient } from '../../prisma/transaction-runner.js';
 import { AuditRepository } from './audit.repository.js';
 
 /** Plain field values only, so a snapshot is always valid JSON. */
@@ -35,23 +36,34 @@ function withoutSecrets(
   );
 }
 
-/** Append-only audit trail of admin write actions (docs/business/admin.md §1). */
+/** Append-only audit trail of write actions (docs/business/admin.md §1). */
 @Injectable()
 export class AuditService {
   constructor(private readonly audit: AuditRepository) {}
 
-  record(context: RequestContext, entry: AuditEntry): Promise<void> {
-    return this.audit.create({
-      actorId: context.actorId,
-      requestId: context.requestId,
-      ipAddress: context.ipAddress,
-      action: entry.action,
-      entityType: entry.entityType,
-      entityId: entry.entityId,
-      changes: {
-        before: withoutSecrets(entry.before),
-        after: withoutSecrets(entry.after),
+  /**
+   * Pass the transaction handle so the row commits (or rolls back) with
+   * the change it describes.
+   */
+  record(
+    context: RequestContext,
+    entry: AuditEntry,
+    db?: DbClient,
+  ): Promise<void> {
+    return this.audit.create(
+      {
+        actorId: context.actorId,
+        requestId: context.requestId,
+        ipAddress: context.ipAddress,
+        action: entry.action,
+        entityType: entry.entityType,
+        entityId: entry.entityId,
+        changes: {
+          before: withoutSecrets(entry.before),
+          after: withoutSecrets(entry.after),
+        },
       },
-    });
+      db,
+    );
   }
 }

@@ -1,11 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { UserStatus } from '../../../generated/prisma/client.js';
-
-/** Money as a decimal string with its currency (never a float). */
-export class MoneyDto {
-  @ApiProperty({ example: '1250000.00' }) amount!: string;
-  @ApiProperty({ example: 'SGD' }) currency!: string;
-}
+import { MoneyDto } from '../../../common/dto/money.dto.js';
 
 class AgentBaseDto {
   @ApiProperty({ format: 'uuid' }) id!: string;

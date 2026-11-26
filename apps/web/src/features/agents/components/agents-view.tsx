@@ -2,7 +2,7 @@
 
 import type { VisibilityState } from "@tanstack/react-table";
 import { Columns3, Plus, SearchX, Users } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { EmptyState, SectionError } from "@/components/data-states";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,8 +11,9 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Skeleton } from "@/components/ui/skeleton";
-import { formatCount } from "@/lib/format";
+import { ListPagination } from "@/components/list/list-pagination";
+import { TableSkeleton } from "@/components/list/table-skeleton";
+import { useDebounced } from "@/hooks/use-debounced";
 import { useAgentList } from "../hooks/use-agents";
 import type { AgentListItem, AgentListQuery } from "../types";
 import { AgentFormSheet } from "./agent-form-sheet";
@@ -30,29 +31,6 @@ const INITIAL_QUERY: AgentListQuery = {
   sort: "name",
   order: "asc",
 };
-
-function useDebounced<T>(value: T, delayMs: number): T {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), delayMs);
-    return () => clearTimeout(timer);
-  }, [value, delayMs]);
-  return debounced;
-}
-
-function TableSkeleton() {
-  return (
-    <div
-      className="flex flex-col gap-2 rounded-lg border bg-card p-4"
-      aria-busy="true"
-      aria-label="Loading agents"
-    >
-      {Array.from({ length: 6 }, (_, row) => (
-        <Skeleton key={row} className="h-10 w-full" />
-      ))}
-    </div>
-  );
-}
 
 function ColumnsMenu({
   visibility,
@@ -81,44 +59,6 @@ function ColumnsMenu({
         ))}
       </DropdownMenuContent>
     </DropdownMenu>
-  );
-}
-
-function Pagination({
-  page,
-  pageSize,
-  total,
-  onPage,
-}: {
-  page: number;
-  pageSize: number;
-  total: number;
-  onPage: (page: number) => void;
-}) {
-  const first = (page - 1) * pageSize + 1;
-  const last = Math.min(page * pageSize, total);
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
-      <span className="tabular-nums">
-        Showing {formatCount(first)}–{formatCount(last)} of {formatCount(total)}
-      </span>
-      <div className="flex gap-2">
-        <Button
-          variant="outline"
-          disabled={page <= 1}
-          onClick={() => onPage(page - 1)}
-        >
-          Previous
-        </Button>
-        <Button
-          variant="outline"
-          disabled={last >= total}
-          onClick={() => onPage(page + 1)}
-        >
-          Next
-        </Button>
-      </div>
-    </div>
   );
 }
 
@@ -156,7 +96,7 @@ export function AgentsView() {
         <SectionError error={list.error} onRetry={() => void list.refetch()} />
       );
     }
-    if (!list.data) return <TableSkeleton />;
+    if (!list.data) return <TableSkeleton label="Loading agents" />;
     if (list.data.total === 0 && !hasFilters) {
       return (
         <EmptyState
@@ -201,7 +141,7 @@ export function AgentsView() {
           columnVisibility={visibility}
           isFetching={list.isPlaceholderData}
         />
-        <Pagination
+        <ListPagination
           page={list.data.page}
           pageSize={list.data.pageSize}
           total={list.data.total}
