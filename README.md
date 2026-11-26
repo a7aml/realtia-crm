@@ -107,7 +107,7 @@ All demo accounts use the password `Realtia-demo-2026!` (defined in `apps/api/pr
 
 The seed also creates owners, 15 properties with images, clients with preferences, viewings, one deal in every pipeline stage (with stage history, offers including a counter-offer chain, contracts and a commission), activities, tasks, chats and notifications.
 
-For the admin dashboard it adds 12 months of history per agent, generated with a fixed random seed so every run is identical: clients from every lead source, listings, deals in every stage with won and lost deals spread over the months, commissions that are pending, approved or paid depending on their age, and audit-log entries for the admin's actions on agent accounts.
+For the admin dashboard it adds 12 months of history per agent, built from a fixed random seed so every run is identical: clients from every lead source, listings, deals in every stage with won and lost deals spread over the months, commissions that are pending, approved or paid depending on their age, and audit-log entries for the admin's actions on agent accounts.
 
 ## Docs
 
