@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   ListChecks,
   MessageSquare,
+  Settings,
   Users,
 } from "lucide-react";
 
@@ -52,6 +53,23 @@ export const AGENT_NAV: NavItem[] = [
     label: "Documents",
     href: "/documents",
     icon: FileText,
+    isAvailable: false,
+  },
+];
+
+/** Admin sections; unbuilt sections are left out until they exist. */
+export const ADMIN_NAV: NavItem[] = [
+  {
+    label: "Dashboard",
+    href: "/admin/dashboard",
+    icon: LayoutDashboard,
+    isAvailable: true,
+  },
+  { label: "Agents", href: "/admin/agents", icon: Users, isAvailable: true },
+  {
+    label: "Settings",
+    href: "/admin/settings",
+    icon: Settings,
     isAvailable: false,
   },
 ];

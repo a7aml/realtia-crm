@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/sidebar";
 import type { CurrentUser } from "@/features/auth/types";
 import { ROLE_LABELS } from "@/features/auth/types";
-import { AGENT_NAV, type NavItem } from "./agent-nav";
+import type { NavItem } from "./nav-items";
 import { UserAvatar } from "./user-avatar";
 
 // Active item: soft primary tint (design tokens), not the hover color.
@@ -50,13 +50,24 @@ function NavLink({ item, isActive }: { item: NavItem; isActive: boolean }) {
   );
 }
 
-export function AppSidebar({ user }: { user: CurrentUser }) {
+interface AppSidebarProps {
+  user: CurrentUser;
+  nav: NavItem[];
+  homeHref: string;
+}
+
+/** A section is active on its own page and on the pages below it. */
+function isActivePath(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+export function AppSidebar({ user, nav, homeHref }: AppSidebarProps) {
   const pathname = usePathname();
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="h-16 justify-center border-b">
         <Link
-          href="/dashboard"
+          href={homeHref}
           className="flex items-center gap-2 rounded-md px-2 font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <Building2
@@ -72,9 +83,12 @@ export function AppSidebar({ user }: { user: CurrentUser }) {
         <SidebarGroup>
           <nav aria-label="Main">
             <SidebarMenu>
-              {AGENT_NAV.map((item) => (
+              {nav.map((item) => (
                 <SidebarMenuItem key={item.href}>
-                  <NavLink item={item} isActive={pathname === item.href} />
+                  <NavLink
+                    item={item}
+                    isActive={isActivePath(pathname, item.href)}
+                  />
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
