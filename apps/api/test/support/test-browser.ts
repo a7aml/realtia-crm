@@ -27,6 +27,10 @@ export class TestBrowser {
     return this.agent.post(path).set(CSRF_HEADER, this.csrfToken).send(body);
   }
 
+  put(path: string, body?: object) {
+    return this.agent.put(path).set(CSRF_HEADER, this.csrfToken).send(body);
+  }
+
   patch(path: string, body?: object) {
     return this.agent.patch(path).set(CSRF_HEADER, this.csrfToken).send(body);
   }
