@@ -167,6 +167,35 @@ describe('Admin: agents management (e2e)', () => {
     expect(me.body.user.mustChangePassword).toBe(false);
   });
 
+  it('sorts by the full name in both directions', async () => {
+    const admin = await signedInAdmin();
+    for (const [index, [firstName, lastName]] of [
+      ['Zara', 'Adams'],
+      ['Amy', 'Zhou'],
+    ].entries()) {
+      await admin
+        .post('/api/admin/agents', {
+          ...NEW_AGENT,
+          firstName,
+          lastName,
+          email: `sort${index}@example.com`,
+          licenseNumber: `RS0000${index}`,
+        })
+        .expect(201);
+    }
+    const names = async (order: string) => {
+      const response = await admin
+        .get(`/api/admin/agents?sort=name&order=${order}`)
+        .expect(200);
+      return (response.body as { items: { firstName: string }[] }).items.map(
+        ({ firstName }) => firstName,
+      );
+    };
+
+    expect(await names('asc')).toEqual(['Amy', 'Zara']);
+    expect(await names('desc')).toEqual(['Zara', 'Amy']);
+  });
+
   it('rejects a duplicate email regardless of case', async () => {
     const admin = await signedInAdmin();
     await createAgent(admin);

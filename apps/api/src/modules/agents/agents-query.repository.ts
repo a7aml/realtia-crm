@@ -14,7 +14,8 @@ const OPEN_STAGES = Prisma.sql`('NEW','VIEWING','OFFER','NEGOTIATION','CONTRACT'
 
 // Allowlisted sort columns (security rules §3: no user strings as columns).
 const SORT_COLUMNS: Record<AgentSort, Prisma.Sql> = {
-  name: Prisma.sql`lower(u."lastName"), lower(u."firstName")`,
+  // One expression, so the direction applies to the whole name (as shown).
+  name: Prisma.sql`lower(u."firstName" || ' ' || u."lastName")`,
   createdAt: Prisma.sql`u."createdAt"`,
   wonValue: Prisma.sql`"wonThisMonth"`,
 };
