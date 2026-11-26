@@ -64,6 +64,9 @@ export class AppConfigService {
       authPerMinute: this.config.get('AUTH_RATE_LIMIT_PER_MINUTE', {
         infer: true,
       }),
+      uploadPerMinute: this.config.get('UPLOAD_RATE_LIMIT_PER_MINUTE', {
+        infer: true,
+      }),
     };
   }
 
@@ -100,6 +103,8 @@ export interface RateLimitConfig {
   perMinute: number;
   /** Stricter limit for sign-in, sign-up and other auth endpoints. */
   authPerMinute: number;
+  /** Limit for signing and confirming file uploads. */
+  uploadPerMinute: number;
 }
 
 export interface CloudinaryConfig {

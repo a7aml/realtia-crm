@@ -57,5 +57,6 @@ export function buildE2eEnv(): Record<string, string> {
     LOGIN_MAX_FAILED_ATTEMPTS: '5',
     RATE_LIMIT_PER_MINUTE: '100000',
     AUTH_RATE_LIMIT_PER_MINUTE: '100000',
+    UPLOAD_RATE_LIMIT_PER_MINUTE: '100000',
   };
 }

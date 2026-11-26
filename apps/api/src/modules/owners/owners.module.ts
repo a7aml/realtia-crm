@@ -11,5 +11,7 @@ import { OwnersService } from './owners.service.js';
   imports: [PrismaModule, AccessModule, AuditModule],
   controllers: [OwnersController],
   providers: [OwnersService, OwnersRepository, OwnersQueryRepository],
+  // Properties checks and holds the owner it attaches a listing to.
+  exports: [OwnersService],
 })
 export class OwnersModule {}

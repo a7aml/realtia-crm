@@ -68,6 +68,22 @@ describe('CloudinaryStorageAdapter', () => {
     });
   });
 
+  describe('isInFolder', () => {
+    it('accepts a key it issued for the folder', () => {
+      const { storageKey } = adapter.createImageUpload('properties/p1');
+      expect(adapter.isInFolder(storageKey, 'properties/p1')).toBe(true);
+    });
+
+    it.each([
+      'realtia/test/properties/p2/0190a0b0-0000-7000-8000-000000000000',
+      'realtia/other/properties/p1/0190a0b0-0000-7000-8000-000000000000',
+      'realtia/test/properties/p1/x/0190a0b0-0000-7000-8000-000000000000',
+      'realtia/test/properties/p1/not-a-uuid',
+    ])('refuses %s', (key) => {
+      expect(adapter.isInFolder(key, 'properties/p1')).toBe(false);
+    });
+  });
+
   describe('findAsset', () => {
     it('returns what Cloudinary stored', async () => {
       vi.mocked(cloudinary.api.resource).mockResolvedValue({

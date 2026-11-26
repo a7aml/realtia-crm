@@ -160,6 +160,24 @@ export class OwnersRepository {
     return rows.length > 0;
   }
 
+  /**
+   * Share-locks the agent's live owner until the transaction ends: a
+   * property can be attached while no delete of the owner runs. False if
+   * the owner is not the agent's or was deleted.
+   */
+  async lockForShare(
+    id: string,
+    agentProfileId: string,
+    db: DbClient,
+  ): Promise<boolean> {
+    const rows = await db.$queryRaw<{ id: string }[]>`
+      SELECT id FROM owners
+      WHERE id = ${id}::uuid AND "assignedAgentId" = ${agentProfileId}::uuid
+        AND "deletedAt" IS NULL
+      FOR SHARE`;
+    return rows.length > 0;
+  }
+
   countLiveProperties(ownerId: string, db: DbClient): Promise<number> {
     return db.property.count({ where: { ownerId, deletedAt: null } });
   }

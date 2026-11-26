@@ -138,6 +138,18 @@ export class OwnersService {
     });
   }
 
+  /**
+   * For other modules (properties): true when the owner is the agent's and
+   * live, and keeps it so until `tx` ends (owners.md §4, properties.md §2).
+   */
+  holdOwnOwner(
+    ownerId: string,
+    agentProfileId: string,
+    tx: DbClient,
+  ): Promise<boolean> {
+    return this.owners.lockForShare(ownerId, agentProfileId, tx);
+  }
+
   /** The owner if the user may see it, else OWNER_NOT_FOUND. */
   private async find(user: AuthUser, id: string): Promise<OwnerRecord> {
     const owner = await this.owners.findInScope(
