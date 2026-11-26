@@ -3,7 +3,12 @@
  * Boundaries are instants: `start` inclusive, `end` exclusive.
  */
 export type PeriodPreset =
-  'this-month' | 'last-month' | 'this-quarter' | 'this-year' | 'custom';
+  | 'this-week'
+  | 'this-month'
+  | 'last-month'
+  | 'this-quarter'
+  | 'this-year'
+  | 'custom';
 
 export interface DateRange {
   start: Date;
@@ -91,9 +96,11 @@ function parseLocalDate(value: string | undefined): LocalDate {
   };
 }
 
+type MonthPreset = Exclude<PeriodPreset, 'custom' | 'this-week'>;
+
 /** Calendar presets: [start of period, start of next period] by month index. */
 const PRESET_MONTHS: Record<
-  Exclude<PeriodPreset, 'custom'>,
+  MonthPreset,
   (today: LocalDate) => { first: number; length: number }
 > = {
   'this-month': (today) => ({ first: today.month, length: 1 }),
@@ -106,7 +113,7 @@ const PRESET_MONTHS: Record<
 };
 
 function calendarPeriod(
-  preset: Exclude<PeriodPreset, 'custom'>,
+  preset: MonthPreset,
   now: Date,
   timeZone: string,
 ): ResolvedPeriod {
@@ -144,14 +151,40 @@ function customPeriod(
   };
 }
 
+/** Monday to Monday in local time (docs/business/agent-dashboard.md §2). */
+function weekPeriod(now: Date, timeZone: string): ResolvedPeriod {
+  const today = localDateAt(now, timeZone);
+  // 0 = Sunday … 6 = Saturday, for the local calendar date.
+  const weekday = new Date(
+    Date.UTC(today.year, today.month - 1, today.day),
+  ).getUTCDay();
+  const monday = { ...today, day: today.day - ((weekday + 6) % 7) };
+  const at = (offsetDays: number) =>
+    startOfLocalDay({ ...monday, day: monday.day + offsetDays }, timeZone);
+  return {
+    start: at(0),
+    end: at(7),
+    previous: { start: at(-7), end: at(0) },
+  };
+}
+
 export function resolvePeriod(
   request: PeriodRequest,
   now: Date,
   timeZone: string,
 ): ResolvedPeriod {
-  return request.preset === 'custom'
-    ? customPeriod(request, timeZone)
-    : calendarPeriod(request.preset, now, timeZone);
+  if (request.preset === 'custom') return customPeriod(request, timeZone);
+  if (request.preset === 'this-week') return weekPeriod(now, timeZone);
+  return calendarPeriod(request.preset, now, timeZone);
+}
+
+/** Today in local time: [midnight, next midnight). */
+export function todayRange(now: Date, timeZone: string): DateRange {
+  const today = localDateAt(now, timeZone);
+  return {
+    start: startOfLocalDay(today, timeZone),
+    end: startOfLocalDay({ ...today, day: today.day + 1 }, timeZone),
+  };
 }
 
 /** Start of the month `monthsAgo` months before the current one (local time). */
