@@ -122,6 +122,10 @@ export interface ViewableProperty {
   id: string;
   title: string;
   status: PropertyStatus;
+  listingType: ListingType;
+  /** Decimal string. */
+  price: string;
+  currency: string;
   /** The listing agent's profile id. */
   agentProfileId: string | null;
 }

@@ -1,4 +1,8 @@
-import { DealStage, ListingType } from '../../src/generated/prisma/client.js';
+import {
+  DealLostReason,
+  DealStage,
+  ListingType,
+} from '../../src/generated/prisma/client.js';
 
 export interface DealPlan {
   stage: DealStage;
@@ -6,7 +10,8 @@ export interface DealPlan {
   propertyKey: string;
   /** Must match the property's listingType (database rules §4). */
   dealType: ListingType;
-  lostReason?: string;
+  lostReason?: DealLostReason;
+  lostNote?: string;
 }
 
 const { NEW, VIEWING, OFFER, NEGOTIATION, CONTRACT, WON, LOST } = DealStage;
@@ -54,7 +59,8 @@ export const DEAL_PLANS: DealPlan[] = [
     clientKey: 'sophie',
     propertyKey: 'tampines-flat',
     dealType: ListingType.RENT,
-    lostReason: 'Client relocated overseas before signing.',
+    lostReason: DealLostReason.OTHER,
+    lostNote: 'Client relocated overseas before signing.',
   },
 ];
 

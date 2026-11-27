@@ -10,6 +10,7 @@ import {
 import { AccessService } from '../access/access.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { ClientsService } from '../clients/clients.service.js';
+import { DealEvents } from '../deals/deal-events.service.js';
 import { PropertiesService } from '../properties/properties.service.js';
 import {
   type ChangeViewingStatusDto,
@@ -58,6 +59,7 @@ export class ViewingsService {
     private readonly properties: PropertiesService,
     private readonly audit: AuditService,
     private readonly transactions: TransactionRunner,
+    private readonly dealEvents: DealEvents,
   ) {}
 
   async list(
@@ -112,6 +114,12 @@ export class ViewingsService {
           durationMinutes,
           notes: input.notes ?? null,
         },
+        tx,
+      );
+      // Links the client's open deal on the listing; NEW → VIEWING (deals.md §3).
+      await this.dealEvents.viewingCreated(
+        { id, clientId: input.clientId, propertyId: input.propertyId },
+        context,
         tx,
       );
       const created = await this.viewings.findById(id, tx);

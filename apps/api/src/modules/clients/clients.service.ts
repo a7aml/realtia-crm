@@ -221,6 +221,18 @@ export class ClientsService {
     return after;
   }
 
+  /**
+   * For deals (deals.md §2): the agent's own client, locked in `tx`. The
+   * caller checks the status. Throws CLIENT_NOT_FOUND when not the agent's.
+   */
+  holdForDeal(
+    clientId: string,
+    agentProfileId: string,
+    tx: DbClient,
+  ): Promise<ClientRecord> {
+    return this.lockOwn(clientId, agentProfileId, tx);
+  }
+
   private async writeOwn(
     user: AuthUser,
     id: string,

@@ -10,7 +10,7 @@ Status: rules given by the owner (2026-11-26). Decisions approved by the owner (
 
 - Listing photos are stored in **Cloudinary**.
 - Business code depends only on a `StorageService` interface (Adapter pattern). `CloudinaryStorageAdapter` is the first implementation.
-- Private documents (contracts, IDs) will use **R2** later, through the same interface. Not part of this task.
+- Private documents (signed contracts) are stored in **Cloudinary** with authenticated (private) delivery, through the same interface (contracts.md §4, decision 2026-11-27). They are downloaded only through short-lived signed URLs.
 
 ## 2. Uploads
 

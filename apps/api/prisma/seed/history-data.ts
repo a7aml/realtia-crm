@@ -1,6 +1,7 @@
 import {
   ClientIntent,
   ClientStatus,
+  DealLostReason,
   DealStage,
   ListingType,
   PropertyStatus,
@@ -79,12 +80,21 @@ const SALE_TYPES = [
   PropertyType.HOUSE,
   PropertyType.TOWNHOUSE,
 ];
-const LOST_REASONS = [
-  'Chose another property',
-  'Financing fell through',
-  'Price too high',
-  'Client stopped responding',
+/** The deal's reason, and the text kept on the lost client (clients.md §4). */
+const LOST_REASONS: readonly HistoryLoss[] = [
+  {
+    reason: DealLostReason.CHOSE_OTHER_PROPERTY,
+    text: 'Chose another property',
+  },
+  { reason: DealLostReason.FINANCING, text: 'Financing fell through' },
+  { reason: DealLostReason.PRICE, text: 'Price too high' },
+  { reason: DealLostReason.UNRESPONSIVE, text: 'Client stopped responding' },
 ];
+
+export interface HistoryLoss {
+  reason: DealLostReason;
+  text: string;
+}
 
 export interface HistoryAgent {
   index: number;
@@ -121,7 +131,7 @@ export interface HistoryDeal {
   stage: DealStage;
   expectedValue: string;
   finalValue: string | null;
-  lostReason: string | null;
+  lost: HistoryLoss | null;
   createdAt: Date;
   stageChangedAt: Date;
   closedAt: Date | null;
@@ -251,7 +261,7 @@ function buildDeal(
     stage,
     expectedValue: asking.toFixed(2),
     finalValue: finalValue === null ? null : finalValue.toFixed(2),
-    lostReason: outcome && !outcome.won ? pick(random, LOST_REASONS) : null,
+    lost: outcome && !outcome.won ? pick(random, LOST_REASONS) : null,
     createdAt,
     stageChangedAt:
       outcome?.closedAt ??

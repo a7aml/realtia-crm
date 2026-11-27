@@ -42,7 +42,7 @@ export const AGENT_NAV: NavItem[] = [
     icon: CalendarDays,
     isAvailable: true,
   },
-  { label: "Deals", href: "/deals", icon: Handshake, isAvailable: false },
+  { label: "Deals", href: "/deals", icon: Handshake, isAvailable: true },
   { label: "Tasks", href: "/tasks", icon: ListChecks, isAvailable: false },
   {
     label: "Messages",
@@ -89,6 +89,12 @@ export const ADMIN_NAV: NavItem[] = [
     label: "Viewings",
     href: "/admin/viewings",
     icon: CalendarDays,
+    isAvailable: true,
+  },
+  {
+    label: "Deals",
+    href: "/admin/deals",
+    icon: Handshake,
     isAvailable: true,
   },
   {

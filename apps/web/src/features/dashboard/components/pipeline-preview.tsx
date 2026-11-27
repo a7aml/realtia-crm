@@ -1,9 +1,9 @@
 "use client";
 
 import { ArrowRight, KanbanSquare } from "lucide-react";
+import Link from "next/link";
 import { cn } from "cn";
 import { EmptyState, SectionError } from "@/components/data-states";
-import { UnavailableAction } from "@/components/unavailable-action";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatMoney } from "@/lib/format";
@@ -99,12 +99,14 @@ export function PipelinePreview() {
             </p>
           )}
         </div>
-        <UnavailableAction>
-          <Button variant="ghost" className="text-primary">
-            Open full pipeline
-            <ArrowRight aria-hidden="true" />
-          </Button>
-        </UnavailableAction>
+        <Button
+          variant="ghost"
+          className="text-primary"
+          render={<Link href="/deals" />}
+        >
+          Open full pipeline
+          <ArrowRight aria-hidden="true" />
+        </Button>
       </div>
       <PipelineBody />
     </section>
