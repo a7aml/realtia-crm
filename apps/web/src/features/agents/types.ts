@@ -12,8 +12,10 @@ interface AgentBase {
   email: string;
   phone: string | null;
   licenseNumber: string | null;
-  /** Percent as a decimal string, e.g. "2.50". */
-  commissionRate: string | null;
+  /** % of the sale price, e.g. "2.00"; null uses the agency default. */
+  saleCommissionRate: string | null;
+  /** % of the monthly rent, e.g. "100.00" (one month); null uses the default. */
+  rentalCommissionRate: string | null;
   status: AgentStatus;
   lastLoginAt: string | null;
   createdAt: string;
@@ -69,7 +71,8 @@ export interface AgentInput {
   email: string;
   phone: string;
   licenseNumber: string | null;
-  commissionRate: number;
+  saleCommissionRate: number;
+  rentalCommissionRate: number;
 }
 
 /** The fields an admin edits, present on list rows and details alike. */
@@ -81,7 +84,8 @@ export type AgentProfile = Pick<
   | "email"
   | "phone"
   | "licenseNumber"
-  | "commissionRate"
+  | "saleCommissionRate"
+  | "rentalCommissionRate"
 >;
 
 /** Fields shared by every agent shape, for naming one in the UI. */

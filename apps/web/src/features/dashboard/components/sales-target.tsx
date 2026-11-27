@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { CartesianGrid, Line, LineChart, XAxis } from "recharts";
 import { SectionError } from "@/components/data-states";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -41,6 +42,19 @@ function SalesBody({ data }: { data: SalesSummary }) {
           won in {data.year}
         </span>
       </div>
+      <Link
+        href="/commissions"
+        className="flex items-baseline justify-between gap-2 rounded-sm text-sm outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        <span className="text-muted-foreground">Commission not paid yet</span>
+        <span className="font-medium tabular-nums">
+          {formatMoney(data.unpaidCommission.value)}
+          <span className="text-xs font-normal text-muted-foreground">
+            {" "}
+            · {formatCount(data.unpaidCommission.count)}
+          </span>
+        </span>
+      </Link>
       <div className="flex flex-col gap-2">
         <span className="text-xs text-muted-foreground">
           Value won, last six months

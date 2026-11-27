@@ -84,4 +84,6 @@ export interface AgentSales {
   yearCount: number;
   yearValue: Money;
   monthly: { month: string; count: number; value: Money }[];
+  /** Pending + approved commissions (commissions.md decisions). */
+  unpaidCommission: { count: number; value: Money };
 }
