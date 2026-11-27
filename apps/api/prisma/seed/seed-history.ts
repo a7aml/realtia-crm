@@ -14,6 +14,7 @@ import {
   requireId,
 } from './helpers.js';
 import { generateHistory, type HistoryDeal } from './history-data.js';
+import { createPipelineRecords } from './seed-history-pipeline.js';
 import type { Db, SeedRefs, SeededAgent } from './types.js';
 import { demoImages } from './demo-images.js';
 
@@ -258,6 +259,7 @@ export async function seedHistory(
   const dealIds = new Map(
     created.map(({ id, clientId }) => [keyByClient.get(clientId) ?? '', id]),
   );
+  await createPipelineRecords(db, deals, dealIds, now);
   await createCommissions(db, refs, deals, dealIds, now);
   await createAuditLogs(db, refs);
 }

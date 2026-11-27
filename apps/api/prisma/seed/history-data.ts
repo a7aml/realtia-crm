@@ -251,7 +251,12 @@ function buildDeal(
         listingType === ListingType.SALE
           ? pick(random, SALE_TYPES)
           : PropertyType.CONDO,
-      status: outcome?.won ? sold : PropertyStatus.AVAILABLE,
+      // A deal at CONTRACT holds an accepted offer (deals.md §4).
+      status: outcome?.won
+        ? sold
+        : stage === DealStage.CONTRACT
+          ? PropertyStatus.UNDER_OFFER
+          : PropertyStatus.AVAILABLE,
       price: asking.toFixed(2),
       bedrooms: between(random, 1, 4),
       createdAt: new Date(
