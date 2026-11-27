@@ -168,6 +168,19 @@ enum DocumentType {
   OTHER
 }
 
+/// What a commission's rate applies to (commissions.md §2).
+enum CommissionBasis {
+  SALE
+  RENTAL
+}
+
+/// Why a commission was cancelled (commissions.md §4).
+enum CommissionCancelReason {
+  DEAL_FELL_THROUGH
+  ERROR
+  OTHER
+}
+
 enum CommissionStatus {
   PENDING
   APPROVED
@@ -212,21 +225,24 @@ model User {
   updatedAt          DateTime   @updatedAt @db.Timestamptz(6)
   deletedAt          DateTime?  @db.Timestamptz(6)
 
-  agentProfile       AgentProfile?
-  client             Client?
-  owner              Owner?
-  refreshTokens      RefreshToken[]
-  verificationTokens VerificationToken[]
-  notifications      Notification[]
-  conversations      ConversationParticipant[]
-  sentMessages       Message[]
-  activities         Activity[]
-  tasksAssigned      Task[]                    @relation("TaskAssignee")
-  tasksCreated       Task[]                    @relation("TaskCreator")
-  offersCreated      Offer[]
-  documentsUploaded  Document[]
-  stageChanges       DealStageHistory[]
-  auditLogs          AuditLog[]
+  agentProfile          AgentProfile?
+  client                Client?
+  owner                 Owner?
+  refreshTokens         RefreshToken[]
+  verificationTokens    VerificationToken[]
+  notifications         Notification[]
+  conversations         ConversationParticipant[]
+  sentMessages          Message[]
+  activities            Activity[]
+  tasksAssigned         Task[]                    @relation("TaskAssignee")
+  tasksCreated          Task[]                    @relation("TaskCreator")
+  offersCreated         Offer[]
+  documentsUploaded     Document[]
+  stageChanges          DealStageHistory[]
+  commissionsApproved   Commission[]              @relation("CommissionApprover")
+  commissionsPaid       Commission[]              @relation("CommissionPayer")
+  commissionAdjustments CommissionAdjustment[]
+  auditLogs             AuditLog[]
 
   @@index([role, status])
   @@map("users")
@@ -269,13 +285,18 @@ model VerificationToken {
 // ───────────────────────── PEOPLE ─────────────────────────
 
 model AgentProfile {
-  id             String   @id @default(uuid(7)) @db.Uuid
-  userId         String   @unique @db.Uuid
-  licenseNumber  String?  @unique @db.VarChar(50)
-  bio            String?  @db.Text
-  commissionRate Decimal? @db.Decimal(5, 2)
-  createdAt      DateTime @default(now()) @db.Timestamptz(6)
-  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+  id                   String   @id @default(uuid(7)) @db.Uuid
+  userId               String   @unique @db.Uuid
+  licenseNumber        String?  @unique @db.VarChar(50)
+  bio                  String?  @db.Text
+  // Deprecated: copied into saleCommissionRate and no longer read; dropped
+  // in a later migration (commissions.md decisions).
+  commissionRate       Decimal? @db.Decimal(5, 2)
+  // % of the final sale price, and % of the monthly rent (commissions.md §1).
+  saleCommissionRate   Decimal? @db.Decimal(5, 2)
+  rentalCommissionRate Decimal? @db.Decimal(5, 2)
+  createdAt            DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt            DateTime @updatedAt @db.Timestamptz(6)
 
   user        User         @relation(fields: [userId], references: [id], onDelete: Restrict)
   clients     Client[]
@@ -509,26 +530,26 @@ model Viewing {
 }
 
 model Deal {
-  id             String      @id @default(uuid(7)) @db.Uuid
-  clientId       String      @db.Uuid
-  propertyId     String      @db.Uuid
-  agentId        String      @db.Uuid
+  id             String          @id @default(uuid(7)) @db.Uuid
+  clientId       String          @db.Uuid
+  propertyId     String          @db.Uuid
+  agentId        String          @db.Uuid
   dealType       ListingType
-  stage          DealStage   @default(NEW)
-  expectedValue  Decimal?    @db.Decimal(14, 2)
-  finalValue     Decimal?    @db.Decimal(14, 2)
-  currency       String      @db.Char(3)
+  stage          DealStage       @default(NEW)
+  expectedValue  Decimal?        @db.Decimal(14, 2)
+  finalValue     Decimal?        @db.Decimal(14, 2)
+  currency       String          @db.Char(3)
   lostReason     DealLostReason?
   // Required when lostReason is OTHER (check constraint deals_lost_check).
-  lostNote       String?     @db.VarChar(500)
+  lostNote       String?         @db.VarChar(500)
   // The stage a LOST deal goes back to when it is reopened.
   lostAtStage    DealStage?
-  stageChangedAt DateTime    @default(now()) @db.Timestamptz(6)
-  closedAt       DateTime?   @db.Timestamptz(6)
-  version        Int         @default(0)
-  createdAt      DateTime    @default(now()) @db.Timestamptz(6)
-  updatedAt      DateTime    @updatedAt @db.Timestamptz(6)
-  deletedAt      DateTime?   @db.Timestamptz(6)
+  stageChangedAt DateTime        @default(now()) @db.Timestamptz(6)
+  closedAt       DateTime?       @db.Timestamptz(6)
+  version        Int             @default(0)
+  createdAt      DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime        @updatedAt @db.Timestamptz(6)
+  deletedAt      DateTime?       @db.Timestamptz(6)
 
   client       Client             @relation(fields: [clientId], references: [id], onDelete: Restrict)
   property     Property           @relation(fields: [propertyId], references: [id], onDelete: Restrict)
@@ -600,26 +621,26 @@ model Offer {
 }
 
 model Contract {
-  id         String         @id @default(uuid(7)) @db.Uuid
-  dealId     String         @unique @db.Uuid
-  documentId String?        @unique @db.Uuid
-  type       ContractType
-  status     ContractStatus @default(DRAFT)
-  price      Decimal        @db.Decimal(14, 2)
-  currency   String         @db.Char(3)
-  deposit    Decimal?       @db.Decimal(14, 2)
-  startDate  DateTime       @db.Timestamptz(6)
-  endDate    DateTime?      @db.Timestamptz(6)
-  signedAt   DateTime?      @db.Timestamptz(6)
-  terms      String?        @db.Text
+  id                String         @id @default(uuid(7)) @db.Uuid
+  dealId            String         @unique @db.Uuid
+  documentId        String?        @unique @db.Uuid
+  type              ContractType
+  status            ContractStatus @default(DRAFT)
+  price             Decimal        @db.Decimal(14, 2)
+  currency          String         @db.Char(3)
+  deposit           Decimal?       @db.Decimal(14, 2)
+  startDate         DateTime       @db.Timestamptz(6)
+  endDate           DateTime?      @db.Timestamptz(6)
+  signedAt          DateTime?      @db.Timestamptz(6)
+  terms             String?        @db.Text
   // Required when TERMINATED (check constraint contracts_termination_check).
-  terminationReason String?   @db.VarChar(500)
+  terminationReason String?        @db.VarChar(500)
   // Rental end reminders already recorded (contracts.md §3), so the daily
   // job records each one once.
-  reminded60At      DateTime? @db.Timestamptz(6)
-  reminded30At      DateTime? @db.Timestamptz(6)
-  createdAt  DateTime       @default(now()) @db.Timestamptz(6)
-  updatedAt  DateTime       @updatedAt @db.Timestamptz(6)
+  reminded60At      DateTime?      @db.Timestamptz(6)
+  reminded30At      DateTime?      @db.Timestamptz(6)
+  createdAt         DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime       @updatedAt @db.Timestamptz(6)
 
   deal     Deal      @relation(fields: [dealId], references: [id], onDelete: Restrict)
   document Document? @relation(fields: [documentId], references: [id], onDelete: SetNull)
@@ -632,24 +653,56 @@ model Contract {
 }
 
 model Commission {
-  id        String           @id @default(uuid(7)) @db.Uuid
-  dealId    String           @unique @db.Uuid
-  agentId   String           @db.Uuid
-  amount    Decimal          @db.Decimal(14, 2)
-  currency  String           @db.Char(3)
-  rate      Decimal?         @db.Decimal(5, 2)
-  status    CommissionStatus @default(PENDING)
-  paidAt    DateTime?        @db.Timestamptz(6)
-  createdAt DateTime         @default(now()) @db.Timestamptz(6)
-  updatedAt DateTime         @updatedAt @db.Timestamptz(6)
+  id               String                  @id @default(uuid(7)) @db.Uuid
+  dealId           String                  @unique @db.Uuid
+  agentId          String                  @db.Uuid
+  amount           Decimal                 @db.Decimal(14, 2)
+  currency         String                  @db.Char(3)
+  rate             Decimal?                @db.Decimal(5, 2)
+  basis            CommissionBasis?
+  status           CommissionStatus        @default(PENDING)
+  // The deal's closedAt, copied so periods "by won date" use an index.
+  wonAt            DateTime?               @db.Timestamptz(6)
+  approvedAt       DateTime?               @db.Timestamptz(6)
+  approvedById     String?                 @db.Uuid
+  paidAt           DateTime?               @db.Timestamptz(6)
+  paidById         String?                 @db.Uuid
+  paymentReference String?                 @db.VarChar(100)
+  cancelledAt      DateTime?               @db.Timestamptz(6)
+  cancelReason     CommissionCancelReason?
+  cancelNote       String?                 @db.VarChar(500)
+  createdAt        DateTime                @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime                @updatedAt @db.Timestamptz(6)
 
-  deal  Deal         @relation(fields: [dealId], references: [id], onDelete: Restrict)
-  agent AgentProfile @relation(fields: [agentId], references: [id], onDelete: Restrict)
+  deal        Deal                   @relation(fields: [dealId], references: [id], onDelete: Restrict)
+  agent       AgentProfile           @relation(fields: [agentId], references: [id], onDelete: Restrict)
+  approvedBy  User?                  @relation("CommissionApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  paidBy      User?                  @relation("CommissionPayer", fields: [paidById], references: [id], onDelete: SetNull)
+  adjustments CommissionAdjustment[]
 
-  @@index([agentId, status])
-  @@index([status])
+  // (agentId, status, wonAt) also serves (agentId, status) and (agentId).
+  @@index([agentId, status, wonAt])
+  @@index([status, wonAt])
+  @@index([wonAt])
   @@index([createdAt])
   @@map("commissions")
+}
+
+/// Every change of a commission's amount (commissions.md §4).
+model CommissionAdjustment {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  commissionId String   @db.Uuid
+  oldAmount    Decimal  @db.Decimal(14, 2)
+  newAmount    Decimal  @db.Decimal(14, 2)
+  reason       String   @db.VarChar(500)
+  adjustedById String?  @db.Uuid
+  adjustedAt   DateTime @default(now()) @db.Timestamptz(6)
+
+  commission Commission @relation(fields: [commissionId], references: [id], onDelete: Cascade)
+  adjustedBy User?      @relation(fields: [adjustedById], references: [id], onDelete: SetNull)
+
+  @@index([commissionId, adjustedAt])
+  @@map("commission_adjustments")
 }
 
 // ─────────────────── ACTIVITIES & TASKS ───────────────────

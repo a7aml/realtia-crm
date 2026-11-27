@@ -1,6 +1,9 @@
 import {
+  CommissionBasis,
+  CommissionCancelReason,
   CommissionStatus,
   DealStage,
+  ListingType,
   OwnerType,
   Prisma,
   UserStatus,
@@ -108,6 +111,16 @@ function commissionStatus(closedAt: Date, now: Date): CommissionStatus {
   return CommissionStatus.PENDING;
 }
 
+/** Every 11th won deal fell through after it was won (commissions.md §4). */
+const CANCEL_EVERY = 11;
+/** Every 7th commission was adjusted once (commissions.md §4). */
+const ADJUST_EVERY = 7;
+
+/**
+ * One commission per won deal (commissions.md §2): the agent's sale or
+ * rental rate by the deal type, its basis and won date; older ones are
+ * approved or paid (with a reference), a few cancelled, some adjusted.
+ */
 async function createCommissions(
   db: Db,
   refs: SeedRefs,
@@ -118,13 +131,25 @@ async function createCommissions(
   const won = deals.filter(
     (deal) => deal.stage === DealStage.WON && deal.finalValue && deal.closedAt,
   );
-  await db.commission.createMany({
-    data: won.map((deal) => {
+  const adminId = refs.users.adminId;
+  const created = await db.commission.createManyAndReturn({
+    data: won.map((deal, index) => {
       const closedAt = deal.closedAt ?? now;
+      const agent = AGENTS[deal.agentIndex];
+      const isSale = deal.property.listingType === ListingType.SALE;
       const rate = new Prisma.Decimal(
-        AGENTS[deal.agentIndex]?.commissionRate ?? '0',
+        (isSale ? agent?.saleCommissionRate : agent?.rentalCommissionRate) ??
+          '0',
       );
-      const status = commissionStatus(closedAt, now);
+      const status =
+        index % CANCEL_EVERY === CANCEL_EVERY - 1
+          ? CommissionStatus.CANCELLED
+          : commissionStatus(closedAt, now);
+      const approved =
+        status === CommissionStatus.APPROVED ||
+        status === CommissionStatus.PAID;
+      const paid = status === CommissionStatus.PAID;
+      const paidAt = new Date(closedAt.getTime() + 45 * DAY_MS);
       return {
         dealId: requireId(dealIds, deal.key),
         agentId: agentAt(refs, deal.agentIndex).profileId,
@@ -134,15 +159,54 @@ async function createCommissions(
           .toDecimalPlaces(2),
         currency: DEMO_CURRENCY,
         rate,
+        basis: isSale ? CommissionBasis.SALE : CommissionBasis.RENTAL,
         status,
-        paidAt:
-          status === CommissionStatus.PAID
-            ? new Date(closedAt.getTime() + 45 * DAY_MS)
+        wonAt: closedAt,
+        approvedAt: approved
+          ? new Date(closedAt.getTime() + 20 * DAY_MS)
+          : null,
+        approvedById: approved ? adminId : null,
+        paidAt: paid ? paidAt : null,
+        paidById: paid ? adminId : null,
+        paymentReference: paid
+          ? `PAY-${paidAt.toISOString().slice(0, 7)}-${String(index + 1).padStart(3, '0')}`
+          : null,
+        cancelledAt:
+          status === CommissionStatus.CANCELLED
+            ? new Date(closedAt.getTime() + 10 * DAY_MS)
+            : null,
+        cancelReason:
+          status === CommissionStatus.CANCELLED
+            ? CommissionCancelReason.DEAL_FELL_THROUGH
             : null,
         createdAt: closedAt,
       };
     }),
+    select: { id: true, amount: true, status: true, createdAt: true },
   });
+  // A goodwill reduction on some commissions not yet paid out or cancelled.
+  const adjusted = created.filter(
+    (commission, index) =>
+      index % ADJUST_EVERY === 0 &&
+      commission.status !== CommissionStatus.CANCELLED,
+  );
+  for (const commission of adjusted) {
+    const newAmount = commission.amount.mul(0.9).toDecimalPlaces(2);
+    await db.commissionAdjustment.create({
+      data: {
+        commissionId: commission.id,
+        oldAmount: commission.amount,
+        newAmount,
+        reason: 'Fee discount agreed with the client.',
+        adjustedById: adminId,
+        adjustedAt: new Date(commission.createdAt.getTime() + 5 * DAY_MS),
+      },
+    });
+    await db.commission.update({
+      where: { id: commission.id },
+      data: { amount: newAmount },
+    });
+  }
 }
 
 /** What the admin did to agent accounts, as the admin UI would have logged it. */
@@ -150,15 +214,23 @@ async function createAuditLogs(db: Db, refs: SeedRefs) {
   const snapshot = (index: number, status: UserStatus = UserStatus.ACTIVE) => {
     const agent = AGENTS[index];
     if (!agent) throw new Error(`No agent data at index ${index}`);
-    const { email, firstName, lastName, phone, licenseNumber, commissionRate } =
-      agent;
+    const {
+      email,
+      firstName,
+      lastName,
+      phone,
+      licenseNumber,
+      saleCommissionRate,
+      rentalCommissionRate,
+    } = agent;
     return {
       email,
       firstName,
       lastName,
       phone,
       licenseNumber,
-      commissionRate,
+      saleCommissionRate,
+      rentalCommissionRate,
       status,
     };
   };
@@ -193,7 +265,7 @@ async function createAuditLogs(db: Db, refs: SeedRefs) {
         1,
         'agent.updated',
         120,
-        { ...snapshot(1), commissionRate: '1.50' },
+        { ...snapshot(1), saleCommissionRate: '1.50' },
         snapshot(1),
       ),
       entry(4, 'agent.password_reset', 40, null, null),

@@ -7,7 +7,10 @@ export interface AgentData {
   lastName: string;
   phone: string;
   licenseNumber: string;
-  commissionRate: string;
+  /** Percent of the sale price (commissions.md §1). */
+  saleCommissionRate: string;
+  /** Percent of the monthly rent; 100 = one month. */
+  rentalCommissionRate: string;
   bio: string;
   status: UserStatus;
   /** When the admin created the account. */
@@ -27,7 +30,8 @@ export const AGENTS: AgentData[] = [
     lastName: 'Lim',
     phone: '+6591234501',
     licenseNumber: 'R012345A',
-    commissionRate: '2.00',
+    saleCommissionRate: '2.00',
+    rentalCommissionRate: '100.00',
     bio: 'Condo and HDB resale specialist in the central region.',
     status: UserStatus.ACTIVE,
     joinedMonthsAgo: 14,
@@ -38,7 +42,8 @@ export const AGENTS: AgentData[] = [
     lastName: 'Tan',
     phone: '+6591234502',
     licenseNumber: 'R023456B',
-    commissionRate: '1.75',
+    saleCommissionRate: '1.75',
+    rentalCommissionRate: '90.00',
     bio: 'Landed homes and luxury rentals in the east.',
     status: UserStatus.ACTIVE,
     joinedMonthsAgo: 13,
@@ -49,7 +54,8 @@ export const AGENTS: AgentData[] = [
     lastName: 'Rahman',
     phone: '+6591234503',
     licenseNumber: 'R034567C',
-    commissionRate: '2.25',
+    saleCommissionRate: '2.25',
+    rentalCommissionRate: '100.00',
     bio: 'First-time buyers and family rentals in the north-east.',
     status: UserStatus.ACTIVE,
     joinedMonthsAgo: 13,
@@ -60,7 +66,8 @@ export const AGENTS: AgentData[] = [
     lastName: 'Ng',
     phone: '+6591234504',
     licenseNumber: 'R045678D',
-    commissionRate: '2.00',
+    saleCommissionRate: '2.00',
+    rentalCommissionRate: '75.00',
     bio: 'New launches and investment condos.',
     status: UserStatus.ACTIVE,
     joinedMonthsAgo: 12,
@@ -71,7 +78,8 @@ export const AGENTS: AgentData[] = [
     lastName: 'Raman',
     phone: '+6591234505',
     licenseNumber: 'R056789E',
-    commissionRate: '1.50',
+    saleCommissionRate: '1.50',
+    rentalCommissionRate: '100.00',
     bio: 'Rentals for relocating families and expatriates.',
     status: UserStatus.ACTIVE,
     joinedMonthsAgo: 9,
@@ -82,7 +90,8 @@ export const AGENTS: AgentData[] = [
     lastName: 'Teo',
     phone: '+6591234506',
     licenseNumber: 'R067890F',
-    commissionRate: '1.80',
+    saleCommissionRate: '1.80',
+    rentalCommissionRate: '80.00',
     bio: 'Commercial and shophouse sales.',
     status: UserStatus.SUSPENDED,
     joinedMonthsAgo: 12,

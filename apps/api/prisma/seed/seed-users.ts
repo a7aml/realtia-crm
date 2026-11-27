@@ -35,8 +35,14 @@ async function createAgent(
   agent: AgentData,
   passwordHash: string,
 ): Promise<SeededAgent> {
-  const { licenseNumber, commissionRate, bio, joinedMonthsAgo, ...person } =
-    agent;
+  const {
+    licenseNumber,
+    saleCommissionRate,
+    rentalCommissionRate,
+    bio,
+    joinedMonthsAgo,
+    ...person
+  } = agent;
   const userId = await createUser(db, {
     ...person,
     role: UserRole.AGENT,
@@ -46,7 +52,13 @@ async function createAgent(
     lastLoginAt: daysFromNow(agent.status === UserStatus.ACTIVE ? -1 : -35),
   });
   const profile = await db.agentProfile.create({
-    data: { userId, licenseNumber, commissionRate, bio },
+    data: {
+      userId,
+      licenseNumber,
+      saleCommissionRate,
+      rentalCommissionRate,
+      bio,
+    },
     select: { id: true },
   });
   return {
