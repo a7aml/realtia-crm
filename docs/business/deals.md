@@ -100,3 +100,5 @@ These happen through domain events, in the same transaction as the action that t
 - **Board totals** add up values in the agency currency (SGD) only, as on the dashboards.
 - **Old free-text lost reasons** become `OTHER`, with the old text kept as the note.
 - **Drag and drop:** native browser drag and drop plus the keyboard "Move to…" menu; no library.
+- **Client on win**: a `LEAD` who never had a viewing is closed too (a system move, like the others).
+

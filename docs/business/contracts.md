@@ -51,3 +51,11 @@ RENTAL: DRAFT → SENT → SIGNED → ACTIVE → COMPLETED / TERMINATED (reason 
 - **TERMINATED** is allowed from `SIGNED` or `ACTIVE`, with a reason.
 - **COMPLETED** is a manual move: SALE `SIGNED → COMPLETED`, RENTAL `ACTIVE → COMPLETED`.
 - The rental jobs run **once a day**.
+- The contract **currency** must be the deal's currency (the default).
+- The **signing date** is given by the agent and cannot be in the future.
+- The PDF can be uploaded or **replaced while DRAFT or SENT**; the replaced file is removed from storage. After signing it is locked.
+- Deleting a draft (or going back from CONTRACT) also removes its PDF.
+- Every **download link** handed out is recorded in the `AuditLog`.
+- The rental jobs run daily at **06:00 Singapore time**. The 60-day reminder is recorded only while more than 30 days remain, so a short lease gets the 30-day reminder alone. Reminders and automatic moves are recorded with no actor (the system).
+- **Seed data**: seeded signed contracts have no PDF (demo data).
+

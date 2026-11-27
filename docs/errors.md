@@ -129,6 +129,28 @@ Routes under `/api/deals/:dealId/offers` (docs/business/offers.md). Read with th
 | `OFFER_NOT_PENDING` | 409 | Answering an offer that is not pending | Only a pending offer is accepted, rejected, countered or withdrawn. |
 | `OFFER_EXPIRED` | 409 | Answering an offer past its expiry | The expiry job marks it EXPIRED; record a new offer. |
 
+## Contracts (`apps/api/src/modules/contracts/contracts.errors.ts`)
+
+Routes under `/api/deals/:dealId/contract` (docs/business/contracts.md). Read with the deal; written by the deal agent only. The signed PDF is downloaded by the deal agent or an admin (`AUTH_FORBIDDEN` for the listing agent). Writes answer with the updated deal. Access errors are the deal's (`DEAL_NOT_FOUND`, `AUTH_FORBIDDEN`). PDF checks answer `STORAGE_FILE_TYPE_NOT_ALLOWED` (not a PDF by its bytes) and `STORAGE_FILE_TOO_LARGE` (over 10 MB).
+
+| Code | Status | Meaning | Likely cause / fix |
+|---|---|---|---|
+| `CONTRACT_NOT_FOUND` | 404 | The deal has no contract | Create it first. |
+| `CONTRACT_EXISTS` | 409 | The deal already has a contract | One contract per deal. |
+| `CONTRACT_NO_ACCEPTED_OFFER` | 409 | No accepted offer on the deal | Accept an offer first. |
+| `CONTRACT_DEAL_CLOSED` | 409 | The deal is won or lost (or not at CONTRACT when signing) | A lost deal's contract cannot be signed. |
+| `CONTRACT_TYPE_MISMATCH` | 400 | `type` does not match the deal | SALE for a sale deal, RENTAL for a rent deal. |
+| `CONTRACT_CURRENCY_MISMATCH` | 400 | The currency is not the deal's | `details[0].field` is `currency`. |
+| `CONTRACT_END_DATE_REQUIRED` | 400 | A rental without an end date | `details[0].field` is `endDate`. |
+| `CONTRACT_DATES_INVALID` | 400 | The end date is not after the start date | `details[0].field` is `endDate`. |
+| `CONTRACT_NOT_DRAFT` | 409 | Editing or deleting a contract that was sent | Only drafts change; after SENT a contract is never deleted. |
+| `CONTRACT_INVALID_STATUS_TRANSITION` | 409 | The status move is not allowed | SALE: DRAFT → SENT → SIGNED → COMPLETED. RENTAL: … SIGNED → TERMINATED; ACTIVE → COMPLETED / TERMINATED. ACTIVE and EXPIRED are set by the daily job. |
+| `CONTRACT_DOCUMENT_REQUIRED` | 409 | Signing without the signed PDF | Upload the PDF first. |
+| `CONTRACT_SIGNED_AT_INVALID` | 400 | No signing date, or one in the future | `details[0].field` is `signedAt`. |
+| `CONTRACT_TERMINATION_REASON_REQUIRED` | 400 | Terminating without a reason | `details[0].field` is `terminationReason`. |
+| `CONTRACT_DOCUMENT_LOCKED` | 409 | Replacing the PDF of a signed contract | The PDF can change only while DRAFT or SENT. |
+| `CONTRACT_DOCUMENT_MISSING` | 404 | No PDF to download (or none sent) | Upload the signed PDF. |
+
 ## Clients (`apps/api/src/modules/clients/clients.errors.ts`)
 
 Routes under `/api/clients` (docs/business/clients.md). Agents read and write their own clients; admins read all and get `AUTH_FORBIDDEN` on writes.
