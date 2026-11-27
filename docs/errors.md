@@ -185,6 +185,19 @@ Routes under `/api/properties` (docs/business/properties.md). Agents write their
 
 Photo uploads also return the `STORAGE_*` codes above. Signing and confirming uploads are rate-limited per IP (`UPLOAD_RATE_LIMIT_PER_MINUTE`, default 30).
 
+## Commissions (`apps/api/src/modules/commissions/commissions.errors.ts`)
+
+Routes under `/api/commissions` (docs/business/commissions.md). Admins read all and write (approve, pay, adjust, cancel); agents read their own only and get `AUTH_FORBIDDEN` (403) on writes. Bulk writes are all-or-nothing.
+
+| Code | Status | Meaning | Likely cause / fix |
+|---|---|---|---|
+| `COMMISSION_NOT_FOUND` | 404 | No commission with this id that the user may see | Another agent's commission is never revealed. For a bulk action, `details` lists the unknown ids (`field: "ids"`). |
+| `COMMISSION_INVALID_STATUS_TRANSITION` | 409 | The status move is not allowed | PENDING → APPROVED → PAID; PENDING/APPROVED → CANCELLED. In a bulk action nothing changes and `details` lists every refused commission (`field`: its id, `message`: its status). |
+| `COMMISSION_NOT_ADJUSTABLE` | 409 | Adjusting a paid or cancelled commission | Only pending or approved amounts change. |
+| `COMMISSION_PAID_AT_INVALID` | 400 | The payment date is in the future | `details[0].field` is `paidAt`. |
+| `COMMISSION_CANCEL_NOTE_REQUIRED` | 400 | Cancelling with reason `OTHER` and no note | `details[0].field` is `note`. |
+| `COMMISSION_INVALID_PERIOD` | 400 | A custom period without both dates, or upside down | Send `from` and `to` (YYYY-MM-DD). |
+
 ## Agents (`apps/api/src/modules/agents/agents.errors.ts`)
 
 Admin-only routes under `/api/admin/agents` (docs/business/admin.md §3). A non-admin gets `AUTH_FORBIDDEN`.
