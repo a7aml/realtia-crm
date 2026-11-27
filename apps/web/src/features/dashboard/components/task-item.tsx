@@ -37,7 +37,7 @@ export function TaskItem({ task, isDone, onToggle }: TaskItemProps) {
           {task.title}
         </label>
         <span className="text-xs text-muted-foreground tabular-nums">
-          Due {formatTime(task.dueAt)}
+          {task.dueAt ? `Due ${formatTime(task.dueAt)}` : "No due time"}
           {task.relatedTo && ` · ${task.relatedTo}`}
         </span>
       </div>

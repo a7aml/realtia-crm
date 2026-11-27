@@ -1,7 +1,16 @@
 "use client";
 
 import type { LucideIcon } from "lucide-react";
-import { Eye, FileSignature, History, HandCoins, Phone } from "lucide-react";
+import {
+  History,
+  Mail,
+  MessageCircle,
+  MessageSquare,
+  NotebookPen,
+  Phone,
+  Smartphone,
+  Users,
+} from "lucide-react";
 import { EmptyState, SectionError } from "@/components/data-states";
 import {
   Card,
@@ -16,10 +25,13 @@ import { useRecentActivity } from "../hooks/use-dashboard-data";
 import type { ActivityItem, ActivityKind } from "../types";
 
 const ACTIVITY_ICONS: Record<ActivityKind, LucideIcon> = {
-  call: Phone,
-  offer: HandCoins,
-  viewing: Eye,
-  document: FileSignature,
+  CALL: Phone,
+  EMAIL: Mail,
+  MEETING: Users,
+  NOTE: NotebookPen,
+  MESSAGE: MessageSquare,
+  WHATSAPP: MessageCircle,
+  SMS: Smartphone,
 };
 
 function ActivityRow({ item }: { item: ActivityItem }) {
@@ -32,7 +44,8 @@ function ActivityRow({ item }: { item: ActivityItem }) {
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
           <span className="text-sm font-medium">
-            {item.title} · {item.record}
+            {item.title}
+            {item.record && ` · ${item.record}`}
           </span>
           <time
             dateTime={item.occurredAt}
@@ -41,7 +54,9 @@ function ActivityRow({ item }: { item: ActivityItem }) {
             {formatRelativeDateTime(item.occurredAt)}
           </time>
         </div>
-        <p className="text-sm text-muted-foreground">{item.description}</p>
+        {item.description && (
+          <p className="text-sm text-muted-foreground">{item.description}</p>
+        )}
       </div>
     </li>
   );
@@ -65,7 +80,13 @@ function ActivityBody() {
     );
   }
   if (data.length === 0) {
-    return <EmptyState icon={History} title="No recent activity" />;
+    return (
+      <EmptyState
+        icon={History}
+        title="No recent activity"
+        description="Calls, emails, meetings and notes you log appear here."
+      />
+    );
   }
   return (
     <ul>
@@ -82,7 +103,7 @@ export function ActivityFeed() {
       <CardHeader>
         <CardTitle>Recent activity</CardTitle>
         <CardDescription>
-          Calls, offers, viewings and documents.
+          Calls, emails, meetings and notes you logged.
         </CardDescription>
       </CardHeader>
       <CardContent>

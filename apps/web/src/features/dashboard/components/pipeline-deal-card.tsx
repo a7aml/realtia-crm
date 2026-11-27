@@ -29,9 +29,11 @@ export function PipelineDealCard({ deal }: { deal: PipelineDeal }) {
         {deal.clientName}
       </span>
       <span className="text-sm font-semibold tabular-nums">
-        {formatMoney(deal.value)}
+        {deal.value ? formatMoney(deal.value) : "No value yet"}
       </span>
-      <span className="text-xs text-muted-foreground">{deal.nextStep}</span>
+      <span className="text-xs text-muted-foreground">
+        {deal.nextStep ?? "No next step planned"}
+      </span>
     </li>
   );
 }

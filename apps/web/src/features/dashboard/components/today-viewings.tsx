@@ -1,9 +1,10 @@
 "use client";
 
 import { BedDouble, CalendarX, Plus, Ruler, Tag } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
 import { EmptyState, SectionError } from "@/components/data-states";
 import { StatusBadge } from "@/components/status-badge";
-import { UnavailableAction } from "@/components/unavailable-action";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -16,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatAreaSqft, formatMoney, formatTime } from "@/lib/format";
 import { VIEWING_STATUS } from "@/lib/status-colors";
 import { useTodayViewings } from "../hooks/use-dashboard-data";
+import { ViewingFormSheet } from "@/features/viewings/components/viewing-form-sheet";
 import type { TodayViewing } from "../types";
 
 function ViewingRow({ viewing }: { viewing: TodayViewing }) {
@@ -26,9 +28,11 @@ function ViewingRow({ viewing }: { viewing: TodayViewing }) {
         <span className="text-sm font-medium tabular-nums">
           {formatTime(viewing.startsAt)}
         </span>
-        <span className="text-xs text-muted-foreground">
-          {viewing.district}
-        </span>
+        {viewing.district && (
+          <span className="text-xs text-muted-foreground">
+            {viewing.district}
+          </span>
+        )}
       </div>
       <div className="flex min-w-0 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
@@ -36,31 +40,35 @@ function ViewingRow({ viewing }: { viewing: TodayViewing }) {
           <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
         </div>
         <span className="text-sm text-muted-foreground">
-          {viewing.clientName} · {viewing.clientNote}
+          {viewing.clientName}
+          {viewing.clientNote && ` · ${viewing.clientNote}`}
         </span>
         <span className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground tabular-nums">
-          <span className="inline-flex items-center gap-1">
-            <BedDouble className="size-3.5" aria-hidden="true" />
-            {viewing.bedrooms} beds
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <Ruler className="size-3.5" aria-hidden="true" />
-            {formatAreaSqft(viewing.sizeSqm)}
-          </span>
+          {viewing.bedrooms !== null && (
+            <span className="inline-flex items-center gap-1">
+              <BedDouble className="size-3.5" aria-hidden="true" />
+              {viewing.bedrooms} beds
+            </span>
+          )}
+          {viewing.sizeSqm !== null && (
+            <span className="inline-flex items-center gap-1">
+              <Ruler className="size-3.5" aria-hidden="true" />
+              {formatAreaSqft(viewing.sizeSqm)}
+            </span>
+          )}
           <span className="inline-flex items-center gap-1">
             <Tag className="size-3.5" aria-hidden="true" />
             {formatMoney(viewing.price)}
           </span>
         </span>
       </div>
-      <UnavailableAction>
-        <Button
-          variant="ghost"
-          className="justify-self-start text-primary sm:justify-self-end"
-        >
-          View details
-        </Button>
-      </UnavailableAction>
+      <Button
+        variant="ghost"
+        className="justify-self-start text-primary sm:justify-self-end"
+        render={<Link href={`/properties/${viewing.propertyId}`} />}
+      >
+        View listing
+      </Button>
     </li>
   );
 }
@@ -102,6 +110,7 @@ function ViewingsBody() {
 
 export function TodayViewings() {
   const { data } = useTodayViewings();
+  const [booking, setBooking] = useState(false);
   return (
     <Card>
       <CardHeader>
@@ -114,17 +123,16 @@ export function TodayViewings() {
           )}
         </CardTitle>
         <CardAction>
-          <UnavailableAction>
-            <Button variant="outline">
-              <Plus aria-hidden="true" />
-              Schedule viewing
-            </Button>
-          </UnavailableAction>
+          <Button variant="outline" onClick={() => setBooking(true)}>
+            <Plus aria-hidden="true" />
+            Schedule viewing
+          </Button>
         </CardAction>
       </CardHeader>
       <CardContent>
         <ViewingsBody />
       </CardContent>
+      <ViewingFormSheet open={booking} onOpenChange={setBooking} />
     </Card>
   );
 }

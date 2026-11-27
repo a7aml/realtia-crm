@@ -40,6 +40,8 @@ function useViewingMutation<TInput>(
       Promise.all([
         queryClient.invalidateQueries({ queryKey: [VIEWINGS_KEY] }),
         queryClient.invalidateQueries({ queryKey: ["clients"] }),
+        // The agent's dashboard counts today's viewings.
+        queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
       ]),
   });
 }
