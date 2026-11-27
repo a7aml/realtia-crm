@@ -28,6 +28,34 @@ const CLOSING_STATUS: Record<ListingType, PropertyStatus> = {
 /** Set by the Deals module later; agents never set them by hand (§3). */
 const CLOSING_STATUSES = new Set<PropertyStatus>([SOLD, RENTED]);
 
+/**
+ * Moves only the Deals module makes (deals.md §4): an accepted offer puts
+ * the listing under offer, a lost deal frees it, a won deal closes it.
+ */
+const DEAL_TRANSITIONS: Readonly<
+  Partial<Record<PropertyStatus, readonly PropertyStatus[]>>
+> = {
+  [AVAILABLE]: [UNDER_OFFER, SOLD, RENTED],
+  [RESERVED]: [UNDER_OFFER, SOLD, RENTED],
+  [UNDER_OFFER]: [AVAILABLE, SOLD, RENTED],
+};
+
+export function canDealTransition(
+  from: PropertyStatus,
+  to: PropertyStatus,
+  listingType: ListingType,
+): boolean {
+  if (CLOSING_STATUSES.has(to) && CLOSING_STATUS[listingType] !== to) {
+    return false;
+  }
+  return DEAL_TRANSITIONS[from]?.includes(to) ?? false;
+}
+
+/** The status a won deal gives the listing (deals.md §4). */
+export function closingStatusFor(listingType: ListingType): PropertyStatus {
+  return CLOSING_STATUS[listingType];
+}
+
 /** Other agents may view these and book viewings on them (§1). */
 export const SHARED_STATUSES: readonly PropertyStatus[] = [
   AVAILABLE,

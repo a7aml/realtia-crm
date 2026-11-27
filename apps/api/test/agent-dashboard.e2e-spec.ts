@@ -177,6 +177,7 @@ describe('Agent dashboard (e2e)', () => {
         currency?: string;
         closedAt?: string;
         clientId?: string;
+        propertyId?: string;
       },
     ) =>
       (
@@ -184,9 +185,14 @@ describe('Agent dashboard (e2e)', () => {
           data: {
             agentId: agentA.profileId,
             clientId: values.clientId ?? ids.c1,
-            propertyId: ids.alpha,
+            propertyId: values.propertyId ?? ids.alpha,
             dealType: 'SALE',
             stage,
+            // A lost deal records why and where (deals.md §3).
+            ...(stage === DealStage.LOST && {
+              lostReason: 'PRICE',
+              lostAtStage: DealStage.OFFER,
+            }),
             currency: values.currency ?? 'SGD',
             expectedValue: values.expected ?? null,
             finalValue: values.final ?? null,
@@ -202,8 +208,12 @@ describe('Agent dashboard (e2e)', () => {
     ids.d3 = await deal(DealStage.OFFER, {
       expected: '300000',
       currency: 'USD',
+      // One open deal per client + listing (deals.md §2).
+      propertyId: ids.beta,
     });
-    ids.d4 = await deal(DealStage.NEGOTIATION, {});
+    ids.d4 = await deal(DealStage.NEGOTIATION, {
+      propertyId: await property(agentA, ownerId, 'Delta'),
+    });
     await deal(DealStage.WON, {
       final: '2000000',
       closedAt: '2026-11-10T03:00:00Z',

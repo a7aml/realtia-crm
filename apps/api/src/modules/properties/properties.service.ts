@@ -27,6 +27,7 @@ import { propertyErrors } from './properties.errors.js';
 import { toListItem } from './properties.mapper.js';
 import { propertiesPolicy } from './properties.policy.js';
 import { PropertiesRepository } from './properties.repository.js';
+import { canDealTransition } from './property-status.machine.js';
 import type {
   PropertyFieldValues,
   PropertyRecord,
@@ -188,6 +189,60 @@ export class PropertiesService {
     );
     if (!property) throw propertyErrors.notFound();
     return property;
+  }
+
+  /**
+   * For deals (deals.md §2): the listing, locked, when the agent may use it
+   * (own or shared). Same answer as for viewings: PROPERTY_NOT_FOUND.
+   */
+  holdForDeal(
+    propertyId: string,
+    agentProfileId: string,
+    tx: DbClient,
+  ): Promise<ViewableProperty> {
+    return this.holdForViewing(propertyId, agentProfileId, tx);
+  }
+
+  /**
+   * Locks the deal's listing (access was checked on the deal). Locking it
+   * first keeps one lock order: property → client → deal.
+   */
+  async lockForDeal(
+    propertyId: string,
+    tx: DbClient,
+  ): Promise<ViewableProperty> {
+    const property = await this.properties.lockForDeal(propertyId, tx);
+    if (!property) throw propertyErrors.notFound();
+    return property;
+  }
+
+  /**
+   * A status change made by a deal (deals.md §4: under offer, back to
+   * available, sold or rented), audited as such. The caller holds the lock
+   * from lockForDeal. Does nothing when the listing already has `to`, or
+   * when the move is not one deals make (e.g. freeing a withdrawn listing).
+   */
+  async applyDealStatus(
+    property: ViewableProperty,
+    to: PropertyStatus,
+    context: RequestContext,
+    tx: DbClient,
+  ): Promise<boolean> {
+    if (property.status === to) return false;
+    if (!canDealTransition(property.status, to, property.listingType)) {
+      return false;
+    }
+    const before = await this.properties.findById(property.id, tx);
+    await this.properties.setStatus(property.id, to, undefined, tx);
+    const after = await this.properties.findById(property.id, tx);
+    await this.access.record(
+      context,
+      'property.status_changed_by_deal',
+      { id: property.id, before, after },
+      tx,
+    );
+    property.status = to;
+    return true;
   }
 
   /** The owner must be the agent's and stays so until the commit (§2). */

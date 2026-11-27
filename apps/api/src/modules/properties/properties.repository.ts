@@ -98,6 +98,11 @@ function readableWhere(scope: RecordScope): Prisma.PropertyWhereInput {
   };
 }
 
+const SELECT_VIEWABLE = Prisma.sql`
+  SELECT p.id, p.title, p.status, p."listingType", p.price::text AS price,
+         p.currency, p."agentId" AS "agentProfileId"
+  FROM properties p`;
+
 @Injectable()
 export class PropertiesRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -147,11 +152,25 @@ export class PropertiesRepository {
     db: DbClient,
   ): Promise<ViewableProperty | null> {
     const rows = await db.$queryRaw<ViewableProperty[]>`
-      SELECT p.id, p.title, p.status, p."agentId" AS "agentProfileId"
-      FROM properties p
+      ${SELECT_VIEWABLE}
       WHERE p.id = ${id}::uuid AND p."deletedAt" IS NULL
         AND (p."agentId" = ${agentProfileId}::uuid
              OR p.status::text IN (${Prisma.join([...SHARED_STATUSES])}))
+      FOR UPDATE`;
+    return rows[0] ?? null;
+  }
+
+  /**
+   * Locks a live listing whatever its agent, for changes a deal makes
+   * (deals.md §4); access was checked on the deal. Null when deleted.
+   */
+  async lockForDeal(
+    id: string,
+    db: DbClient,
+  ): Promise<ViewableProperty | null> {
+    const rows = await db.$queryRaw<ViewableProperty[]>`
+      ${SELECT_VIEWABLE}
+      WHERE p.id = ${id}::uuid AND p."deletedAt" IS NULL
       FOR UPDATE`;
     return rows[0] ?? null;
   }

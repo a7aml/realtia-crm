@@ -3,6 +3,7 @@ import { PrismaModule } from '../../prisma/prisma.module.js';
 import { AccessModule } from '../access/access.module.js';
 import { AuditModule } from '../audit/audit.module.js';
 import { ClientsModule } from '../clients/clients.module.js';
+import { DealsModule } from '../deals/deals.module.js';
 import { PropertiesModule } from '../properties/properties.module.js';
 import { ViewingsController } from './viewings.controller.js';
 import { ViewingsRepository } from './viewings.repository.js';
@@ -15,6 +16,7 @@ import { ViewingsService } from './viewings.service.js';
     AuditModule,
     ClientsModule,
     PropertiesModule,
+    DealsModule,
   ],
   controllers: [ViewingsController],
   providers: [ViewingsService, ViewingsRepository],

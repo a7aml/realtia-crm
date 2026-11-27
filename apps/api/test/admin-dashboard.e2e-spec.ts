@@ -166,6 +166,11 @@ describe('Admin dashboard aggregates (e2e)', () => {
           currency,
           closedAt: closed ? when : null,
           createdAt: when,
+          // A lost deal records why and where (deals.md §3).
+          ...(fixture.stage === 'LOST' && {
+            lostReason: 'PRICE',
+            lostAtStage: 'OFFER',
+          }),
         },
       });
       if (fixture.stage === 'WON' && currency === 'SGD') {
