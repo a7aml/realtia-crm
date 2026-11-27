@@ -4,7 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { dashboardApi } from "../api/dashboard-api";
 import type { DashboardPeriod } from "../types";
 
-const KEY = "dashboard";
+/** Also refreshed by changes elsewhere (e.g. a viewing booked). */
+export const DASHBOARD_KEY = "dashboard";
+const KEY = DASHBOARD_KEY;
 
 export function useDashboardSummary(period: DashboardPeriod) {
   return useQuery({
@@ -41,9 +43,9 @@ export function useRecentActivity() {
   });
 }
 
-export function useSalesTarget() {
+export function useSales() {
   return useQuery({
-    queryKey: [KEY, "sales-target"],
-    queryFn: dashboardApi.getSalesTarget,
+    queryKey: [KEY, "sales"],
+    queryFn: dashboardApi.getSales,
   });
 }

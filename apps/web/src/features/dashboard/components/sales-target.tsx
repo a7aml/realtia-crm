@@ -9,46 +9,41 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatMoney, formatPercent } from "@/lib/format";
-import { useSalesTarget } from "../hooks/use-dashboard-data";
-import type { SalesTarget as SalesTargetData } from "../types";
+import { formatCount, formatMoney } from "@/lib/format";
+import { useSales } from "../hooks/use-dashboard-data";
+import type { SalesSummary } from "../types";
 
 const CHART_CONFIG = {
-  volume: { label: "Deal volume (S$M)", color: "var(--chart-1)" },
+  volume: { label: "Won (S$M)", color: "var(--chart-1)" },
 } satisfies ChartConfig;
 
-function percentAchieved(data: SalesTargetData): number {
-  return (Number(data.closed.amount) / Number(data.target.amount)) * 100;
-}
-
-function describeTrend(data: SalesTargetData): string {
+function describeTrend(data: SalesSummary): string {
   const peak = data.monthly.reduce((best, month) =>
     month.volume > best.volume ? month : best,
   );
   const first = data.monthly[0]?.month ?? "";
   const last = data.monthly[data.monthly.length - 1]?.month ?? "";
-  return `Monthly deal volume from ${first} to ${last}, highest in ${peak.month} at S$${peak.volume}M.`;
+  return peak.volume === 0
+    ? `No deals won from ${first} to ${last}.`
+    : `Value won per month from ${first} to ${last}, highest in ${peak.month} at S$${peak.volume}M.`;
 }
 
-function SalesTargetBody({ data }: { data: SalesTargetData }) {
-  const achieved = percentAchieved(data);
+function SalesBody({ data }: { data: SalesSummary }) {
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <Progress
-          value={Math.min(achieved, 100)}
-          aria-label={`${formatPercent(achieved)} of target`}
-        />
-        <div className="flex justify-between gap-2 text-xs text-muted-foreground tabular-nums">
-          <span>Closed {formatMoney(data.closed)}</span>
-          <span>Target {formatMoney(data.target)}</span>
-        </div>
+      <div className="flex flex-col gap-1">
+        <span className="text-2xl font-semibold tabular-nums">
+          {formatMoney(data.closed)}
+        </span>
+        <span className="text-xs text-muted-foreground tabular-nums">
+          {formatCount(data.dealsWon)} {data.dealsWon === 1 ? "deal" : "deals"}{" "}
+          won in {data.year}
+        </span>
       </div>
       <div className="flex flex-col gap-2">
         <span className="text-xs text-muted-foreground">
-          Monthly deal volume
+          Value won, last six months
         </span>
         <ChartContainer
           config={CHART_CONFIG}
@@ -85,28 +80,21 @@ function SalesTargetBody({ data }: { data: SalesTargetData }) {
   );
 }
 
+/** Deals won this year (agent-dashboard.md §4: there is no sales target). */
 export function SalesTarget() {
-  const { data, error, refetch } = useSalesTarget();
-  const achieved = data ? percentAchieved(data) : 0;
+  const { data, error, refetch } = useSales();
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center justify-between gap-2">
-          {data?.label ?? "Sales target"}
-          {data && (
-            <span className="text-sm font-normal text-primary tabular-nums">
-              {formatPercent(achieved)} achieved
-            </span>
-          )}
-        </CardTitle>
+        <CardTitle>Sales this year</CardTitle>
       </CardHeader>
       <CardContent>
         {error ? (
           <SectionError error={error} onRetry={() => void refetch()} />
         ) : data ? (
-          <SalesTargetBody data={data} />
+          <SalesBody data={data} />
         ) : (
-          <Skeleton className="h-40 w-full" aria-label="Loading sales target" />
+          <Skeleton className="h-40 w-full" aria-label="Loading sales" />
         )}
       </CardContent>
     </Card>

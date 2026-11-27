@@ -2,8 +2,9 @@ import type { Money } from "@/lib/format";
 import type { DealStage, ViewingStatus } from "@/lib/status-colors";
 
 /**
- * Dashboard data shapes. Served by mock functions in ./api for now; the real
- * API must return the same shapes (money as decimal strings, dates as ISO).
+ * What the dashboard components show. The API's raw figures
+ * (apps/api/src/modules/agent-dashboard/dto) are turned into these shapes in
+ * ./api/dashboard-adapters.ts.
  */
 export type DashboardPeriod = "this-week" | "this-month" | "this-quarter";
 
@@ -18,7 +19,8 @@ export interface Kpi {
   label: string;
   value: KpiValue;
   detail: string;
-  change: { direction: ChangeDirection; text: string };
+  /** Null for snapshots (active deals have no earlier value to compare). */
+  change: { direction: ChangeDirection; text: string } | null;
 }
 
 export interface DashboardSummary {
@@ -30,20 +32,24 @@ export interface DashboardSummary {
 export interface TodayViewing {
   id: string;
   startsAt: string;
-  district: string;
+  propertyId: string;
   propertyTitle: string;
+  district: string | null;
   status: ViewingStatus;
+  clientId: string;
   clientName: string;
-  clientNote: string;
-  bedrooms: number;
-  sizeSqm: number;
+  /** At most 80 characters. */
+  clientNote: string | null;
+  bedrooms: number | null;
+  sizeSqm: number | null;
   price: Money;
 }
 
 export interface DueTask {
   id: string;
   title: string;
-  dueAt: string;
+  dueAt: string | null;
+  /** The name of the linked record, or "". */
   relatedTo: string;
   category: string;
   isUrgent: boolean;
@@ -54,12 +60,13 @@ export interface PipelineDeal {
   id: string;
   propertyTitle: string;
   clientName: string;
-  value: Money;
-  nextStep: string;
+  value: Money | null;
+  /** The earliest open task of the deal. */
+  nextStep: string | null;
 }
 
 export interface PipelineStage {
-  stage: Exclude<DealStage, "LOST">;
+  stage: Exclude<DealStage, "WON" | "LOST">;
   count: number;
   total: Money;
   deals: PipelineDeal[];
@@ -71,20 +78,23 @@ export interface PipelinePreview {
   stages: PipelineStage[];
 }
 
-export type ActivityKind = "call" | "offer" | "viewing" | "document";
+export type ActivityKind =
+  "CALL" | "EMAIL" | "MEETING" | "NOTE" | "MESSAGE" | "WHATSAPP" | "SMS";
 
 export interface ActivityItem {
   id: string;
   kind: ActivityKind;
   title: string;
-  record: string;
-  description: string;
+  record: string | null;
+  description: string | null;
   occurredAt: string;
 }
 
-export interface SalesTarget {
-  label: string;
+/** Sales this calendar year; there is no target (agent-dashboard.md §4). */
+export interface SalesSummary {
+  year: number;
   closed: Money;
-  target: Money;
+  dealsWon: number;
+  /** Last six months, oldest first; volume in millions of the currency. */
   monthly: { month: string; volume: number }[];
 }

@@ -46,7 +46,7 @@ function KpiValue({ value }: { value: Kpi["value"] }) {
 /** One headline figure with its context and change vs the previous period. */
 export function KpiCard({ kpi }: { kpi: Kpi }) {
   const Icon = KPI_ICONS[kpi.id];
-  const change = CHANGE_STYLE[kpi.change.direction];
+  const change = kpi.change ? CHANGE_STYLE[kpi.change.direction] : null;
   return (
     <Card>
       <CardContent className="flex flex-col gap-3">
@@ -59,15 +59,17 @@ export function KpiCard({ kpi }: { kpi: Kpi }) {
         </p>
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
           <span className="text-muted-foreground">{kpi.detail}</span>
-          <span
-            className={cn(
-              "inline-flex items-center gap-1 font-medium",
-              change.className,
-            )}
-          >
-            <change.icon className="size-3" aria-hidden="true" />
-            {kpi.change.text}
-          </span>
+          {kpi.change && change && (
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 font-medium",
+                change.className,
+              )}
+            >
+              <change.icon className="size-3" aria-hidden="true" />
+              {kpi.change.text}
+            </span>
+          )}
         </div>
       </CardContent>
     </Card>
