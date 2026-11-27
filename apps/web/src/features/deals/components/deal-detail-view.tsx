@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   ArrowRight,
   CalendarDays,
-  FileText,
   Handshake,
   History,
   Pencil,
@@ -29,7 +28,6 @@ import {
 import {
   CLIENT_STATUS,
   COMMISSION_STATUS,
-  CONTRACT_STATUS,
   DEAL_STAGE,
   PROPERTY_STATUS,
   VIEWING_STATUS,
@@ -45,6 +43,7 @@ import {
   REQUIREMENT_LABELS,
 } from "../types";
 import { DealValueSheet } from "./deal-form-sheet";
+import { DealContract } from "./deal-contract";
 import { DealOffers } from "./deal-offers";
 import { useForwardMove } from "./deal-move-menu";
 import { DealStageDialogs, type StageAction } from "./deal-stage-dialogs";
@@ -332,46 +331,6 @@ function Viewings({ deal }: { deal: DealDetail }) {
   );
 }
 
-function Contract({ deal }: { deal: DealDetail }) {
-  const contract = deal.contract;
-  return (
-    <Section id="contract-heading" title="Contract">
-      {contract ? (
-        <Rows
-          rows={[
-            {
-              label: "Status",
-              value: (
-                <StatusBadge tone={CONTRACT_STATUS[contract.status].tone}>
-                  {CONTRACT_STATUS[contract.status].label}
-                </StatusBadge>
-              ),
-            },
-            {
-              label: "Type",
-              value: contract.type === "SALE" ? "Sale" : "Rental",
-            },
-            { label: "Price", value: formatMoney(contract.price) },
-            { label: "Starts", value: formatDate(contract.startDate) },
-            ...(contract.endDate
-              ? [{ label: "Ends", value: formatDate(contract.endDate) }]
-              : []),
-            ...(contract.signedAt
-              ? [{ label: "Signed", value: formatDate(contract.signedAt) }]
-              : []),
-          ]}
-        />
-      ) : (
-        <EmptyState
-          icon={FileText}
-          title="No contract yet"
-          description="A contract can be drawn up once an offer is accepted."
-        />
-      )}
-    </Section>
-  );
-}
-
 function StageHistory({ deal }: { deal: DealDetail }) {
   return (
     <Section id="history-heading" title="Stage history">
@@ -483,7 +442,7 @@ export function DealDetailView({ id, mode }: { id: string; mode: DealsMode }) {
       <ClientAndListing deal={data} mode={mode} />
       <Viewings deal={data} />
       <DealOffers deal={data} />
-      <Contract deal={data} />
+      <DealContract deal={data} />
       <StageHistory deal={data} />
       {isDealAgent && (
         <DealValueSheet deal={data} open={editing} onOpenChange={setEditing} />
