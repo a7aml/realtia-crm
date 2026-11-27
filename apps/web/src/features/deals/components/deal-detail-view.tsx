@@ -31,7 +31,6 @@ import {
   COMMISSION_STATUS,
   CONTRACT_STATUS,
   DEAL_STAGE,
-  OFFER_STATUS,
   PROPERTY_STATUS,
   VIEWING_STATUS,
 } from "@/lib/status-colors";
@@ -46,6 +45,7 @@ import {
   REQUIREMENT_LABELS,
 } from "../types";
 import { DealValueSheet } from "./deal-form-sheet";
+import { DealOffers } from "./deal-offers";
 import { useForwardMove } from "./deal-move-menu";
 import { DealStageDialogs, type StageAction } from "./deal-stage-dialogs";
 
@@ -332,54 +332,6 @@ function Viewings({ deal }: { deal: DealDetail }) {
   );
 }
 
-/** The offer chain, oldest first (offers.md §5). */
-function Offers({ deal }: { deal: DealDetail }) {
-  return (
-    <Section id="offers-heading" title="Offers">
-      {deal.offers.length === 0 ? (
-        <EmptyState
-          icon={Handshake}
-          title="No offers yet"
-          description="Offers and counter-offers appear here as a timeline."
-        />
-      ) : (
-        <ol className="flex flex-col border-l pl-4">
-          {deal.offers.map((offer) => {
-            const status = OFFER_STATUS[offer.status];
-            return (
-              <li key={offer.id} className="flex flex-col gap-1 pb-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-semibold tabular-nums">
-                    {formatMoney(offer.amount)}
-                  </span>
-                  <span className="text-sm text-muted-foreground">
-                    {offer.parentOfferId ? "Counter by" : "Offer by"}{" "}
-                    {offer.madeBy === "CLIENT" ? "the client" : "the owner"}
-                  </span>
-                  <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
-                </div>
-                <span className="text-xs text-muted-foreground">
-                  {formatRelativeDateTime(offer.createdAt)}
-                  {offer.expiresAt &&
-                    ` · Expires ${formatRelativeDateTime(offer.expiresAt)}`}
-                </span>
-                {offer.conditions && (
-                  <p className="text-sm whitespace-pre-line">
-                    {offer.conditions}
-                  </p>
-                )}
-                {offer.note && (
-                  <p className="text-sm text-muted-foreground">{offer.note}</p>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      )}
-    </Section>
-  );
-}
-
 function Contract({ deal }: { deal: DealDetail }) {
   const contract = deal.contract;
   return (
@@ -530,7 +482,7 @@ export function DealDetailView({ id, mode }: { id: string; mode: DealsMode }) {
       </Section>
       <ClientAndListing deal={data} mode={mode} />
       <Viewings deal={data} />
-      <Offers deal={data} />
+      <DealOffers deal={data} />
       <Contract deal={data} />
       <StageHistory deal={data} />
       {isDealAgent && (
