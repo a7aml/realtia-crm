@@ -612,13 +612,21 @@ model Contract {
   endDate    DateTime?      @db.Timestamptz(6)
   signedAt   DateTime?      @db.Timestamptz(6)
   terms      String?        @db.Text
+  // Required when TERMINATED (check constraint contracts_termination_check).
+  terminationReason String?   @db.VarChar(500)
+  // Rental end reminders already recorded (contracts.md §3), so the daily
+  // job records each one once.
+  reminded60At      DateTime? @db.Timestamptz(6)
+  reminded30At      DateTime? @db.Timestamptz(6)
   createdAt  DateTime       @default(now()) @db.Timestamptz(6)
   updatedAt  DateTime       @updatedAt @db.Timestamptz(6)
 
   deal     Deal      @relation(fields: [dealId], references: [id], onDelete: Restrict)
   document Document? @relation(fields: [documentId], references: [id], onDelete: SetNull)
 
-  @@index([status])
+  // Serves the daily rental jobs (status + start or end date).
+  @@index([status, endDate])
+  @@index([status, startDate])
   @@index([endDate])
   @@map("contracts")
 }

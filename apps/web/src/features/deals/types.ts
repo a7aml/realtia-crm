@@ -156,6 +156,18 @@ export interface DealDetail extends DealCard {
     startDate: string;
     endDate: string | null;
     signedAt: string | null;
+    deposit: Money | null;
+    terms: string | null;
+    terminationReason: string | null;
+    document: {
+      fileName: string;
+      sizeBytes: number;
+      uploadedAt: string;
+    } | null;
+    nextStatuses: ContractStatus[];
+    canEdit: boolean;
+    canUpload: boolean;
+    canDownload: boolean;
   } | null;
   commission: {
     id: string;

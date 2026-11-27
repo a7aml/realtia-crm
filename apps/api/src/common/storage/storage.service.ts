@@ -20,6 +20,12 @@ export interface StoredAsset {
   height: number;
 }
 
+/** A private document as the provider stored it. */
+export interface StoredDocument {
+  storageKey: string;
+  bytes: number;
+}
+
 /**
  * File storage (Adapter pattern, engineering principles §3). Business code
  * depends only on this; `CloudinaryStorageAdapter` is the implementation.
@@ -46,4 +52,19 @@ export abstract class StorageService {
 
   /** Public delivery URL, resized to `width` and in a modern format. */
   abstract imageUrl(storageKey: string, width: number): string;
+
+  /**
+   * Stores a private PDF (contracts.md §4) under `folder`. It is never
+   * public: it is read only through `privateDocumentUrl`.
+   */
+  abstract uploadPrivateDocument(
+    folder: string,
+    file: Buffer,
+  ): Promise<StoredDocument>;
+
+  /** A signed download link that stops working after `ttlSeconds`. */
+  abstract privateDocumentUrl(storageKey: string, ttlSeconds: number): string;
+
+  /** Idempotent: deleting a missing document succeeds. */
+  abstract deletePrivateDocument(storageKey: string): Promise<void>;
 }

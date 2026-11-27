@@ -4,6 +4,10 @@ import {
   PIPELINE_QUEUE,
   PipelineJobName,
 } from '../../queues/queue.constants.js';
+import {
+  changedCount,
+  ContractLifecycleService,
+} from '../contracts/contract-lifecycle.service.js';
 import { OfferExpiryService } from '../offers/offer-expiry.service.js';
 
 /**
@@ -12,7 +16,10 @@ import { OfferExpiryService } from '../offers/offer-expiry.service.js';
  */
 @Processor(PIPELINE_QUEUE, { concurrency: 1 })
 export class PipelineProcessor extends WorkerHost {
-  constructor(private readonly offers: OfferExpiryService) {
+  constructor(
+    private readonly offers: OfferExpiryService,
+    private readonly contracts: ContractLifecycleService,
+  ) {
     super();
   }
 
@@ -21,6 +28,10 @@ export class PipelineProcessor extends WorkerHost {
     switch (job.name) {
       case PipelineJobName.EXPIRE_OFFERS:
         return this.offers.expireDue(new Date(), correlationId);
+      case PipelineJobName.CONTRACT_LIFECYCLE: {
+        const result = await this.contracts.run(new Date(), correlationId);
+        return changedCount(result);
+      }
       default:
         throw new Error(`Unknown pipeline job: ${job.name}`);
     }

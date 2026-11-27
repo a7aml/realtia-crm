@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { v2 as cloudinary } from 'cloudinary';
+import { type UploadApiResponse, v2 as cloudinary } from 'cloudinary';
 import { AppConfigService } from '../../config/app-config.service.js';
 import {
   ALLOWED_IMAGE_FORMATS,
@@ -12,6 +12,7 @@ import { storageErrors } from './storage.errors.js';
 import {
   StorageService,
   type StoredAsset,
+  type StoredDocument,
   type UploadTicket,
 } from './storage.service.js';
 
@@ -23,6 +24,8 @@ import {
  */
 const DELIVERY_TYPE = 'authenticated';
 const RESOURCE_TYPE = 'image';
+// PDFs are stored as raw files, never as images Cloudinary could render.
+const DOCUMENT_RESOURCE_TYPE = 'raw';
 const NOT_FOUND_STATUS = 404;
 // The last part of every key this adapter issues (randomUUID()).
 const UUID_PATTERN =
@@ -126,6 +129,64 @@ export class CloudinaryStorageAdapter extends StorageService {
     const response = (await cloudinary.uploader.destroy(storageKey, {
       type: DELIVERY_TYPE,
       resource_type: RESOURCE_TYPE,
+      invalidate: true,
+    })) as { result?: string };
+    if (!DELETED_RESULTS.has(response.result ?? '')) {
+      throw new Error(`Cloudinary delete failed: ${response.result}`);
+    }
+  }
+
+  /**
+   * PDFs are "raw" files, uploaded as authenticated: there is no public
+   * URL, only signed, expiring download links (contracts.md §4). The key
+   * is chosen here and keeps the extension, as raw keys must.
+   */
+  async uploadPrivateDocument(
+    folder: string,
+    file: Buffer,
+  ): Promise<StoredDocument> {
+    if (!STORAGE_FOLDER_PATTERN.test(folder)) {
+      throw new Error(`Invalid storage folder: ${folder}`);
+    }
+    const storageKey = `${this.rootFolder}/${folder}/${randomUUID()}.pdf`;
+    try {
+      const result = await new Promise<UploadApiResponse>((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+          {
+            public_id: storageKey,
+            resource_type: DOCUMENT_RESOURCE_TYPE,
+            type: DELIVERY_TYPE,
+            overwrite: false,
+          },
+          (error, response) => {
+            if (error || !response) {
+              reject(new Error(error?.message ?? 'Empty upload response'));
+            } else {
+              resolve(response);
+            }
+          },
+        );
+        stream.end(file);
+      });
+      return { storageKey: result.public_id, bytes: result.bytes };
+    } catch {
+      throw storageErrors.unavailable();
+    }
+  }
+
+  privateDocumentUrl(storageKey: string, ttlSeconds: number): string {
+    return cloudinary.utils.private_download_url(storageKey, '', {
+      resource_type: DOCUMENT_RESOURCE_TYPE,
+      type: DELIVERY_TYPE,
+      expires_at: Math.floor(Date.now() / 1000) + ttlSeconds,
+      attachment: true,
+    });
+  }
+
+  async deletePrivateDocument(storageKey: string): Promise<void> {
+    const response = (await cloudinary.uploader.destroy(storageKey, {
+      type: DELIVERY_TYPE,
+      resource_type: DOCUMENT_RESOURCE_TYPE,
       invalidate: true,
     })) as { result?: string };
     if (!DELETED_RESULTS.has(response.result ?? '')) {

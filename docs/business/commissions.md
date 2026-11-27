@@ -19,3 +19,7 @@ Status: short note (2026-11-27). The full Commissions module comes later.
 ## Decisions
 
 - The formula is the same for `RENT` deals, where `finalValue` is the monthly rent.
+- The amount is rounded to the cent (half up), computed in decimal (never floats).
+- An agent with a **0% rate** gets no commission record (commissions are above 0).
+- New commissions start `PENDING`; the Commissions module will approve and pay them.
+

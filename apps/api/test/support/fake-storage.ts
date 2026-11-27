@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type {
   StorageService,
   StoredAsset,
+  StoredDocument,
   UploadTicket,
 } from '../../src/common/storage/storage.service.js';
 
@@ -52,7 +53,27 @@ export class FakeStorage implements StorageService {
     return `https://img.test/${storageKey}?w=${width}`;
   }
 
+  /** Private documents held, by key. */
+  readonly documents = new Map<string, Buffer>();
+
+  uploadPrivateDocument(folder: string, file: Buffer): Promise<StoredDocument> {
+    const storageKey = `${ROOT}/${folder}/${randomUUID()}.pdf`;
+    this.documents.set(storageKey, file);
+    return Promise.resolve({ storageKey, bytes: file.length });
+  }
+
+  privateDocumentUrl(storageKey: string, ttlSeconds: number): string {
+    const expires = Math.floor(Date.now() / 1000) + ttlSeconds;
+    return `https://files.test/${storageKey}?expires_at=${expires}&signature=test`;
+  }
+
+  deletePrivateDocument(storageKey: string): Promise<void> {
+    this.documents.delete(storageKey);
+    return Promise.resolve();
+  }
+
   reset(): void {
     this.assets.clear();
+    this.documents.clear();
   }
 }

@@ -3,6 +3,12 @@ export const ALLOWED_IMAGE_FORMATS = ['jpg', 'png', 'webp'] as const;
 
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
+/** Private documents (contracts.md §4): PDF only, 10 MB at most. */
+export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
+
+/** A private document's download link works for this long. */
+export const DOCUMENT_URL_TTL_SECONDS = 5 * 60;
+
 /** A signed upload is accepted for this long. */
 export const UPLOAD_SIGNATURE_TTL_SECONDS = 60 * 60;
 

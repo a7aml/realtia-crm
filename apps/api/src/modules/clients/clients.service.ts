@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { ClientStatus } from '../../generated/prisma/client.js';
 import type { AuthUser } from '../../common/auth/auth-user.js';
-import type { RequestContext } from '../../common/auth/request-context.decorator.js';
+import type {
+  AuditContext,
+  RequestContext,
+} from '../../common/auth/request-context.decorator.js';
 import {
   type DbClient,
   TransactionRunner,
@@ -233,6 +236,34 @@ export class ClientsService {
     return this.lockOwn(clientId, agentProfileId, tx);
   }
 
+  /**
+   * For deals (deals.md §4 and decisions): when a deal is won and the client
+   * has no other open deal, the client becomes CLOSED. A system move, so a
+   * LEAD who never viewed closes too. The caller holds the deal locks.
+   */
+  async closeAfterWin(
+    clientId: string,
+    agentProfileId: string,
+    hasOtherOpenDeals: boolean,
+    context: AuditContext,
+    tx: DbClient,
+  ): Promise<void> {
+    const before = await this.lockOwn(clientId, agentProfileId, tx);
+    const closable =
+      before.status === ClientStatus.LEAD ||
+      before.status === ClientStatus.ACTIVE;
+    if (!closable || hasOtherOpenDeals) return;
+    await this.clients.setStatus(clientId, ClientStatus.CLOSED, null, tx);
+    const after = await this.clients.findById(clientId, tx);
+    await this.record(
+      context,
+      'client.closed_by_deal',
+      clientId,
+      { before, after },
+      tx,
+    );
+  }
+
   private async writeOwn(
     user: AuthUser,
     id: string,
@@ -296,7 +327,7 @@ export class ClientsService {
   }
 
   private record(
-    context: RequestContext,
+    context: AuditContext,
     action: string,
     entityId: string,
     change: { before?: ClientRecord; after?: ClientRecord },

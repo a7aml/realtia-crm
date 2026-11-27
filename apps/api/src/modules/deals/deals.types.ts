@@ -158,6 +158,14 @@ export interface DealContractRow {
   startDate: Date;
   endDate: Date | null;
   signedAt: Date | null;
+  deposit: string | null;
+  terms: string | null;
+  terminationReason: string | null;
+  document: {
+    fileName: string;
+    sizeBytes: number;
+    uploadedAt: Date;
+  } | null;
 }
 
 export interface DealCommissionRow {

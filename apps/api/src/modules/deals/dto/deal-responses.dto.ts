@@ -143,6 +143,12 @@ export class DealOfferDto {
   @ApiProperty({ format: 'date-time' }) createdAt!: string;
 }
 
+class ContractDocumentDto {
+  @ApiProperty() fileName!: string;
+  @ApiProperty() sizeBytes!: number;
+  @ApiProperty({ format: 'date-time' }) uploadedAt!: string;
+}
+
 class DealContractDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ enum: ContractType }) type!: ContractType;
@@ -153,6 +159,25 @@ class DealContractDto {
   endDate!: string | null;
   @ApiPropertyOptional({ format: 'date-time', nullable: true, type: String })
   signedAt!: string | null;
+  @ApiPropertyOptional({ type: MoneyDto, nullable: true })
+  deposit!: MoneyDto | null;
+  @ApiPropertyOptional({ nullable: true, type: String }) terms!: string | null;
+  @ApiPropertyOptional({ nullable: true, type: String })
+  terminationReason!: string | null;
+  @ApiPropertyOptional({ type: ContractDocumentDto, nullable: true })
+  document!: ContractDocumentDto | null;
+  @ApiProperty({
+    enum: ContractStatus,
+    isArray: true,
+    description: 'Statuses the deal agent may move it to now',
+  })
+  nextStatuses!: ContractStatus[];
+  @ApiProperty({ description: 'Draft: the deal agent may edit or delete it' })
+  canEdit!: boolean;
+  @ApiProperty({ description: 'The deal agent may upload or replace the PDF' })
+  canUpload!: boolean;
+  @ApiProperty({ description: 'The viewer may download the PDF' })
+  canDownload!: boolean;
 }
 
 class DealCommissionDto {

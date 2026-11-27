@@ -55,6 +55,9 @@ export class AppConfigService {
     return {
       currency: this.config.get('AGENCY_CURRENCY', { infer: true }),
       timeZone: this.config.get('AGENCY_TIME_ZONE', { infer: true }),
+      defaultCommissionRate: this.config.get('AGENCY_DEFAULT_COMMISSION_RATE', {
+        infer: true,
+      }),
     };
   }
 
@@ -97,6 +100,8 @@ export class AppConfigService {
 export interface AgencyConfig {
   currency: string;
   timeZone: string;
+  /** Percent as a decimal string, e.g. "2". */
+  defaultCommissionRate: string;
 }
 
 export interface RateLimitConfig {

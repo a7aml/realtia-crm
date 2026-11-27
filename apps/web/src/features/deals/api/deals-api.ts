@@ -1,5 +1,5 @@
 import { apiRequest } from "@/lib/api-client";
-import type { DealStage } from "@/lib/status-colors";
+import type { ContractStatus, DealStage } from "@/lib/status-colors";
 import type {
   DealBoard,
   DealDetail,
@@ -22,6 +22,16 @@ export interface OfferInput extends CounterInput {
 }
 
 export type OfferAnswer = "accept" | "reject" | "withdraw";
+
+export interface ContractInput {
+  type: "SALE" | "RENTAL";
+  price?: string;
+  deposit?: string | null;
+  /** ISO date-time with its offset. */
+  startDate: string;
+  endDate?: string | null;
+  terms?: string | null;
+}
 
 const BASE = "/deals";
 const DAY_MS = 86_400_000;
@@ -113,6 +123,49 @@ export const dealsApi = {
     apiRequest<DealDetail>(`${BASE}/${dealId}/offers/${offerId}/${answer}`, {
       method: "POST",
     }),
+
+  /** Contracts (contracts.md): every write answers with the updated deal. */
+  createContract: (dealId: string, input: ContractInput) =>
+    apiRequest<DealDetail>(`${BASE}/${dealId}/contract`, {
+      method: "POST",
+      body: input,
+    }),
+
+  updateContract: (dealId: string, input: Partial<ContractInput>) =>
+    apiRequest<DealDetail>(`${BASE}/${dealId}/contract`, {
+      method: "PATCH",
+      body: input,
+    }),
+
+  deleteContract: (dealId: string) =>
+    apiRequest<DealDetail>(`${BASE}/${dealId}/contract`, { method: "DELETE" }),
+
+  changeContractStatus: (
+    dealId: string,
+    input: {
+      status: ContractStatus;
+      signedAt?: string;
+      terminationReason?: string;
+    },
+  ) =>
+    apiRequest<DealDetail>(`${BASE}/${dealId}/contract/status`, {
+      method: "POST",
+      body: input,
+    }),
+
+  uploadContractDocument: (dealId: string, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return apiRequest<DealDetail>(`${BASE}/${dealId}/contract/document`, {
+      method: "POST",
+      body: form,
+    });
+  },
+
+  contractDocumentLink: (dealId: string) =>
+    apiRequest<{ url: string; expiresAt: string }>(
+      `${BASE}/${dealId}/contract/document`,
+    ),
 
   reopen: (id: string, input: { version: number }) =>
     apiRequest<DealDetail>(`${BASE}/${id}/reopen`, {

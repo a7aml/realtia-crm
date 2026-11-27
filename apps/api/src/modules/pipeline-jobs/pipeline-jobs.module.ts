@@ -4,6 +4,7 @@ import { PrismaModule } from '../../prisma/prisma.module.js';
 import { PIPELINE_QUEUE } from '../../queues/queue.constants.js';
 import { QueuesModule } from '../../queues/queues.module.js';
 import { AuditModule } from '../audit/audit.module.js';
+import { ContractLifecycleService } from '../contracts/contract-lifecycle.service.js';
 import { OfferExpiryService } from '../offers/offer-expiry.service.js';
 import { PipelineProcessor } from './pipeline.processor.js';
 import { PipelineScheduler } from './pipeline.scheduler.js';
@@ -16,6 +17,11 @@ import { PipelineScheduler } from './pipeline.scheduler.js';
     QueuesModule,
     BullModule.registerQueue({ name: PIPELINE_QUEUE }),
   ],
-  providers: [OfferExpiryService, PipelineProcessor, PipelineScheduler],
+  providers: [
+    OfferExpiryService,
+    ContractLifecycleService,
+    PipelineProcessor,
+    PipelineScheduler,
+  ],
 })
 export class PipelineJobsModule {}
