@@ -61,7 +61,7 @@ export const ACCOUNT_STATUS: Record<
   SUSPENDED: { label: "Suspended", tone: "danger" },
 };
 
-export type CommissionStatus = "PENDING" | "APPROVED" | "PAID";
+export type CommissionStatus = "PENDING" | "APPROVED" | "PAID" | "CANCELLED";
 
 export const COMMISSION_STATUS: Record<
   CommissionStatus,
@@ -70,6 +70,7 @@ export const COMMISSION_STATUS: Record<
   PENDING: { label: "Pending", tone: "warning" },
   APPROVED: { label: "Approved", tone: "info" },
   PAID: { label: "Paid", tone: "success" },
+  CANCELLED: { label: "Cancelled", tone: "danger" },
 };
 
 export type PropertyStatus =
@@ -104,4 +105,41 @@ export const CLIENT_STATUS: Record<
   ACTIVE: { label: "Active", tone: "success" },
   CLOSED: { label: "Closed", tone: "neutral" },
   LOST: { label: "Lost", tone: "danger" },
+};
+
+export type OfferStatus =
+  "PENDING" | "ACCEPTED" | "REJECTED" | "COUNTERED" | "WITHDRAWN" | "EXPIRED";
+
+export const OFFER_STATUS: Record<
+  OfferStatus,
+  { label: string; tone: StatusTone }
+> = {
+  PENDING: { label: "Pending", tone: "warning" },
+  ACCEPTED: { label: "Accepted", tone: "success" },
+  REJECTED: { label: "Rejected", tone: "danger" },
+  COUNTERED: { label: "Countered", tone: "info" },
+  WITHDRAWN: { label: "Withdrawn", tone: "neutral" },
+  EXPIRED: { label: "Expired", tone: "neutral" },
+};
+
+export type ContractStatus =
+  | "DRAFT"
+  | "SENT"
+  | "SIGNED"
+  | "ACTIVE"
+  | "COMPLETED"
+  | "TERMINATED"
+  | "EXPIRED";
+
+export const CONTRACT_STATUS: Record<
+  ContractStatus,
+  { label: string; tone: StatusTone }
+> = {
+  DRAFT: { label: "Draft", tone: "neutral" },
+  SENT: { label: "Sent", tone: "info" },
+  SIGNED: { label: "Signed", tone: "success" },
+  ACTIVE: { label: "Active", tone: "success" },
+  COMPLETED: { label: "Completed", tone: "neutral" },
+  TERMINATED: { label: "Terminated", tone: "danger" },
+  EXPIRED: { label: "Expired", tone: "neutral" },
 };

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   Tooltip,
   TooltipContent,
@@ -18,8 +19,8 @@ export function PipelineDealCard({ deal }: { deal: PipelineDeal }) {
     <li className="flex min-w-0 flex-col gap-1 rounded-sm border bg-card p-3">
       <Tooltip>
         <TooltipTrigger
-          render={<span tabIndex={0} />}
-          className="truncate rounded-sm text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          render={<Link href={`/deals/${deal.id}`} />}
+          className="truncate rounded-sm text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           {deal.propertyTitle}
         </TooltipTrigger>
