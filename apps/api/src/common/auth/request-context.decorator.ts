@@ -8,6 +8,19 @@ export interface RequestContext {
   ipAddress: string | null;
 }
 
+/**
+ * Who a change is recorded for: a signed-in user, or the system (a queue
+ * job) with no actor.
+ */
+export type AuditContext = Omit<RequestContext, 'actorId'> & {
+  actorId: string | null;
+};
+
+/** A queue job's context: no actor, the job's correlation id. */
+export function systemContext(correlationId: string | null): AuditContext {
+  return { actorId: null, requestId: correlationId, ipAddress: null };
+}
+
 const MAX_REQUEST_ID_LENGTH = 64;
 const MAX_IP_LENGTH = 45;
 

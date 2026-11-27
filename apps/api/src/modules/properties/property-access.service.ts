@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { AuthUser } from '../../common/auth/auth-user.js';
-import type { RequestContext } from '../../common/auth/request-context.decorator.js';
+import type { AuditContext } from '../../common/auth/request-context.decorator.js';
 import {
   type DbClient,
   TransactionRunner,
@@ -78,7 +78,7 @@ export class PropertyAccess {
   }
 
   record(
-    context: RequestContext,
+    context: AuditContext,
     action: string,
     change: { id: string; before?: PropertyRecord; after?: PropertyRecord },
     tx: DbClient,

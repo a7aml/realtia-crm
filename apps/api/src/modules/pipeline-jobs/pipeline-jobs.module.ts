@@ -1,0 +1,21 @@
+import { BullModule } from '@nestjs/bullmq';
+import { Module } from '@nestjs/common';
+import { PrismaModule } from '../../prisma/prisma.module.js';
+import { PIPELINE_QUEUE } from '../../queues/queue.constants.js';
+import { QueuesModule } from '../../queues/queues.module.js';
+import { AuditModule } from '../audit/audit.module.js';
+import { OfferExpiryService } from '../offers/offer-expiry.service.js';
+import { PipelineProcessor } from './pipeline.processor.js';
+import { PipelineScheduler } from './pipeline.scheduler.js';
+
+/** The worker's pipeline jobs: schedules and their processor. */
+@Module({
+  imports: [
+    PrismaModule,
+    AuditModule,
+    QueuesModule,
+    BullModule.registerQueue({ name: PIPELINE_QUEUE }),
+  ],
+  providers: [OfferExpiryService, PipelineProcessor, PipelineScheduler],
+})
+export class PipelineJobsModule {}

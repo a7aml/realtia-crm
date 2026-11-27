@@ -4,7 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import type { DbClient } from '../../prisma/transaction-runner.js';
 
 export interface NewAuditLog {
-  actorId: string;
+  actorId: string | null;
   action: string;
   entityType: string;
   entityId: string;

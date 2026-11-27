@@ -3,6 +3,7 @@ import { LoggerModule } from 'nestjs-pino';
 import { buildLoggerParams } from './common/logger/logger.config.js';
 import { MediaProcessor } from './common/storage/processors/media.processor.js';
 import { StorageModule } from './common/storage/storage.module.js';
+import { PipelineJobsModule } from './modules/pipeline-jobs/pipeline-jobs.module.js';
 import { AppConfigModule } from './config/app-config.module.js';
 import { AppConfigService } from './config/app-config.service.js';
 
@@ -21,6 +22,7 @@ import { AppConfigService } from './config/app-config.service.js';
         }),
     }),
     StorageModule,
+    PipelineJobsModule,
   ],
   providers: [MediaProcessor],
 })

@@ -4,15 +4,12 @@ import type { AuthUser } from '../../common/auth/auth-user.js';
 import type { RequestContext } from '../../common/auth/request-context.decorator.js';
 import { AppException } from '../../common/exceptions/app.exception.js';
 import { AppConfigService } from '../../config/app-config.service.js';
-import {
-  type DbClient,
-  TransactionRunner,
-} from '../../prisma/transaction-runner.js';
+import { TransactionRunner } from '../../prisma/transaction-runner.js';
 import { AccessService } from '../access/access.service.js';
 import type { RecordScope } from '../access/record-scope.js';
 import { ClientsService } from '../clients/clients.service.js';
 import { PropertiesService } from '../properties/properties.service.js';
-import type { ViewableProperty } from '../properties/properties.types.js';
+import { DealAccess, type DealWork } from './deal-access.service.js';
 import { DealEvents } from './deal-events.service.js';
 import { PIPELINE } from './deal-stage.machine.js';
 import type {
@@ -35,7 +32,7 @@ import { dealErrors } from './deals.errors.js';
 import { toCard, toDetail } from './deals.mapper.js';
 import { dealsPolicy } from './deals.policy.js';
 import { DealsRepository, isOpenDealClash } from './deals.repository.js';
-import type { DealCore, DealRow } from './deals.types.js';
+import type { DealRow } from './deals.types.js';
 
 /** Deals loaded per board column; the rest come from the list. */
 const CARDS_PER_STAGE = 50;
@@ -67,12 +64,6 @@ async function mapClash<T>(work: Promise<T>): Promise<T> {
   }
 }
 
-type DealWork = (
-  deal: DealCore,
-  property: ViewableProperty,
-  tx: DbClient,
-) => Promise<void>;
-
 /** The pipeline (docs/business/deals.md). Deal agents write; others read. */
 @Injectable()
 export class DealsService {
@@ -84,6 +75,7 @@ export class DealsService {
     private readonly properties: PropertiesService,
     private readonly transactions: TransactionRunner,
     private readonly config: AppConfigService,
+    private readonly dealAccess: DealAccess,
   ) {}
 
   async list(
@@ -125,9 +117,7 @@ export class DealsService {
   }
 
   async get(user: AuthUser, id: string): Promise<DealDetailDto> {
-    const scope = await this.access.scopeFor(user);
-    const row = await this.deals.findReadable(id, scope);
-    if (!row) throw dealErrors.notFound();
+    const { scope, row } = await this.dealAccess.readable(user, id);
     return this.detail(scope, row);
   }
 
@@ -187,7 +177,7 @@ export class DealsService {
       );
       return dealId;
     });
-    return this.ownDetail(agentId, id);
+    return this.detailForAgent(agentId, id);
   }
 
   /** Decision: only the expected value is edited, while the deal is open. */
@@ -346,37 +336,24 @@ export class DealsService {
     );
   }
 
-  /**
-   * Runs `work` on the deal agent's own deal: 404 when it is not readable,
-   * 403 for the listing agent (§1). Locks property → deal, then checks the
-   * version the client read.
-   */
+  /** §1 and §3: the deal agent's own deal, locked, at the version read. */
   private async writeOwn(
     user: AuthUser,
     id: string,
     version: number,
-    work: DealWork,
+    work: DealWork<void>,
   ): Promise<DealDetailDto> {
-    const scope = await this.access.scopeFor(user);
-    const agentId = dealsPolicy.writerAgentId(scope);
-    const readable = await this.deals.findReadable(id, scope);
-    if (!readable) throw dealErrors.notFound();
-    dealsPolicy.assertDealAgent(
-      dealsPolicy.accessOf(scope, readable.agentProfileId),
+    const { agentProfileId } = await this.dealAccess.asDealAgent(
+      user,
+      id,
+      work,
+      version,
     );
-    await this.transactions.run(async (tx) => {
-      const property = await this.properties.lockForDeal(
-        readable.propertyId,
-        tx,
-      );
-      const deal = await this.deals.lock(id, tx);
-      dealsPolicy.assertVersion(deal.version, version);
-      await work(deal, property, tx);
-    });
-    return this.ownDetail(agentId, id);
+    return this.detailForAgent(agentProfileId, id);
   }
 
-  private async ownDetail(agentId: string, id: string): Promise<DealDetailDto> {
+  /** The deal as its agent sees it, e.g. after a write (offers, contracts). */
+  async detailForAgent(agentId: string, id: string): Promise<DealDetailDto> {
     const scope: RecordScope = { kind: 'agent', agentProfileId: agentId };
     const row = await this.deals.findReadable(id, scope);
     if (!row) throw dealErrors.notFound();

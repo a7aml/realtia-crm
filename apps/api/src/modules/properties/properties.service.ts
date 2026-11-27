@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PropertyStatus } from '../../generated/prisma/client.js';
 import type { AuthUser } from '../../common/auth/auth-user.js';
-import type { RequestContext } from '../../common/auth/request-context.decorator.js';
+import type {
+  AuditContext,
+  RequestContext,
+} from '../../common/auth/request-context.decorator.js';
 import { AppConfigService } from '../../config/app-config.service.js';
 import {
   type DbClient,
@@ -225,7 +228,7 @@ export class PropertiesService {
   async applyDealStatus(
     property: ViewableProperty,
     to: PropertyStatus,
-    context: RequestContext,
+    context: AuditContext,
     tx: DbClient,
   ): Promise<boolean> {
     if (property.status === to) return false;

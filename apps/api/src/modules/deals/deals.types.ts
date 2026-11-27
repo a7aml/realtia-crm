@@ -119,7 +119,7 @@ export interface StageChange {
   stage: DealStage;
   from: DealStage;
   note: string | null;
-  changedById: string;
+  changedById: string | null;
   lostReason?: DealLostReason | null;
   lostNote?: string | null;
   lostAtStage?: DealStage | null;

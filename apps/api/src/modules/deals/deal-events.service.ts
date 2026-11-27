@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PropertyStatus } from '../../generated/prisma/client.js';
-import type { RequestContext } from '../../common/auth/request-context.decorator.js';
+import type { AuditContext } from '../../common/auth/request-context.decorator.js';
 import type { DbClient } from '../../prisma/transaction-runner.js';
 import { AuditService } from '../audit/audit.service.js';
 import { PropertiesService } from '../properties/properties.service.js';
@@ -33,7 +33,7 @@ export class DealEvents {
    */
   async viewingCreated(
     viewing: { id: string; clientId: string; propertyId: string },
-    context: RequestContext,
+    context: AuditContext,
     tx: DbClient,
   ): Promise<void> {
     const dealId = await this.deals.findOpenId(
@@ -54,7 +54,7 @@ export class DealEvents {
   async apply(
     deal: DealCore,
     event: DealEvent,
-    context: RequestContext,
+    context: AuditContext,
     tx: DbClient,
   ): Promise<boolean> {
     const to = automaticTarget(deal.stage, event);
@@ -74,7 +74,7 @@ export class DealEvents {
     deal: DealCore,
     change: Omit<StageChange, 'from' | 'changedById'>,
     action: string,
-    context: RequestContext,
+    context: AuditContext,
     tx: DbClient,
   ): Promise<void> {
     const before = await this.deals.findById(deal.id, tx);
@@ -97,7 +97,7 @@ export class DealEvents {
   async releaseListing(
     property: ViewableProperty,
     dealId: string,
-    context: RequestContext,
+    context: AuditContext,
     tx: DbClient,
   ): Promise<void> {
     if (property.status !== PropertyStatus.UNDER_OFFER) return;
@@ -111,7 +111,7 @@ export class DealEvents {
   }
 
   record(
-    context: RequestContext,
+    context: AuditContext,
     action: string,
     id: string,
     before: Parameters<typeof toAuditSnapshot>[0] | null,
