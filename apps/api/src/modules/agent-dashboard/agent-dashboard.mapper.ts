@@ -179,6 +179,7 @@ export function toSales(
   months: string[],
   rows: MonthRow[],
   currency: string,
+  unpaid: YearRow,
 ): AgentSalesDto {
   const byMonth = new Map(rows.map((row) => [row.month, row]));
   return {
@@ -190,5 +191,9 @@ export function toSales(
       count: byMonth.get(month)?.count ?? 0,
       value: money(byMonth.get(month)?.value ?? '0.00', currency),
     })),
+    unpaidCommission: {
+      count: unpaid.count,
+      value: money(unpaid.value, currency),
+    },
   };
 }

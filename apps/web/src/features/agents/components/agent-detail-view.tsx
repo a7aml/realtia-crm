@@ -97,8 +97,16 @@ function AgentProfile({ agent }: { agent: AgentDetail }) {
     { label: "Phone", value: agent.phone ?? "—" },
     { label: "License number", value: agent.licenseNumber ?? "—" },
     {
-      label: "Commission rate",
-      value: agent.commissionRate ? formatRate(agent.commissionRate) : "—",
+      label: "Sale commission",
+      value: agent.saleCommissionRate
+        ? `${formatRate(agent.saleCommissionRate)} of the price`
+        : "Agency default",
+    },
+    {
+      label: "Rental commission",
+      value: agent.rentalCommissionRate
+        ? `${formatRate(agent.rentalCommissionRate)} of the monthly rent`
+        : "Agency default",
     },
     { label: "Added", value: formatDate(agent.createdAt) },
     {

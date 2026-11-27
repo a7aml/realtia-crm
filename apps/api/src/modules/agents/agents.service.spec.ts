@@ -32,7 +32,8 @@ const AGENT: AgentRecord = {
   lastLoginAt: null,
   createdAt: new Date('2026-01-01T00:00:00Z'),
   licenseNumber: 'R012345A',
-  commissionRate: '2.00',
+  saleCommissionRate: '2.00',
+  rentalCommissionRate: '100.00',
 };
 
 const STATS: AgentStatsRow = {
@@ -52,7 +53,8 @@ const NEW_AGENT = {
   email: '  Marcus.Ng@Example.com ',
   phone: '+6591234504',
   licenseNumber: 'R045678D',
-  commissionRate: 2,
+  saleCommissionRate: 2,
+  rentalCommissionRate: 100,
 };
 
 function setup(agent: AgentRecord | null = AGENT) {
@@ -94,7 +96,8 @@ describe('AgentsService', () => {
       expect(agents.create).toHaveBeenCalledWith(
         expect.objectContaining({
           email: 'marcus.ng@example.com',
-          commissionRate: '2.00',
+          saleCommissionRate: '2.00',
+          rentalCommissionRate: '100.00',
           passwordHash: `hash:${result.temporaryPassword}`,
         }),
       );

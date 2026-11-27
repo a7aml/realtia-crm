@@ -55,11 +55,23 @@ export class AgentProfileFields {
   @Length(1, 50)
   licenseNumber?: string | null;
 
-  @ApiProperty({ example: 2.5, description: 'Percent, 0–100, 2 decimals' })
+  @ApiProperty({
+    example: 2,
+    description: 'Percent of the sale price, 0–100, 2 decimals',
+  })
   @IsNumber({ maxDecimalPlaces: 2, allowNaN: false, allowInfinity: false })
   @Min(0)
   @Max(100)
-  commissionRate!: number;
+  saleCommissionRate!: number;
+
+  @ApiProperty({
+    example: 100,
+    description: "Percent of the monthly rent, 0–100 (100 = one month's rent)",
+  })
+  @IsNumber({ maxDecimalPlaces: 2, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(100)
+  rentalCommissionRate!: number;
 }
 
 export class CreateAgentDto extends AgentProfileFields {

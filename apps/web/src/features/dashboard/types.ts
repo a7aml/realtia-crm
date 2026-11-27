@@ -97,4 +97,6 @@ export interface SalesSummary {
   dealsWon: number;
   /** Last six months, oldest first; volume in millions of the currency. */
   monthly: { month: string; volume: number }[];
+  /** Commission earned but not paid yet (pending + approved). */
+  unpaidCommission: { count: number; value: Money };
 }

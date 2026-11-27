@@ -1,4 +1,5 @@
 import {
+  CommissionBasis,
   CommissionStatus,
   ContractStatus,
   ContractType,
@@ -177,18 +178,26 @@ const signedContract: DealExtra = (db, deal) =>
 const commission: DealExtra = async (db, deal) => {
   const agent = await db.agentProfile.findUniqueOrThrow({
     where: { id: deal.agentProfileId },
-    select: { commissionRate: true },
+    select: { saleCommissionRate: true },
   });
-  const rate = agent.commissionRate ?? new Prisma.Decimal(0);
+  // The won demo deal is a sale (deal-plans.ts): the sale rate applies.
+  const rate = agent.saleCommissionRate ?? new Prisma.Decimal(0);
   const finalValue = percentOf(deal.price, ACCEPTED_PRICE_PERCENT);
+  const { closedAt } = await db.deal.findUniqueOrThrow({
+    where: { id: deal.dealId },
+    select: { closedAt: true },
+  });
   return db.commission.create({
     data: {
       dealId: deal.dealId,
       agentId: deal.agentProfileId,
       amount: finalValue.mul(rate).div(100).toDecimalPlaces(2),
       rate,
+      basis: CommissionBasis.SALE,
       currency: DEMO_CURRENCY,
       status: CommissionStatus.APPROVED,
+      wonAt: closedAt,
+      approvedAt: daysFromNow(-1),
     },
   });
 };

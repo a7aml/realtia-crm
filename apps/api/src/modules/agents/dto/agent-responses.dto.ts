@@ -10,8 +10,20 @@ class AgentBaseDto {
   @ApiPropertyOptional({ nullable: true, type: String }) phone!: string | null;
   @ApiPropertyOptional({ nullable: true, type: String }) licenseNumber!:
     string | null;
-  @ApiPropertyOptional({ nullable: true, type: String, example: '2.50' })
-  commissionRate!: string | null;
+  @ApiPropertyOptional({
+    nullable: true,
+    type: String,
+    example: '2.00',
+    description: 'Percent of the sale price; null uses the agency default',
+  })
+  saleCommissionRate!: string | null;
+  @ApiPropertyOptional({
+    nullable: true,
+    type: String,
+    example: '100.00',
+    description: 'Percent of the monthly rent; null uses the agency default',
+  })
+  rentalCommissionRate!: string | null;
   @ApiProperty({ enum: UserStatus }) status!: UserStatus;
   @ApiPropertyOptional({ nullable: true, type: String, format: 'date-time' })
   lastLoginAt!: string | null;

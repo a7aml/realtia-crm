@@ -185,6 +185,12 @@ class DealCommissionDto {
   @ApiProperty({ type: MoneyDto }) amount!: MoneyDto;
   @ApiPropertyOptional({ nullable: true, type: String, example: '2.00' })
   rate!: string | null;
+  @ApiPropertyOptional({
+    enum: ['SALE', 'RENTAL'],
+    nullable: true,
+    description: 'What the rate applies to',
+  })
+  basis!: string | null;
   @ApiProperty({ enum: CommissionStatus }) status!: string;
 }
 

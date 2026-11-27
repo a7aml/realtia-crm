@@ -90,6 +90,7 @@ describe('agent dashboard mapper', () => {
       ['2026-10', '2026-11'],
       [{ month: '2026-11', count: 1, value: '5.00' }],
       'SGD',
+      { count: 2, value: '300.00' },
     );
     expect(sales.monthly).toEqual([
       {

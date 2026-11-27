@@ -171,6 +171,11 @@ class MonthSalesDto {
   @ApiProperty({ type: MoneyDto }) value!: MoneyDto;
 }
 
+class UnpaidCommissionDto {
+  @ApiProperty() count!: number;
+  @ApiProperty({ type: MoneyDto }) value!: MoneyDto;
+}
+
 export class AgentSalesDto {
   @ApiProperty({ example: 2026 }) year!: number;
   @ApiProperty({ description: 'Deals won this calendar year' })
@@ -181,4 +186,9 @@ export class AgentSalesDto {
     description: 'Last 6 months, oldest first',
   })
   monthly!: MonthSalesDto[];
+  @ApiProperty({
+    type: UnpaidCommissionDto,
+    description: 'Pending and approved commissions (not paid yet)',
+  })
+  unpaidCommission!: UnpaidCommissionDto;
 }

@@ -178,6 +178,7 @@ export function toSales(sales: AgentSales): SalesSummary {
     year: sales.year,
     closed: sales.yearValue,
     dealsWon: sales.yearCount,
+    unpaidCommission: sales.unpaidCommission,
     monthly: sales.monthly.map((month) => ({
       month: monthName.format(new Date(`${month.month}-01T00:00:00Z`)),
       volume: Math.round((Number(month.value.amount) / MILLION) * 100) / 100,

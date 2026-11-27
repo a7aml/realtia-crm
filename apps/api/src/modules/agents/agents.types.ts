@@ -14,8 +14,9 @@ export interface AgentRecord {
   lastLoginAt: Date | null;
   createdAt: Date;
   licenseNumber: string | null;
-  /** Decimal as string, e.g. "2.50". */
-  commissionRate: string | null;
+  /** Percents as strings, e.g. "2.00" and "100.00" (commissions.md §1). */
+  saleCommissionRate: string | null;
+  rentalCommissionRate: string | null;
 }
 
 export interface AgentListRow extends Omit<AgentRecord, 'mustChangePassword'> {
@@ -59,7 +60,8 @@ export interface NewAgent {
   email: string;
   phone: string;
   licenseNumber: string | null;
-  commissionRate: string;
+  saleCommissionRate: string;
+  rentalCommissionRate: string;
   passwordHash: string;
 }
 
@@ -69,5 +71,6 @@ export interface AgentChanges {
   email?: string;
   phone?: string;
   licenseNumber?: string | null;
-  commissionRate?: string;
+  saleCommissionRate?: string;
+  rentalCommissionRate?: string;
 }

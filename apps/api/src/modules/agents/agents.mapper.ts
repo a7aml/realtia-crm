@@ -25,7 +25,8 @@ function baseFields(agent: Omit<AgentRecord, 'mustChangePassword'>) {
     email: agent.email,
     phone: agent.phone,
     licenseNumber: agent.licenseNumber,
-    commissionRate: agent.commissionRate,
+    saleCommissionRate: agent.saleCommissionRate,
+    rentalCommissionRate: agent.rentalCommissionRate,
     status: agent.status,
     lastLoginAt: agent.lastLoginAt?.toISOString() ?? null,
     createdAt: agent.createdAt.toISOString(),
@@ -82,7 +83,8 @@ export function toAuditSnapshot(agent: AgentRecord): AuditSnapshot {
     lastName: agent.lastName,
     phone: agent.phone,
     licenseNumber: agent.licenseNumber,
-    commissionRate: agent.commissionRate,
+    saleCommissionRate: agent.saleCommissionRate,
+    rentalCommissionRate: agent.rentalCommissionRate,
     status: agent.status,
   };
 }

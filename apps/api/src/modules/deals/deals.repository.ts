@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
+  CommissionBasis,
   ContractStatus,
   DealStage,
   OfferStatus,
@@ -411,16 +412,19 @@ export class DealsRepository {
     return found !== null;
   }
 
-  /** The agent's current rate (percent, decimal string), or null. */
-  async agentCommissionRate(
+  /** The agent's current rates (percents, decimal strings), or null each. */
+  async agentCommissionRates(
     agentProfileId: string,
     db: DbClient,
-  ): Promise<string | null> {
+  ): Promise<{ sale: string | null; rental: string | null }> {
     const agent = await db.agentProfile.findUniqueOrThrow({
       where: { id: agentProfileId },
-      select: { commissionRate: true },
+      select: { saleCommissionRate: true, rentalCommissionRate: true },
     });
-    return agent.commissionRate?.toFixed(2) ?? null;
+    return {
+      sale: agent.saleCommissionRate?.toFixed(2) ?? null,
+      rental: agent.rentalCommissionRate?.toFixed(2) ?? null,
+    };
   }
 
   async createCommission(
@@ -430,6 +434,8 @@ export class DealsRepository {
       amount: string;
       currency: string;
       rate: string;
+      basis: CommissionBasis;
+      wonAt: Date;
     },
     db: DbClient,
   ): Promise<string> {
@@ -548,6 +554,7 @@ export class DealsRepository {
         amount: commission.amount.toFixed(2),
         currency: commission.currency,
         rate: commission.rate?.toFixed(2) ?? null,
+        basis: commission.basis,
         status: commission.status,
       },
       history,

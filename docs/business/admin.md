@@ -25,15 +25,15 @@ Status: rules and definitions approved by the owner (2026-11-26).
 ## 3. Agents management
 
 1. **Create agent** (no email invitation for now)
-   - Admin enters: first name, last name, email, phone, license number (optional), commission rate (0–100, 2 decimals).
+   - Admin enters: first name, last name, email, phone, license number (optional), sale and rental commission rates (each 0–100, 2 decimals; see commissions.md §1).
    - Admin types a temporary password or clicks **Generate** (strong random, 14+ characters). It must pass the password policy (security rules §1).
    - The system creates the `User` (role `AGENT`, status `ACTIVE`, `mustChangePassword = true`) and the `AgentProfile` in **one transaction**.
    - The temporary password is shown to the admin **once** (with a Copy button). It is never stored or logged in plain text.
    - Email is unique (case-insensitive). License number is unique if given.
 2. **First login:** if `mustChangePassword` is true, the agent can only change their password and log out until they set a new one.
-3. **List agents:** paginated; search by name, email or phone; filter by status (`ACTIVE`, `SUSPENDED`); sort by name, created date or won value. Columns: name, email, phone, license, commission rate, status, active deals, won this month, last login.
+3. **List agents:** paginated; search by name, email or phone; filter by status (`ACTIVE`, `SUSPENDED`); sort by name, created date or won value. Columns: name, email, phone, license, commission rates, status, active deals, won this month, last login.
 4. **Agent detail:** profile and stats (active clients, active deals, deals won and their value this month and this year, pending commissions). Stats come from database aggregates.
-5. **Edit agent:** name, phone, license, commission rate. Email change only if the new email is unique. A commission rate change applies to **future** commissions only.
+5. **Edit agent:** name, phone, license, sale and rental commission rates. Email change only if the new email is unique. A commission rate change applies to **future** commissions only.
 6. **Reset password:** admin sets or generates a new temporary password, shown once; `mustChangePassword = true`; all of the agent's refresh tokens are revoked.
 7. **Suspend:** status → `SUSPENDED`, all sessions revoked immediately, data kept. The confirmation shows how many open clients, owners, properties and deals the agent has. Reassignment is a later feature.
 8. **Reactivate:** status → `ACTIVE`.

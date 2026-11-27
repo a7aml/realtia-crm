@@ -134,6 +134,7 @@ export function toDetail(
         currency: parts.commission.currency,
       },
       rate: parts.commission.rate,
+      basis: parts.commission.basis,
       status: parts.commission.status,
     },
     history: parts.history.map((entry) => ({

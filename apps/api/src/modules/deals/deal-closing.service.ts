@@ -8,7 +8,7 @@ import { ClientsService } from '../clients/clients.service.js';
 import { PropertiesService } from '../properties/properties.service.js';
 import type { ViewableProperty } from '../properties/properties.types.js';
 import { closingStatusFor } from '../properties/property-status.machine.js';
-import { commissionAmount, commissionRate } from './commission.js';
+import { commissionAmount, commissionRateFor } from './commission.js';
 import { DealEvents } from './deal-events.service.js';
 import { DealsRepository } from './deals.repository.js';
 import type { DealCore } from './deals.types.js';
@@ -62,7 +62,7 @@ export class DealClosing {
       context,
       tx,
     );
-    await this.createCommission(deal, finalValue, context, tx);
+    await this.createCommission(deal, finalValue, closedAt, context, tx);
   }
 
   /** §4: the listing is gone, so the other open deals on it are lost. */
@@ -91,20 +91,27 @@ export class DealClosing {
     }
   }
 
-  /** commissions.md §1: the agent's rate, else the agency default. */
+  /**
+   * commissions.md §2: the agent's sale or rental rate (by the deal type),
+   * else the agency default; the rate and its basis are saved.
+   */
   private async createCommission(
     deal: DealCore,
     finalValue: string,
+    wonAt: Date,
     context: AuditContext,
     tx: DbClient,
   ): Promise<void> {
-    const rate = commissionRate(
-      await this.deals.agentCommissionRate(deal.agentProfileId, tx),
-      this.config.agency.defaultCommissionRate,
+    const agency = this.config.agency;
+    const { basis, rate } = commissionRateFor(
+      deal.dealType,
+      await this.deals.agentCommissionRates(deal.agentProfileId, tx),
+      {
+        sale: agency.defaultSaleCommissionRate,
+        rental: agency.defaultRentalCommissionRate,
+      },
     );
     const amount = commissionAmount(finalValue, rate);
-    // A 0% rate earns nothing to record (commissions are above 0).
-    if (Number(amount) === 0) return;
     const id = await this.deals.createCommission(
       {
         dealId: deal.id,
@@ -112,6 +119,8 @@ export class DealClosing {
         amount,
         currency: deal.currency,
         rate,
+        basis,
+        wonAt,
       },
       tx,
     );
@@ -126,6 +135,7 @@ export class DealClosing {
           agentProfileId: deal.agentProfileId,
           finalValue,
           rate,
+          basis,
           amount,
           currency: deal.currency,
           status: 'PENDING',

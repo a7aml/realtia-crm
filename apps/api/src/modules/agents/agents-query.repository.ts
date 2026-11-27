@@ -60,7 +60,8 @@ export class AgentsQueryRepository {
       this.prisma.$queryRaw<AgentListRow[]>`
         SELECT u.id, p.id AS "profileId", u."firstName", u."lastName", u.email, u.phone,
                u.status, u."lastLoginAt", u."createdAt", p."licenseNumber",
-               to_char(p."commissionRate", 'FM990.00') AS "commissionRate",
+               to_char(p."saleCommissionRate", 'FM990.00') AS "saleCommissionRate",
+               to_char(p."rentalCommissionRate", 'FM990.00') AS "rentalCommissionRate",
                coalesce(open_deals.count, 0)::int AS "activeDeals",
                coalesce(won.value, 0)::text AS "wonThisMonth"
         FROM users u

@@ -37,7 +37,7 @@ export const COLUMN_LABELS: Record<string, string> = {
   email: "Email",
   phone: "Phone",
   licenseNumber: "License",
-  commissionRate: "Commission",
+  commissionRates: "Commission (sale / rent)",
   status: "Status",
   activeDeals: "Active deals",
   wonThisMonth: "Won this month",
@@ -83,13 +83,17 @@ function buildColumns(
       cell: ({ getValue }) => getValue<string | null>() ?? "—",
     },
     {
-      accessorKey: "commissionRate",
-      header: () => <span className="block text-right">Commission</span>,
-      cell: ({ getValue }) => {
-        const rate = getValue<string | null>();
+      id: "commissionRates",
+      header: () => (
+        <span className="block text-right">Commission (sale / rent)</span>
+      ),
+      cell: ({ row }) => {
+        const { saleCommissionRate: sale, rentalCommissionRate: rent } =
+          row.original;
         return (
           <span className={cn("block", RIGHT)}>
-            {rate ? formatRate(rate) : "—"}
+            {sale ? formatRate(sale) : "Default"} /{" "}
+            {rent ? formatRate(rent) : "Default"}
           </span>
         );
       },

@@ -103,7 +103,7 @@ describe('Admin dashboard aggregates (e2e)', () => {
       role: UserRole.AGENT,
     });
     const profile = await context.prisma.agentProfile.create({
-      data: { userId, commissionRate: rate },
+      data: { userId, saleCommissionRate: rate },
     });
     return { userId, profileId: profile.id };
   }
@@ -185,6 +185,11 @@ describe('Admin dashboard aggregates (e2e)', () => {
               fixture.when === 'this'
                 ? CommissionStatus.PENDING
                 : CommissionStatus.PAID,
+            // A paid commission has its date and reference (commissions.md).
+            ...(fixture.when !== 'this' && {
+              paidAt: when,
+              paymentReference: 'TEST-PAY',
+            }),
             createdAt: when,
           },
         });

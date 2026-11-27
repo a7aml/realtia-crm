@@ -36,7 +36,8 @@ const EMPTY: AgentFormValues = {
   email: "",
   phone: "",
   licenseNumber: "",
-  commissionRate: "",
+  saleCommissionRate: "",
+  rentalCommissionRate: "",
   temporaryPassword: "",
 };
 
@@ -48,8 +49,11 @@ function toValues(agent: AgentProfile | undefined): AgentFormValues {
     email: agent.email,
     phone: agent.phone ?? "",
     licenseNumber: agent.licenseNumber ?? "",
-    commissionRate: agent.commissionRate
-      ? String(Number(agent.commissionRate))
+    saleCommissionRate: agent.saleCommissionRate
+      ? String(Number(agent.saleCommissionRate))
+      : "",
+    rentalCommissionRate: agent.rentalCommissionRate
+      ? String(Number(agent.rentalCommissionRate))
       : "",
     temporaryPassword: "",
   };
@@ -62,7 +66,8 @@ function toInput(values: AgentFormValues): AgentInput {
     email: values.email,
     phone: values.phone,
     licenseNumber: values.licenseNumber || null,
-    commissionRate: Number(values.commissionRate),
+    saleCommissionRate: Number(values.saleCommissionRate),
+    rentalCommissionRate: Number(values.rentalCommissionRate),
   };
 }
 
@@ -233,15 +238,26 @@ export function AgentFormSheet({
               error={errors.licenseNumber}
               registration={form.register("licenseNumber")}
             />
-            <TextField
-              id="commissionRate"
-              label="Commission rate (%)"
-              inputMode="decimal"
-              autoComplete="off"
-              error={errors.commissionRate}
-              hint="Share of the deal value, e.g. 2.5"
-              registration={form.register("commissionRate")}
-            />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <TextField
+                id="saleCommissionRate"
+                label="Sale commission (%)"
+                inputMode="decimal"
+                autoComplete="off"
+                error={errors.saleCommissionRate}
+                hint="Of the sale price, e.g. 2"
+                registration={form.register("saleCommissionRate")}
+              />
+              <TextField
+                id="rentalCommissionRate"
+                label="Rental commission (%)"
+                inputMode="decimal"
+                autoComplete="off"
+                error={errors.rentalCommissionRate}
+                hint="Of the monthly rent; 100 = one month"
+                registration={form.register("rentalCommissionRate")}
+              />
+            </div>
             {!isEdit && (
               <Field data-invalid={Boolean(errors.temporaryPassword)}>
                 <FieldLabel htmlFor="temporaryPassword">

@@ -173,6 +173,7 @@ export interface DealCommissionRow {
   amount: string;
   currency: string;
   rate: string | null;
+  basis: string | null;
   status: string;
 }
 
