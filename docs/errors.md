@@ -94,6 +94,25 @@ Routes under `/api/viewings` (docs/business/viewings.md). Agents book and change
 
 `scheduledAt` must be an ISO date-time with its offset (e.g. `…+08:00` or `…Z`); a time without one is a validation error.
 
+## Deals (`apps/api/src/modules/deals/deals.errors.ts`)
+
+Routes under `/api/deals` (docs/business/deals.md). The deal agent writes. The listing agent of a shared property reads deals on it, without the client's contact details, and gets `AUTH_FORBIDDEN` (403) on writes. Admins read all and get `AUTH_FORBIDDEN` on writes.
+
+| Code | Status | Meaning | Likely cause / fix |
+|---|---|---|---|
+| `DEAL_NOT_FOUND` | 404 | No deal with this id that the user may see | Wrong id, or a deal the agent has no link to (never revealed as 403). |
+| `DEAL_CLIENT_INVALID` | 400 | The client is not one of the agent's clients, or is not a lead or active | `details[0].field` is `clientId`. Lost and closed clients cannot get a deal. |
+| `DEAL_PROPERTY_UNAVAILABLE` | 409 | The listing is not open for deals | Only `AVAILABLE`, `RESERVED` or `UNDER_OFFER` listings (own or shared). Also for a listing the agent cannot see. |
+| `DEAL_TYPE_MISMATCH` | 400 | `dealType` does not match the listing's type | A sale listing needs a `SALE` deal, a rental a `RENT` deal. |
+| `DEAL_ALREADY_EXISTS` | 409 | The client already has an open deal on this listing | One open deal per client + listing, also under races (partial unique index). Also when reopening a deal while another one is open. |
+| `DEAL_CONFLICT` | 409 | The `version` sent is not the deal's current version | Someone changed the deal meanwhile. Reload it and retry. |
+| `DEAL_INVALID_STAGE_TRANSITION` | 409 | The stage move is not allowed | One step forward or one step back only; closed deals do not move (except reopen). |
+| `DEAL_REQUIREMENT_NOT_MET` | 409 | A forward move whose requirement is not met | OFFER needs an offer, NEGOTIATION a counter or pending offer, CONTRACT an accepted offer; WON only through a signed contract. |
+| `DEAL_NOTE_REQUIRED` | 400 | A back-step, or a loss with reason `OTHER`, without a note | `details[0].field` is `note`. |
+| `DEAL_CONTRACT_NOT_DRAFT` | 409 | Going back from CONTRACT after the contract was sent | Only a draft contract can be undone; mark the deal as lost instead. |
+| `DEAL_NOT_REOPENABLE` | 409 | Reopening while the listing is no longer open | The listing must be `AVAILABLE`, `RESERVED` or `UNDER_OFFER`. |
+| `DEAL_CLOSED` | 409 | Editing a won or lost deal | Only open deals are edited. |
+
 ## Clients (`apps/api/src/modules/clients/clients.errors.ts`)
 
 Routes under `/api/clients` (docs/business/clients.md). Agents read and write their own clients; admins read all and get `AUTH_FORBIDDEN` on writes.
