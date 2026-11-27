@@ -7,6 +7,16 @@ export const MediaJobName = {
   DELETE_ASSET: 'delete-asset',
 } as const;
 
+/** Scheduled pipeline work: offer expiry, contract lifecycle. */
+export const PIPELINE_QUEUE = 'pipeline';
+
+export const PipelineJobName = {
+  EXPIRE_OFFERS: 'expire-offers',
+} as const;
+
+/** offers.md decisions: the expiry job runs every 15 minutes. */
+export const EXPIRE_OFFERS_EVERY_MS = 15 * 60_000;
+
 /** Carried by every job so worker logs share the request's id. */
 export interface JobMeta {
   correlationId: string | null;

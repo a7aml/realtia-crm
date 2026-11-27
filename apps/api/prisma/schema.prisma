@@ -592,7 +592,10 @@ model Offer {
   createdBy     User?   @relation(fields: [createdById], references: [id], onDelete: SetNull)
 
   @@index([dealId, createdAt])
+  @@index([dealId, status])
   @@index([status])
+  // One PENDING and one ACCEPTED offer per deal, and the expiry job's scan,
+  // are custom SQL (migration add_offer_guards): partial indexes.
   @@map("offers")
 }
 

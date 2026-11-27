@@ -113,6 +113,22 @@ Routes under `/api/deals` (docs/business/deals.md). The deal agent writes. The l
 | `DEAL_NOT_REOPENABLE` | 409 | Reopening while the listing is no longer open | The listing must be `AVAILABLE`, `RESERVED` or `UNDER_OFFER`. |
 | `DEAL_CLOSED` | 409 | Editing a won or lost deal | Only open deals are edited. |
 
+## Offers (`apps/api/src/modules/offers/offers.errors.ts`)
+
+Routes under `/api/deals/:dealId/offers` (docs/business/offers.md). Read with the deal (deal agent, listing agent, admin); written by the deal agent only. Writes answer with the updated deal. Access errors are the deal's (`DEAL_NOT_FOUND`, `AUTH_FORBIDDEN`).
+
+| Code | Status | Meaning | Likely cause / fix |
+|---|---|---|---|
+| `OFFER_NOT_FOUND` | 404 | No offer with this id on this deal | Wrong id, or an offer of another deal. |
+| `OFFER_DEAL_CLOSED` | 409 | The deal is won or lost | Offers of closed deals do not change. |
+| `OFFER_STAGE_NOT_ALLOWED` | 409 | The deal is at CONTRACT | Offers are taken from NEW to NEGOTIATION; move the deal back a stage first. |
+| `OFFER_PENDING_EXISTS` | 409 | The deal already has a pending offer | Accept, reject, counter or withdraw it first. Holds under races (partial unique index). |
+| `OFFER_ALREADY_ACCEPTED` | 409 | The deal already has an accepted offer | Move the deal back a stage (which withdraws it) to take new offers. |
+| `OFFER_CURRENCY_MISMATCH` | 400 | The currency is not the deal's | `details[0].field` is `currency`. |
+| `OFFER_EXPIRY_IN_PAST` | 400 | `expiresAt` is not in the future | `details[0].field` is `expiresAt`. |
+| `OFFER_NOT_PENDING` | 409 | Answering an offer that is not pending | Only a pending offer is accepted, rejected, countered or withdrawn. |
+| `OFFER_EXPIRED` | 409 | Answering an offer past its expiry | The expiry job marks it EXPIRED; record a new offer. |
+
 ## Clients (`apps/api/src/modules/clients/clients.errors.ts`)
 
 Routes under `/api/clients` (docs/business/clients.md). Agents read and write their own clients; admins read all and get `AUTH_FORBIDDEN` on writes.

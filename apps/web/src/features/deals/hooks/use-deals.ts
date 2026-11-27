@@ -195,6 +195,17 @@ export const useReopenDeal = () =>
       dealsApi.reopen(deal.id, { version: deal.version }),
   );
 
+/** Any write that answers with the deal (offers, contracts). */
+export function useDealWrite<TInput>(
+  mutationFn: (input: TInput) => Promise<DealDetail>,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: (result) => refreshAfter(queryClient, result),
+  });
+}
+
 export function useCreateDeal() {
   const queryClient = useQueryClient();
   return useMutation({

@@ -96,7 +96,8 @@ export const PROPERTIES: PropertyData[] = [
     title: 'Marine Parade sea-view 3-bed condo',
     listingType: SALE,
     propertyType: PropertyType.CONDO,
-    status: PropertyStatus.RESERVED,
+    // Its deal holds an accepted offer (deals.md §4).
+    status: PropertyStatus.UNDER_OFFER,
     price: '1450000.00',
     district: 'Marine Parade',
     bedrooms: 3,

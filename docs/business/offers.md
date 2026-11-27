@@ -40,3 +40,7 @@ Status: rules given by the owner (2026-11-27). Decisions approved by the owner (
 ## Decisions
 
 - The expiry job runs **every 15 minutes**.
+- An offer whose `expiresAt` has passed cannot be answered (`OFFER_EXPIRED`), even before the job marks it.
+- Counter-offers may also carry conditions and an expiry.
+- Accepting does not move the deal; the agent creates the contract (or moves to `CONTRACT`) next.
+- Expired offers are recorded in the `AuditLog` with no actor (the system).

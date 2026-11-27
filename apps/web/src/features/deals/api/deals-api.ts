@@ -10,6 +10,19 @@ import type {
   LostReason,
 } from "../types";
 
+export interface CounterInput {
+  amount: string;
+  conditions?: string;
+  /** ISO date-time with its offset. */
+  expiresAt?: string;
+}
+
+export interface OfferInput extends CounterInput {
+  madeBy: "CLIENT" | "OWNER";
+}
+
+export type OfferAnswer = "accept" | "reject" | "withdraw";
+
 const BASE = "/deals";
 const DAY_MS = 86_400_000;
 
@@ -81,6 +94,24 @@ export const dealsApi = {
     apiRequest<DealDetail>(`${BASE}/${id}/lose`, {
       method: "POST",
       body: input,
+    }),
+
+  /** Offers (offers.md): every write answers with the updated deal. */
+  recordOffer: (dealId: string, input: OfferInput) =>
+    apiRequest<DealDetail>(`${BASE}/${dealId}/offers`, {
+      method: "POST",
+      body: input,
+    }),
+
+  counterOffer: (dealId: string, offerId: string, input: CounterInput) =>
+    apiRequest<DealDetail>(`${BASE}/${dealId}/offers/${offerId}/counter`, {
+      method: "POST",
+      body: input,
+    }),
+
+  answerOffer: (dealId: string, offerId: string, answer: OfferAnswer) =>
+    apiRequest<DealDetail>(`${BASE}/${dealId}/offers/${offerId}/${answer}`, {
+      method: "POST",
     }),
 
   reopen: (id: string, input: { version: number }) =>
