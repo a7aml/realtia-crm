@@ -87,12 +87,31 @@ function createOffer(
   });
 }
 
-const pendingOffer: DealExtra = (db, deal) =>
-  createOffer(db, deal, {
+/**
+ * An opening offer that lapsed, a second the owner rejected, and a third
+ * still pending (offers.md §4: expired, rejected, pending).
+ */
+const offerHistory: DealExtra = async (db, deal) => {
+  await createOffer(db, deal, {
+    madeBy: OfferParty.CLIENT,
+    amount: percentOf(deal.price, 88),
+    status: OfferStatus.EXPIRED,
+    expiresAt: daysFromNow(-9),
+    respondedAt: daysFromNow(-9),
+  });
+  await createOffer(db, deal, {
+    madeBy: OfferParty.CLIENT,
+    amount: percentOf(deal.price, 91),
+    status: OfferStatus.REJECTED,
+    conditions: 'Subject to bank valuation.',
+    respondedAt: daysFromNow(-5),
+  });
+  return createOffer(db, deal, {
     madeBy: OfferParty.CLIENT,
     amount: percentOf(deal.price, 95),
     expiresAt: daysFromNow(5),
   });
+};
 
 const acceptedOffer: DealExtra = (db, deal) =>
   createOffer(db, deal, {
@@ -178,7 +197,7 @@ const commission: DealExtra = async (db, deal) => {
 export const EXTRAS_BY_STAGE: Record<DealStage, DealExtra[]> = {
   [DealStage.NEW]: [],
   [DealStage.VIEWING]: [upcomingViewing],
-  [DealStage.OFFER]: [completedViewing, pendingOffer],
+  [DealStage.OFFER]: [completedViewing, offerHistory],
   [DealStage.NEGOTIATION]: [completedViewing, counterOfferChain],
   [DealStage.CONTRACT]: [completedViewing, acceptedOffer, sentContract],
   [DealStage.WON]: [
