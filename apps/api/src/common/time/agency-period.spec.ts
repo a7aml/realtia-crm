@@ -3,6 +3,7 @@ import {
   resolvePeriod,
   startOfLocalDay,
   startOfMonthsAgo,
+  todayRange,
 } from './agency-period.js';
 
 const SG = 'Asia/Singapore';
@@ -83,5 +84,28 @@ describe('agency periods (Asia/Singapore)', () => {
 
   it('finds the start of the month 11 months ago (12-month trend)', () => {
     expect(iso(startOfMonthsAgo(11, NOW, SG))).toBe('2025-11-30T16:00:00.000Z'); // 1 Dec 2025
+  });
+
+  it('resolves this week from Monday and compares with last week', () => {
+    // 26 Nov 2026 is a Thursday; the week starts Monday 23 Nov (local).
+    const period = resolvePeriod({ preset: 'this-week' }, NOW, SG);
+    expect(iso(period.start)).toBe('2026-11-22T16:00:00.000Z');
+    expect(iso(period.end)).toBe('2026-11-29T16:00:00.000Z');
+    expect(iso(period.previous.start)).toBe('2026-11-15T16:00:00.000Z');
+    expect(iso(period.previous.end)).toBe('2026-11-22T16:00:00.000Z');
+  });
+
+  it('keeps a Sunday in the week that started the Monday before', () => {
+    // Sunday 29 Nov 2026, 23:30 in Singapore.
+    const sunday = new Date('2026-11-29T15:30:00Z');
+    expect(iso(resolvePeriod({ preset: 'this-week' }, sunday, SG).start)).toBe(
+      '2026-11-22T16:00:00.000Z',
+    );
+  });
+
+  it('gives today as local midnight to midnight', () => {
+    const today = todayRange(new Date('2026-11-30T17:00:00Z'), SG);
+    expect(iso(today.start)).toBe('2026-11-30T16:00:00.000Z');
+    expect(iso(today.end)).toBe('2026-12-01T16:00:00.000Z');
   });
 });

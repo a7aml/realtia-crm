@@ -646,7 +646,8 @@ model Activity {
   @@index([ownerId, occurredAt])
   @@index([dealId, occurredAt])
   @@index([propertyId])
-  @@index([createdById])
+  // An agent's own activity feed, newest first (agent dashboard).
+  @@index([createdById, occurredAt])
   @@map("activities")
 }
 
