@@ -12,7 +12,11 @@ export const PIPELINE_QUEUE = 'pipeline';
 
 export const PipelineJobName = {
   EXPIRE_OFFERS: 'expire-offers',
+  CONTRACT_LIFECYCLE: 'contract-lifecycle',
 } as const;
+
+/** contracts.md decisions: the rental jobs run once a day (06:00 agency time). */
+export const CONTRACT_LIFECYCLE_CRON = '0 6 * * *';
 
 /** offers.md decisions: the expiry job runs every 15 minutes. */
 export const EXPIRE_OFFERS_EVERY_MS = 15 * 60_000;

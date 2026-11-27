@@ -1,7 +1,9 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, type OnApplicationBootstrap } from '@nestjs/common';
 import type { Queue } from 'bullmq';
+import { AppConfigService } from '../../config/app-config.service.js';
 import {
+  CONTRACT_LIFECYCLE_CRON,
   EXPIRE_OFFERS_EVERY_MS,
   PIPELINE_QUEUE,
   PipelineJobName,
@@ -14,13 +16,21 @@ import {
  */
 @Injectable()
 export class PipelineScheduler implements OnApplicationBootstrap {
-  constructor(@InjectQueue(PIPELINE_QUEUE) private readonly queue: Queue) {}
+  constructor(
+    @InjectQueue(PIPELINE_QUEUE) private readonly queue: Queue,
+    private readonly config: AppConfigService,
+  ) {}
 
   async onApplicationBootstrap(): Promise<void> {
     await this.queue.upsertJobScheduler(
       PipelineJobName.EXPIRE_OFFERS,
       { every: EXPIRE_OFFERS_EVERY_MS },
       { name: PipelineJobName.EXPIRE_OFFERS, data: {} },
+    );
+    await this.queue.upsertJobScheduler(
+      PipelineJobName.CONTRACT_LIFECYCLE,
+      { pattern: CONTRACT_LIFECYCLE_CRON, tz: this.config.agency.timeZone },
+      { name: PipelineJobName.CONTRACT_LIFECYCLE, data: {} },
     );
   }
 }

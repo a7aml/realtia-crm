@@ -393,6 +393,53 @@ export class DealsRepository {
     return found !== null;
   }
 
+  /** Open deals of the client other than this one (closing the client). */
+  async clientHasOtherOpenDeals(
+    clientId: string,
+    exceptDealId: string,
+    db: DbClient,
+  ): Promise<boolean> {
+    const found = await db.deal.findFirst({
+      where: {
+        clientId,
+        id: { not: exceptDealId },
+        deletedAt: null,
+        stage: { notIn: [DealStage.WON, DealStage.LOST] },
+      },
+      select: { id: true },
+    });
+    return found !== null;
+  }
+
+  /** The agent's current rate (percent, decimal string), or null. */
+  async agentCommissionRate(
+    agentProfileId: string,
+    db: DbClient,
+  ): Promise<string | null> {
+    const agent = await db.agentProfile.findUniqueOrThrow({
+      where: { id: agentProfileId },
+      select: { commissionRate: true },
+    });
+    return agent.commissionRate?.toFixed(2) ?? null;
+  }
+
+  async createCommission(
+    commission: {
+      dealId: string;
+      agentId: string;
+      amount: string;
+      currency: string;
+      rate: string;
+    },
+    db: DbClient,
+  ): Promise<string> {
+    const { id } = await db.commission.create({
+      data: commission,
+      select: { id: true },
+    });
+    return id;
+  }
+
   findContract(
     dealId: string,
     db: DbClient,
@@ -403,8 +450,18 @@ export class DealsRepository {
     });
   }
 
+  /** Deletes a draft contract; its PDF record (if any) is soft-deleted. */
   async deleteContract(id: string, db: DbClient): Promise<void> {
-    await db.contract.delete({ where: { id } });
+    const contract = await db.contract.delete({
+      where: { id },
+      select: { documentId: true },
+    });
+    if (contract.documentId) {
+      await db.document.update({
+        where: { id: contract.documentId },
+        data: { deletedAt: new Date() },
+      });
+    }
   }
 
   /** Viewings, offers, contract, commission and history for the detail. */
@@ -426,7 +483,19 @@ export class DealsRepository {
           where: { dealId: deal.id },
           orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         }),
-        this.prisma.contract.findUnique({ where: { dealId: deal.id } }),
+        this.prisma.contract.findUnique({
+          where: { dealId: deal.id },
+          include: {
+            document: {
+              select: {
+                fileName: true,
+                sizeBytes: true,
+                createdAt: true,
+                deletedAt: true,
+              },
+            },
+          },
+        }),
         this.prisma.commission.findUnique({ where: { dealId: deal.id } }),
         this.prisma.$queryRaw<DealDetailParts['history']>`
           SELECT h.id, h."fromStage", h."toStage", h.note, h."changedAt",
@@ -462,6 +531,17 @@ export class DealsRepository {
         startDate: contract.startDate,
         endDate: contract.endDate,
         signedAt: contract.signedAt,
+        deposit: contract.deposit?.toFixed(2) ?? null,
+        terms: contract.terms,
+        terminationReason: contract.terminationReason,
+        document:
+          contract.document && !contract.document.deletedAt
+            ? {
+                fileName: contract.document.fileName,
+                sizeBytes: contract.document.sizeBytes,
+                uploadedAt: contract.document.createdAt,
+              }
+            : null,
       },
       commission: commission && {
         id: commission.id,

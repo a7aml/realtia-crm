@@ -42,6 +42,11 @@ const serverSchema = z.object({
   // The agency's currency and time zone (docs/business/admin.md §5).
   AGENCY_CURRENCY: z.string().length(3).default('SGD'),
   AGENCY_TIME_ZONE: z.string().min(1).default('Asia/Singapore'),
+  // Percent used for an agent without a rate (docs/business/commissions.md).
+  AGENCY_DEFAULT_COMMISSION_RATE: z
+    .string()
+    .regex(/^\d{1,3}(\.\d{1,2})?$/, 'a percent with up to 2 decimals')
+    .default('2'),
 });
 
 const dataSchema = z.object({

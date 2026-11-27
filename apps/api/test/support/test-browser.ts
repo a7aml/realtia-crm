@@ -39,6 +39,14 @@ export class TestBrowser {
     return this.agent.delete(path).set(CSRF_HEADER, this.csrfToken);
   }
 
+  /** A multipart upload of one file in the field `field`. */
+  upload(path: string, field: string, file: Buffer, fileName: string) {
+    return this.agent
+      .post(path)
+      .set(CSRF_HEADER, this.csrfToken)
+      .attach(field, file, fileName);
+  }
+
   signIn(email: string, password: string, path = '/api/auth/sign-in') {
     return this.post(path, { email, password });
   }
