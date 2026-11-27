@@ -89,6 +89,9 @@ async function createDeal(
         : null,
       currency: DEMO_CURRENCY,
       lostReason: plan.lostReason ?? null,
+      lostNote: plan.lostNote ?? null,
+      // The plans' lost deals stop after the viewing (LOST_PATH).
+      lostAtStage: plan.stage === DealStage.LOST ? DealStage.VIEWING : null,
       stageChangedAt: lastChangeAt,
       closedAt: CLOSED_STAGES.has(plan.stage) ? lastChangeAt : null,
       createdAt: openedAt,

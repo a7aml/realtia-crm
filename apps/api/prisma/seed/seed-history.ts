@@ -89,7 +89,7 @@ async function createClients(db: Db, refs: SeedRefs, deals: HistoryDeal[]) {
     data: deals.map((deal) => ({
       ...deal.client,
       // A lost client carries the reason of the deal it lost (clients.md §4).
-      lostReason: deal.lostReason,
+      lostReason: deal.lost?.text ?? null,
       assignedAgentId: agentAt(refs, deal.agentIndex).profileId,
       leadSourceId: deal.leadSourceKey
         ? requireId(refs.leadSourceIds, deal.leadSourceKey)
@@ -243,7 +243,9 @@ export async function seedHistory(
       expectedValue: deal.expectedValue,
       finalValue: deal.finalValue,
       currency: DEMO_CURRENCY,
-      lostReason: deal.lostReason,
+      lostReason: deal.lost?.reason ?? null,
+      // History deals were lost after the viewings stage.
+      lostAtStage: deal.lost ? DealStage.VIEWING : null,
       stageChangedAt: deal.stageChangedAt,
       closedAt: deal.closedAt,
       createdAt: deal.createdAt,

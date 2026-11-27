@@ -91,6 +91,17 @@ enum DealStage {
   LOST
 }
 
+/// Why a deal was lost (docs/business/deals.md §3).
+enum DealLostReason {
+  PRICE
+  CHOSE_OTHER_PROPERTY
+  FINANCING
+  UNRESPONSIVE
+  OWNER_WITHDREW
+  PROPERTY_UNAVAILABLE
+  OTHER
+}
+
 enum OfferStatus {
   PENDING
   ACCEPTED
@@ -507,7 +518,11 @@ model Deal {
   expectedValue  Decimal?    @db.Decimal(14, 2)
   finalValue     Decimal?    @db.Decimal(14, 2)
   currency       String      @db.Char(3)
-  lostReason     String?     @db.VarChar(500)
+  lostReason     DealLostReason?
+  // Required when lostReason is OTHER (check constraint deals_lost_check).
+  lostNote       String?     @db.VarChar(500)
+  // The stage a LOST deal goes back to when it is reopened.
+  lostAtStage    DealStage?
   stageChangedAt DateTime    @default(now()) @db.Timestamptz(6)
   closedAt       DateTime?   @db.Timestamptz(6)
   version        Int         @default(0)
@@ -531,7 +546,10 @@ model Deal {
   @@index([agentId, stage, closedAt])
   @@index([stage, closedAt])
   @@index([clientId])
-  @@index([propertyId])
+  // Other open deals on a property (closing them on WON).
+  @@index([propertyId, stage])
+  // One open deal per client + property is custom SQL (migration
+  // add_deal_lost_details): a partial unique index.
   @@map("deals")
 }
 
@@ -560,6 +578,8 @@ model Offer {
   currency      String      @db.Char(3)
   status        OfferStatus @default(PENDING)
   conditions    String?     @db.Text
+  // Why it was withdrawn by a deal back-step (deals.md decisions).
+  note          String?     @db.VarChar(500)
   expiresAt     DateTime?   @db.Timestamptz(6)
   respondedAt   DateTime?   @db.Timestamptz(6)
   createdById   String?     @db.Uuid
