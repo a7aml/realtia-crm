@@ -24,7 +24,12 @@ const AGENT_SELECT = {
   lastLoginAt: true,
   createdAt: true,
   agentProfile: {
-    select: { id: true, licenseNumber: true, commissionRate: true },
+    select: {
+      id: true,
+      licenseNumber: true,
+      saleCommissionRate: true,
+      rentalCommissionRate: true,
+    },
   },
 } satisfies Prisma.UserSelect;
 
@@ -45,7 +50,8 @@ function toRecord(row: AgentRow): AgentRecord | null {
     ...user,
     profileId: agentProfile.id,
     licenseNumber: agentProfile.licenseNumber,
-    commissionRate: agentProfile.commissionRate?.toFixed(2) ?? null,
+    saleCommissionRate: agentProfile.saleCommissionRate?.toFixed(2) ?? null,
+    rentalCommissionRate: agentProfile.rentalCommissionRate?.toFixed(2) ?? null,
   };
 }
 
@@ -83,7 +89,8 @@ export class AgentsRepository {
 
   /** User and profile are created together or not at all. */
   async create(agent: NewAgent): Promise<string> {
-    const { licenseNumber, commissionRate, ...user } = agent;
+    const { licenseNumber, saleCommissionRate, rentalCommissionRate, ...user } =
+      agent;
     return this.prisma.$transaction(async (tx) => {
       const created = await tx.user.create({
         data: {
@@ -95,19 +102,25 @@ export class AgentsRepository {
         select: { id: true },
       });
       await tx.agentProfile.create({
-        data: { userId: created.id, licenseNumber, commissionRate },
+        data: {
+          userId: created.id,
+          licenseNumber,
+          saleCommissionRate,
+          rentalCommissionRate,
+        },
       });
       return created.id;
     });
   }
 
   async update(agent: AgentRecord, changes: AgentChanges): Promise<void> {
-    const { licenseNumber, commissionRate, ...user } = changes;
+    const { licenseNumber, saleCommissionRate, rentalCommissionRate, ...user } =
+      changes;
     await this.prisma.$transaction([
       this.prisma.user.update({ where: { id: agent.id }, data: user }),
       this.prisma.agentProfile.update({
         where: { id: agent.profileId },
-        data: { licenseNumber, commissionRate },
+        data: { licenseNumber, saleCommissionRate, rentalCommissionRate },
       }),
     ]);
   }

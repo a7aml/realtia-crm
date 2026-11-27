@@ -77,6 +77,23 @@ export class AgentFiguresRepository {
     return row ?? { count: 0, value: '0.00' };
   }
 
+  /**
+   * Commissions not paid yet (PENDING + APPROVED, commissions.md decisions),
+   * agency currency. Uses commissions (agentId, status, wonAt).
+   */
+  async unpaidCommission(
+    agentProfileId: string,
+    currency: string,
+  ): Promise<YearRow> {
+    const [row] = await this.prisma.$queryRaw<YearRow[]>`
+      SELECT count(*)::int AS count,
+             coalesce(sum(c.amount) FILTER (WHERE c.currency = ${currency}), 0)::numeric(16,2)::text AS value
+      FROM commissions c
+      WHERE c."agentId" = ${agentProfileId}::uuid
+        AND c.status IN ('PENDING', 'APPROVED')`;
+    return row ?? { count: 0, value: '0.00' };
+  }
+
   /** Won deals per local calendar month since `since` (months with none are absent). */
   wonByMonth(
     agentProfileId: string,

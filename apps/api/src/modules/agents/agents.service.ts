@@ -92,7 +92,8 @@ export class AgentsService {
       email,
       phone: input.phone,
       licenseNumber,
-      commissionRate: input.commissionRate.toFixed(2),
+      saleCommissionRate: input.saleCommissionRate.toFixed(2),
+      rentalCommissionRate: input.rentalCommissionRate.toFixed(2),
       passwordHash: await hashPassword(temporaryPassword),
     });
     const agent = await this.find(id);
@@ -100,7 +101,7 @@ export class AgentsService {
     return { agent: await this.get(id), temporaryPassword };
   }
 
-  /** §3.5: a new commission rate applies to future commissions only. */
+  /** §3.5: new commission rates apply to future commissions only. */
   async update(
     id: string,
     input: UpdateAgentDto,
@@ -114,7 +115,8 @@ export class AgentsService {
         input.email === undefined ? undefined : normalizeEmail(input.email),
       phone: input.phone,
       licenseNumber: input.licenseNumber,
-      commissionRate: input.commissionRate?.toFixed(2),
+      saleCommissionRate: input.saleCommissionRate?.toFixed(2),
+      rentalCommissionRate: input.rentalCommissionRate?.toFixed(2),
     };
     await this.assertUnique(changes, before);
     await this.agents.update(before, changes);

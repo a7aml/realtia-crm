@@ -103,7 +103,7 @@ describe('Admin dashboard aggregates (e2e)', () => {
       role: UserRole.AGENT,
     });
     const profile = await context.prisma.agentProfile.create({
-      data: { userId, commissionRate: rate },
+      data: { userId, saleCommissionRate: rate },
     });
     return { userId, profileId: profile.id };
   }

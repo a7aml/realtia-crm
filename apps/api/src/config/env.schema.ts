@@ -1,6 +1,14 @@
 import { z } from 'zod';
 import { STORAGE_FOLDER_PATTERN } from '../common/storage/storage.constants.js';
 
+/** A percent from 0 to 100 with up to 2 decimals, kept as a string. */
+const percent = (fallback: string) =>
+  z
+    .string()
+    .regex(/^\d{1,3}(\.\d{1,2})?$/, 'a percent with up to 2 decimals')
+    .refine((value) => Number(value) <= 100, 'a percent from 0 to 100')
+    .default(fallback);
+
 const LOG_LEVELS = [
   'fatal',
   'error',
@@ -42,11 +50,10 @@ const serverSchema = z.object({
   // The agency's currency and time zone (docs/business/admin.md §5).
   AGENCY_CURRENCY: z.string().length(3).default('SGD'),
   AGENCY_TIME_ZONE: z.string().min(1).default('Asia/Singapore'),
-  // Percent used for an agent without a rate (docs/business/commissions.md).
-  AGENCY_DEFAULT_COMMISSION_RATE: z
-    .string()
-    .regex(/^\d{1,3}(\.\d{1,2})?$/, 'a percent with up to 2 decimals')
-    .default('2'),
+  // Percents used for an agent without a rate (commissions.md §1): of the
+  // sale price, and of the monthly rent (100 = one month).
+  DEFAULT_SALE_COMMISSION_RATE: percent('2'),
+  DEFAULT_RENTAL_COMMISSION_RATE: percent('100'),
 });
 
 const dataSchema = z.object({

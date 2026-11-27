@@ -49,7 +49,11 @@ interface DealBody {
     canUpload: boolean;
     canDownload: boolean;
   } | null;
-  commission: { amount: { amount: string }; rate: string } | null;
+  commission: {
+    amount: { amount: string };
+    rate: string;
+    basis: string;
+  } | null;
 }
 
 type Method = 'get' | 'post' | 'patch' | 'delete' | 'upload';
@@ -127,7 +131,7 @@ describe('Contracts (e2e)', () => {
     await createTestAgent(context.prisma, AGENT_C_EMAIL);
     await context.prisma.agentProfile.update({
       where: { id: agentA.profileId },
-      data: { commissionRate: '1.50' },
+      data: { saleCommissionRate: '1.50' },
     });
     const owner = await context.prisma.owner.create({
       data: {
@@ -497,7 +501,11 @@ describe('Contracts (e2e)', () => {
         property: { status: 'SOLD' },
         client: { status: 'CLOSED' },
         contract: { status: 'SIGNED', nextStatuses: ['COMPLETED'] },
-        commission: { amount: { amount: '14250.00' }, rate: '1.50' },
+        commission: {
+          amount: { amount: '14250.00' },
+          rate: '1.50',
+          basis: 'SALE',
+        },
       });
       const lost = await context.prisma.deal.findUniqueOrThrow({
         where: { id: rival.id },
@@ -522,7 +530,7 @@ describe('Contracts (e2e)', () => {
     it('uses the agency default rate and keeps a client with another open deal active', async () => {
       await context.prisma.agentProfile.update({
         where: { id: agentA.profileId },
-        data: { commissionRate: null },
+        data: { saleCommissionRate: null },
       });
       const a = await signIn(AGENT_A_EMAIL);
       const dealId = await acceptedDeal(a);
@@ -608,6 +616,12 @@ describe('Contracts (e2e)', () => {
         }),
       );
       expect(won.property.status).toBe('RENTED');
+      // commissions.md §2: the rental rate (default 100 = one month's rent).
+      expect(won.commission).toMatchObject({
+        amount: { amount: '3800.00' },
+        rate: '100.00',
+        basis: 'RENTAL',
+      });
       expect(won.contract?.nextStatuses).toEqual(['TERMINATED']);
 
       const job = new ContractLifecycleService(

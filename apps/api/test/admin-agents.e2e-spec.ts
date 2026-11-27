@@ -16,7 +16,8 @@ const NEW_AGENT = {
   email: 'Marcus.Ng@Example.com',
   phone: '+6591234504',
   licenseNumber: 'R045678D',
-  commissionRate: 2,
+  saleCommissionRate: 2,
+  rentalCommissionRate: 100,
 };
 const SAMPLE_ID = '0196a4b0-0000-7000-8000-000000000000';
 

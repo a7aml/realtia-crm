@@ -99,18 +99,20 @@ export class AgentDashboardService {
     const now = new Date();
     const year = resolvePeriod({ preset: 'this-year' }, now, timeZone);
     const since = startOfMonthsAgo(SALES_MONTHS - 1, now, timeZone);
-    const [totals, rows] = await Promise.all([
+    const [totals, rows, unpaid] = await Promise.all([
       this.figures.wonIn(owner.agentProfileId, year, currency),
       this.figures.wonByMonth(owner.agentProfileId, since, {
         currency,
         timeZone,
       }),
+      this.figures.unpaidCommission(owner.agentProfileId, currency),
     ]);
     return toSales(
       { number: localDateAt(now, timeZone).year, totals },
       lastMonths(now, timeZone),
       rows,
       currency,
+      unpaid,
     );
   }
 
