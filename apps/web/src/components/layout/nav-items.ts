@@ -10,6 +10,7 @@ import {
   ListChecks,
   MessageSquare,
   Settings,
+  Tags,
   UserMinus,
   UserRound,
   Users,
@@ -109,6 +110,12 @@ export const ADMIN_NAV: NavItem[] = [
     label: "Commissions",
     href: "/admin/commissions",
     icon: Coins,
+    isAvailable: true,
+  },
+  {
+    label: "Lead sources",
+    href: "/admin/lead-sources",
+    icon: Tags,
     isAvailable: true,
   },
   {

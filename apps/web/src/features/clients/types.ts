@@ -90,7 +90,7 @@ export interface ClientInput {
   email: string | null;
   phone: string | null;
   intent: ClientIntent;
-  leadSourceId: string | null;
+  leadSourceId: string;
   notes: string | null;
 }
 
@@ -98,6 +98,9 @@ export interface LeadSource {
   id: string;
   name: string;
   isActive: boolean;
+  sortOrder: number;
+  /** "Other": always available. */
+  isSystem: boolean;
 }
 
 /** Agents work on their own clients; admins only read (clients.md §1). */
