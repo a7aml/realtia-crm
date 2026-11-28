@@ -11,6 +11,7 @@ export enum ClientErrorCode {
   LOST_REASON_REQUIRED = 'CLIENT_LOST_REASON_REQUIRED',
   HAS_HISTORY = 'CLIENT_HAS_HISTORY',
   LEAD_SOURCE_INVALID = 'CLIENT_LEAD_SOURCE_INVALID',
+  LEAD_SOURCE_REQUIRED = 'CLIENT_LEAD_SOURCE_REQUIRED',
   PREFERENCES_INVALID = 'CLIENT_PREFERENCES_INVALID',
 }
 
@@ -73,6 +74,18 @@ export const clientErrors = {
         {
           field: 'leadSourceId',
           message: 'Choose one of the offered lead sources.',
+        },
+      ],
+    }),
+  leadSourceRequired: () =>
+    new AppException({
+      code: ClientErrorCode.LEAD_SOURCE_REQUIRED,
+      message: 'Choose where the client came from ("Other" if unsure).',
+      status: HttpStatus.BAD_REQUEST,
+      details: [
+        {
+          field: 'leadSourceId',
+          message: 'Choose where the client came from ("Other" if unsure).',
         },
       ],
     }),

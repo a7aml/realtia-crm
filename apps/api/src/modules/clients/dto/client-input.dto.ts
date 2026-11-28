@@ -66,10 +66,12 @@ export class ClientFieldsDto {
   @IsEnum(ClientIntent)
   intent!: ClientIntent;
 
-  @ApiPropertyOptional({ format: 'uuid', nullable: true })
-  @IsOptional()
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Required (lead-sources.md §3); "Other" is always available',
+  })
   @IsUUID()
-  leadSourceId?: string | null;
+  leadSourceId!: string;
 
   @ApiPropertyOptional({ nullable: true, maxLength: MAX_NOTES_LENGTH })
   @Transform(trimOrNull)
