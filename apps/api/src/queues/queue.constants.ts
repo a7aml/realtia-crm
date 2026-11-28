@@ -13,7 +13,14 @@ export const PIPELINE_QUEUE = 'pipeline';
 export const PipelineJobName = {
   EXPIRE_OFFERS: 'expire-offers',
   CONTRACT_LIFECYCLE: 'contract-lifecycle',
+  REASSIGN: 'reassign',
 } as const;
+
+/** A queued reassignment (reassignment.md §3): the job row to run. */
+export interface ReassignJobData {
+  jobId: string;
+  meta: JobMeta;
+}
 
 /** contracts.md decisions: the rental jobs run once a day (06:00 agency time). */
 export const CONTRACT_LIFECYCLE_CRON = '0 6 * * *';

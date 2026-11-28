@@ -6,6 +6,7 @@ import { QueuesModule } from '../../queues/queues.module.js';
 import { AuditModule } from '../audit/audit.module.js';
 import { ContractLifecycleService } from '../contracts/contract-lifecycle.service.js';
 import { OfferExpiryService } from '../offers/offer-expiry.service.js';
+import { ReassignmentCoreModule } from '../reassignment/reassignment-core.module.js';
 import { PipelineProcessor } from './pipeline.processor.js';
 import { PipelineScheduler } from './pipeline.scheduler.js';
 
@@ -16,6 +17,7 @@ import { PipelineScheduler } from './pipeline.scheduler.js';
     AuditModule,
     QueuesModule,
     BullModule.registerQueue({ name: PIPELINE_QUEUE }),
+    ReassignmentCoreModule,
   ],
   providers: [
     OfferExpiryService,
