@@ -164,6 +164,7 @@ Routes under `/api/clients` (docs/business/clients.md). Agents read and write th
 | `CLIENT_LOST_REASON_REQUIRED` | 400 | LOST without a reason | `details[0].field` is `lostReason`. |
 | `CLIENT_HAS_HISTORY` | 409 | Delete refused | The client has viewings or deals; mark them lost instead. |
 | `CLIENT_LEAD_SOURCE_INVALID` | 400 | Unknown or inactive lead source chosen | Inactive sources stay on existing clients but cannot be chosen again. |
+| `CLIENT_LEAD_SOURCE_REQUIRED` | 400 | A client without a lead source | Every client has one (lead-sources.md §3); choose "Other" if unsure. `details[0].field` is `leadSourceId`. |
 | `CLIENT_PREFERENCES_INVALID` | 400 | A preference range is upside down | `details` names each `max*` field below its `min*`. |
 
 ## Properties (`apps/api/src/modules/properties/properties.errors.ts`)
@@ -212,6 +213,19 @@ Routes under `/api/admin/reassignments` (docs/business/reassignment.md). Admins 
 | `REASSIGN_CONFLICT_DECISION_REQUIRED` | 400 | A moved viewing overlaps the target calendar and has no KEEP/CANCEL decision | `details` lists the viewing ids (`field: "decisions"`). |
 | `REASSIGN_JOB_RUNNING` | 409 | A queued or running job already moves this agent's work | Wait for it (see `GET /admin/reassignments/jobs/:id`). |
 | `REASSIGN_JOB_NOT_FOUND` | 404 | No job with this id | Wrong id. |
+
+## Lead sources (`apps/api/src/modules/lead-sources/lead-sources.errors.ts`)
+
+Routes under `/api/lead-sources` (docs/business/lead-sources.md). Agents and admins read; only admins write (agents get `AUTH_FORBIDDEN`).
+
+| Code | Status | Meaning | Likely cause / fix |
+|---|---|---|---|
+| `LEAD_SOURCE_NOT_FOUND` | 404 | No lead source with this id | Wrong id. |
+| `LEAD_SOURCE_DUPLICATE` | 409 | Another source has this name (ignoring case) | `details[0].field` is `name`. Holds under races (unique index on `lower(name)`). |
+| `LEAD_SOURCE_IN_USE` | 409 | Deleting a source that clients use | Deactivate it instead. |
+| `LEAD_SOURCE_PROTECTED` | 409 | Renaming, deactivating or deleting "Other" | "Other" is always available. |
+| `LEAD_SOURCE_ORDER_INVALID` | 400 | The new order does not list every source exactly once | Send all ids. |
+| `LEAD_SOURCE_INVALID_PERIOD` | 400 | A custom period without both dates, or upside down | Send `from` and `to` (YYYY-MM-DD). |
 
 ## Agents (`apps/api/src/modules/agents/agents.errors.ts`)
 

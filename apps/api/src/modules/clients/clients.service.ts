@@ -87,7 +87,7 @@ export class ClientsService {
       email: input.email ?? null,
       phone: input.phone ?? null,
       intent: input.intent,
-      leadSourceId: input.leadSourceId ?? null,
+      leadSourceId: input.leadSourceId,
       notes: input.notes ?? null,
     };
     await this.assertWritable(fields, null, fields.leadSourceId);
@@ -116,6 +116,12 @@ export class ClientsService {
       'client.updated',
       async (before, tx) => {
         const changes: Partial<ClientFields> = { ...input };
+        // lead-sources.md §3: an edited client keeps or gets a source.
+        const source =
+          changes.leadSourceId === undefined
+            ? before.leadSource?.id
+            : changes.leadSourceId;
+        if (!source) throw clientErrors.leadSourceRequired();
         await this.assertWritable(
           {
             email: changes.email === undefined ? before.email : changes.email,

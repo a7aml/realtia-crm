@@ -32,7 +32,8 @@ export const clientFormSchema = z
         "Enter a phone number, e.g. 9123 4567 or +65 9123 4567.",
       ),
     intent: z.enum(["BUY", "RENT", "BOTH"]),
-    leadSourceId: z.string(),
+    // lead-sources.md §3: every client has a source ("Other" if unsure).
+    leadSourceId: z.string().min(1, "Choose where the client came from."),
     notes: z.string().trim().max(5000, "Use at most 5000 characters."),
   })
   // clients.md §2: at least one way to reach the client.

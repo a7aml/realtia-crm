@@ -52,15 +52,13 @@ import {
   INTENT_LABELS,
 } from "../types";
 
-const NO_SOURCE = "NONE";
-
 const EMPTY: ClientFormValues = {
   firstName: "",
   lastName: "",
   email: "",
   phone: "",
   intent: "BUY",
-  leadSourceId: NO_SOURCE,
+  leadSourceId: "",
   notes: "",
 };
 
@@ -72,7 +70,7 @@ function toValues(client: ClientDetail | undefined): ClientFormValues {
     email: client.email ?? "",
     phone: client.phone ? formatPhone(client.phone) : "",
     intent: client.intent,
-    leadSourceId: client.leadSource?.id ?? NO_SOURCE,
+    leadSourceId: client.leadSource?.id ?? "",
     notes: client.notes ?? "",
   };
 }
@@ -84,8 +82,7 @@ function toInput(values: ClientFormValues): ClientInput {
     email: values.email || null,
     phone: values.phone || null,
     intent: values.intent,
-    leadSourceId:
-      values.leadSourceId === NO_SOURCE ? null : values.leadSourceId,
+    leadSourceId: values.leadSourceId,
     notes: values.notes || null,
   };
 }
@@ -128,13 +125,11 @@ export function ClientFormSheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, source]);
 
-  // New choices come from active sources; a retired one stays on its client.
-  const sourceItems = [
-    { value: NO_SOURCE, label: "Not recorded" },
-    ...(sources.data ?? [])
-      .filter((item) => item.isActive || item.id === source?.leadSource?.id)
-      .map((item) => ({ value: item.id, label: item.name })),
-  ];
+  // New choices come from active sources, in the admin's order; a retired
+  // one stays on its client (lead-sources.md).
+  const sourceItems = (sources.data ?? [])
+    .filter((item) => item.isActive || item.id === source?.leadSource?.id)
+    .map((item) => ({ value: item.id, label: item.name }));
   const intentItems = Object.entries(INTENT_LABELS).map(([value, label]) => ({
     value,
     label,
@@ -244,13 +239,19 @@ export function ClientFormSheet({
                     return (
                       <Select
                         items={items}
-                        value={field.value}
+                        value={field.value || null}
                         onValueChange={(next) =>
                           field.onChange(String(next) as ClientIntent)
                         }
                       >
-                        <SelectTrigger id={name} className="w-full">
-                          <SelectValue />
+                        <SelectTrigger
+                          id={name}
+                          className="w-full"
+                          aria-invalid={Boolean(
+                            errors[name] ?? apiErrors[name],
+                          )}
+                        >
+                          <SelectValue placeholder="Choose…" />
                         </SelectTrigger>
                         <SelectContent>
                           {items.map((item) => (
@@ -265,7 +266,9 @@ export function ClientFormSheet({
                 />
                 <FieldError
                   errors={[
-                    apiErrors[name] ? { message: apiErrors[name] } : undefined,
+                    (errors[name]?.message ?? apiErrors[name])
+                      ? { message: errors[name]?.message ?? apiErrors[name] }
+                      : undefined,
                   ]}
                 />
               </Field>

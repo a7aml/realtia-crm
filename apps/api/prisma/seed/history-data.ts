@@ -108,7 +108,7 @@ export interface HistoryAgent {
 export interface HistoryDeal {
   key: string;
   agentIndex: number;
-  leadSourceKey: string | null;
+  leadSourceKey: string;
   client: {
     firstName: string;
     lastName: string;
@@ -215,15 +215,15 @@ function buildDeal(
     agentIndex: agent.index,
     leadSourceKey:
       random() < 0.1
-        ? null
+        ? 'other'
         : pick(random, [
             'website',
             'referral',
             'walk-in',
-            'social',
-            'portal',
-            'portal',
-            'website',
+            'facebook',
+            'propertyguru',
+            '99co',
+            'instagram',
           ]),
     client: {
       firstName,

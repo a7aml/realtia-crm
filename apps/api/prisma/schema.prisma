@@ -314,13 +314,19 @@ model AgentProfile {
 
 model LeadSource {
   id        String   @id @default(uuid(7)) @db.Uuid
+  // Unique case-insensitive too (lead_sources_name_lower_key, custom SQL).
   name      String   @unique @db.VarChar(100)
   isActive  Boolean  @default(true)
+  // Dropdown order (lead-sources.md §1).
+  sortOrder Int      @default(0)
+  // "Other": cannot be renamed, deactivated or deleted (decisions).
+  isSystem  Boolean  @default(false)
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
 
   clients Client[]
 
+  @@index([sortOrder])
   @@map("lead_sources")
 }
 
@@ -353,7 +359,8 @@ model Client {
   documents       Document[]
 
   @@index([assignedAgentId, status])
-  @@index([leadSourceId])
+  // Lead source reports: clients of a source created in a period.
+  @@index([leadSourceId, createdAt])
   // Duplicate guards and search are custom SQL (migration
   // index_client_contacts): partial and expression indexes.
   @@index([status, createdAt])

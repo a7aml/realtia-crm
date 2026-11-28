@@ -18,12 +18,16 @@ const AGENT_B_EMAIL = 'agent.b@example.com';
 const OWNER_EMAIL = 'owner.portal@example.com';
 const UNKNOWN_ID = '0190a0b0-0000-7000-8000-000000000000';
 
+// Every client needs a lead source (lead-sources.md §3): "Website" is
+// created with this id before each test.
+const WEBSITE_ID = '0190a0b0-0000-7000-8000-0000000000a1';
 const NEW_CLIENT = {
   firstName: 'Mei Ling',
   lastName: 'Wong',
   email: 'MeiLing.Wong@Example.com',
   phone: '9123 4567',
   intent: 'BUY',
+  leadSourceId: WEBSITE_ID,
 };
 
 interface ClientBody {
@@ -80,7 +84,9 @@ describe('Clients (e2e)', () => {
     agentA = await createTestAgent(context.prisma, AGENT_A_EMAIL);
     agentB = await createTestAgent(context.prisma, AGENT_B_EMAIL);
     websiteId = (
-      await context.prisma.leadSource.create({ data: { name: 'Website' } })
+      await context.prisma.leadSource.create({
+        data: { id: WEBSITE_ID, name: 'Website' },
+      })
     ).id;
     retiredId = (
       await context.prisma.leadSource.create({
@@ -364,18 +370,23 @@ describe('Clients (e2e)', () => {
   describe('list', () => {
     it('searches and filters; admins filter by agent', async () => {
       const agent = await signIn(AGENT_A_EMAIL);
+      const referralId = (
+        await context.prisma.leadSource.create({ data: { name: 'Referral' } })
+      ).id;
       await createClient(agent, { ...NEW_CLIENT, leadSourceId: websiteId });
       await createClient(agent, {
         firstName: 'Arjun',
         lastName: 'Nair',
         phone: '+65 8111 2222',
         intent: 'RENT',
+        leadSourceId: referralId,
       });
       await createClient(await signIn(AGENT_B_EMAIL), {
         firstName: 'Other',
         lastName: 'Client',
         email: 'other@example.com',
         intent: 'BOTH',
+        leadSourceId: referralId,
       });
       const count = async (browser: TestBrowser, query: object) =>
         (await browser.get('/api/clients').query(query)).body.total as number;
