@@ -10,6 +10,7 @@ import {
   ListChecks,
   MessageSquare,
   Settings,
+  UserMinus,
   UserRound,
   Users,
 } from "lucide-react";
@@ -108,6 +109,12 @@ export const ADMIN_NAV: NavItem[] = [
     label: "Commissions",
     href: "/admin/commissions",
     icon: Coins,
+    isAvailable: true,
+  },
+  {
+    label: "Unassigned work",
+    href: "/admin/unassigned-work",
+    icon: UserMinus,
     isAvailable: true,
   },
   {

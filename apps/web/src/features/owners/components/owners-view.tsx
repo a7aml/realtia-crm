@@ -4,7 +4,9 @@ import { KeyRound, Plus, SearchX } from "lucide-react";
 import { useState } from "react";
 import { EmptyState, SectionError } from "@/components/data-states";
 import { ListPagination } from "@/components/list/list-pagination";
+import { toggleSelection } from "@/components/list/selection-column";
 import { TableSkeleton } from "@/components/list/table-skeleton";
+import { ReassignSelectionBar } from "@/features/reassignment/components/reassign-selection-bar";
 import { Button } from "@/components/ui/button";
 import { useDebounced } from "@/hooks/use-debounced";
 import { useOwnerList } from "../hooks/use-owners";
@@ -49,6 +51,13 @@ export function OwnersView({ mode }: { mode: OwnersMode }) {
   const page = query.search === search ? query.page : 1;
   const list = useOwnerList({ ...query, search, page });
   const canWrite = mode === "agent";
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const names = new Map(
+    (list.data?.items ?? []).map((owner) => [
+      owner.id,
+      `${owner.firstName} ${owner.lastName}`,
+    ]),
+  );
 
   const hasFilters =
     search.trim() !== "" || query.type !== "ALL" || query.agentId !== "ALL";
@@ -118,6 +127,19 @@ export function OwnersView({ mode }: { mode: OwnersMode }) {
           onSort={setSort}
           onEdit={(owner) => setSheet({ open: true, owner })}
           isFetching={list.isPlaceholderData}
+          // Admins pick owners to reassign (reassignment.md §5).
+          selection={
+            mode === "admin"
+              ? {
+                  selected,
+                  onSelect: (ids, checked) =>
+                    setSelected((current) =>
+                      toggleSelection(current, ids, checked),
+                    ),
+                  labelOf: (id) => names.get(id) ?? "owner",
+                }
+              : undefined
+          }
         />
         <ListPagination
           page={list.data.page}
@@ -166,6 +188,13 @@ export function OwnersView({ mode }: { mode: OwnersMode }) {
           }
         />
       </div>
+      {selected.size > 0 && (
+        <ReassignSelectionBar
+          kind="owner"
+          ids={[...selected]}
+          onClear={() => setSelected(new Set())}
+        />
+      )}
       {renderList()}
       {canWrite && (
         <OwnerFormSheet

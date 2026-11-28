@@ -94,3 +94,24 @@ export function useAgentOptions() {
       })),
   });
 }
+
+/** Active agents only: the ones work can be reassigned to. */
+export function useActiveAgentOptions() {
+  return useQuery({
+    queryKey: ["agents", "options", "active"],
+    queryFn: () =>
+      agentsApi.list({
+        page: 1,
+        pageSize: MAX_AGENTS,
+        search: "",
+        status: "ACTIVE",
+        sort: "name",
+        order: "asc",
+      }),
+    select: (list) =>
+      list.items.map((agent) => ({
+        value: agent.id,
+        label: `${agent.firstName} ${agent.lastName}`,
+      })),
+  });
+}

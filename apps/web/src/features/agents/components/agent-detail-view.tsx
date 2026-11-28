@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Pencil, UserX } from "lucide-react";
+import { ArrowLeft, ArrowRightLeft, Pencil, UserX } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -21,6 +21,7 @@ import {
 import { ACCOUNT_STATUS } from "@/lib/status-colors";
 import { useAgent } from "../hooks/use-agents";
 import { type AgentDetail, agentName } from "../types";
+import { ReassignSheet } from "@/features/reassignment/components/reassign-sheet";
 import { AgentActionsMenu } from "./agent-actions-menu";
 import { AgentFormSheet } from "./agent-form-sheet";
 
@@ -168,6 +169,7 @@ export function AgentDetailView({ id }: { id: string }) {
   const router = useRouter();
   const agent = useAgent(id);
   const [editing, setEditing] = useState(false);
+  const [reassigning, setReassigning] = useState(false);
 
   if (agent.error instanceof ApiError && agent.error.status === 404) {
     return (
@@ -209,6 +211,10 @@ export function AgentDetailView({ id }: { id: string }) {
             <p className="text-sm text-muted-foreground">{data.email}</p>
           </div>
           <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={() => setReassigning(true)}>
+              <ArrowRightLeft aria-hidden="true" />
+              Reassign records
+            </Button>
             <Button onClick={() => setEditing(true)}>
               <Pencil aria-hidden="true" />
               Edit agent
@@ -223,6 +229,14 @@ export function AgentDetailView({ id }: { id: string }) {
       <AgentStats agent={data} />
       <AgentProfile agent={data} />
       <AgentFormSheet open={editing} onOpenChange={setEditing} agent={data} />
+      <ReassignSheet
+        open={reassigning}
+        onOpenChange={setReassigning}
+        request={{ mode: "ALL_FROM_AGENT", fromAgentId: data.id }}
+        excludeAgentId={data.id}
+        title={`Reassign ${agentName(data)}'s records`}
+        description="Every client and owner of this agent moves, with their open deals, upcoming viewings, properties and open tasks."
+      />
     </div>
   );
 }
