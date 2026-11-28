@@ -10,6 +10,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "cn";
 import { isPlainRowClick } from "@/components/list/row-click";
+import {
+  type RowSelection,
+  selectionColumn,
+} from "@/components/list/selection-column";
 import { SortHeader, type TableSort } from "@/components/list/sort-header";
 import { StatusBadge } from "@/components/status-badge";
 import {
@@ -39,6 +43,8 @@ interface ColumnOptions {
   sort: ClientTableSort;
   onSort: (sort: ClientTableSort) => void;
   onEdit: (client: ClientListItem) => void;
+  /** Admin lists: rows picked for a reassignment. */
+  selection?: RowSelection;
 }
 
 const LINK_CLASS =
@@ -49,8 +55,10 @@ function buildColumns({
   sort,
   onSort,
   onEdit,
+  selection,
 }: ColumnOptions): ColumnDef<ClientListItem>[] {
   const columns: ColumnDef<ClientListItem>[] = [
+    ...(selection ? [selectionColumn<ClientListItem>(selection)] : []),
     {
       id: "name",
       header: () => (

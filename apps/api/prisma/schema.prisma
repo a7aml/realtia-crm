@@ -242,6 +242,7 @@ model User {
   commissionsApproved   Commission[]              @relation("CommissionApprover")
   commissionsPaid       Commission[]              @relation("CommissionPayer")
   commissionAdjustments CommissionAdjustment[]
+  reassignmentJobs      ReassignmentJob[]
   auditLogs             AuditLog[]
 
   @@index([role, status])
@@ -298,13 +299,15 @@ model AgentProfile {
   createdAt            DateTime @default(now()) @db.Timestamptz(6)
   updatedAt            DateTime @updatedAt @db.Timestamptz(6)
 
-  user        User         @relation(fields: [userId], references: [id], onDelete: Restrict)
-  clients     Client[]
-  owners      Owner[]
-  properties  Property[]
-  viewings    Viewing[]
-  deals       Deal[]
-  commissions Commission[]
+  user              User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  clients           Client[]
+  owners            Owner[]
+  properties        Property[]
+  viewings          Viewing[]
+  deals             Deal[]
+  commissions       Commission[]
+  reassignmentsFrom ReassignmentJob[] @relation("ReassignmentsFrom")
+  reassignmentsTo   ReassignmentJob[] @relation("ReassignmentsTo")
 
   @@map("agent_profiles")
 }
@@ -884,4 +887,42 @@ model AuditLog {
   @@index([actorId, createdAt])
   @@index([createdAt])
   @@map("audit_logs")
+}
+
+// ──────────────────────── REASSIGNMENT ────────────────────────
+
+/// A large reassignment run by the worker (docs/business/reassignment.md §3).
+enum ReassignmentJobStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+model ReassignmentJob {
+  id            String                @id @default(uuid(7)) @db.Uuid
+  requestedById String?               @db.Uuid
+  // The source agent profile in "move all" mode; null for selected records.
+  fromAgentId   String?               @db.Uuid
+  toAgentId     String                @db.Uuid
+  // The request as confirmed: mode, roots and conflict decisions.
+  request       Json
+  status        ReassignmentJobStatus @default(QUEUED)
+  totalRoots    Int
+  doneRoots     Int                   @default(0)
+  // Counts moved so far and the final summary.
+  report        Json?
+  error         String?               @db.VarChar(1000)
+  createdAt     DateTime              @default(now()) @db.Timestamptz(6)
+  startedAt     DateTime?             @db.Timestamptz(6)
+  finishedAt    DateTime?             @db.Timestamptz(6)
+
+  requestedBy User?         @relation(fields: [requestedById], references: [id], onDelete: SetNull)
+  fromAgent   AgentProfile? @relation("ReassignmentsFrom", fields: [fromAgentId], references: [id], onDelete: Restrict)
+  toAgent     AgentProfile  @relation("ReassignmentsTo", fields: [toAgentId], references: [id], onDelete: Restrict)
+
+  // One running job per source agent; the newest first.
+  @@index([fromAgentId, status])
+  @@index([createdAt])
+  @@map("reassignment_jobs")
 }

@@ -11,6 +11,7 @@ import {
 } from "./dashboard-tables";
 import { KpiRow } from "./kpi-row";
 import { RecentActivitySection } from "./recent-activity";
+import { UnassignedWorkBadge } from "@/features/reassignment/components/unassigned-work-view";
 
 const INITIAL_FILTERS: DashboardFilters = {
   period: "this-month",
@@ -37,6 +38,7 @@ export function AdminDashboardView() {
         </div>
         <DashboardFiltersBar value={filters} onChange={setFilters} />
       </div>
+      <UnassignedWorkBadge />
       <KpiRow {...section} />
       <div className="grid items-start gap-6 xl:grid-cols-2">
         <RevenueTrendSection {...section} />

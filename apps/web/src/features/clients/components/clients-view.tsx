@@ -4,7 +4,9 @@ import { Plus, SearchX, Users } from "lucide-react";
 import { useState } from "react";
 import { EmptyState, SectionError } from "@/components/data-states";
 import { ListPagination } from "@/components/list/list-pagination";
+import { toggleSelection } from "@/components/list/selection-column";
 import { TableSkeleton } from "@/components/list/table-skeleton";
+import { ReassignSelectionBar } from "@/features/reassignment/components/reassign-selection-bar";
 import { Button } from "@/components/ui/button";
 import { useDebounced } from "@/hooks/use-debounced";
 import { useClientList } from "../hooks/use-clients";
@@ -48,6 +50,13 @@ export function ClientsView({ mode }: { mode: ClientsMode }) {
   }>({ open: false });
   const list = useClientList({ ...query, search });
   const canWrite = mode === "agent";
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const names = new Map(
+    (list.data?.items ?? []).map((client) => [
+      client.id,
+      `${client.firstName} ${client.lastName}`,
+    ]),
+  );
 
   const update = (changes: Partial<ClientListQuery>) =>
     setQuery((current) => ({ ...current, ...changes, page: 1 }));
@@ -109,6 +118,19 @@ export function ClientsView({ mode }: { mode: ClientsMode }) {
           onSort={(sort: ClientTableSort) => update(sort)}
           onEdit={(client) => setSheet({ open: true, client })}
           isFetching={list.isPlaceholderData}
+          // Admins pick clients to reassign (reassignment.md §5).
+          selection={
+            mode === "admin"
+              ? {
+                  selected,
+                  onSelect: (ids, checked) =>
+                    setSelected((current) =>
+                      toggleSelection(current, ids, checked),
+                    ),
+                  labelOf: (id) => names.get(id) ?? "client",
+                }
+              : undefined
+          }
         />
         <ListPagination
           page={list.data.page}
@@ -143,6 +165,13 @@ export function ClientsView({ mode }: { mode: ClientsMode }) {
         onFilter={update}
         showAgentFilter={mode === "admin"}
       />
+      {selected.size > 0 && (
+        <ReassignSelectionBar
+          kind="client"
+          ids={[...selected]}
+          onClear={() => setSelected(new Set())}
+        />
+      )}
       {renderList()}
       {canWrite && (
         <ClientFormSheet

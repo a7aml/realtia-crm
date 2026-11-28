@@ -198,6 +198,21 @@ Routes under `/api/commissions` (docs/business/commissions.md). Admins read all 
 | `COMMISSION_CANCEL_NOTE_REQUIRED` | 400 | Cancelling with reason `OTHER` and no note | `details[0].field` is `note`. |
 | `COMMISSION_INVALID_PERIOD` | 400 | A custom period without both dates, or upside down | Send `from` and `to` (YYYY-MM-DD). |
 
+## Reassignment (`apps/api/src/modules/reassignment/reassignment.errors.ts`)
+
+Routes under `/api/admin/reassignments` (docs/business/reassignment.md). Admins only; agents get `AUTH_FORBIDDEN` (403).
+
+| Code | Status | Meaning | Likely cause / fix |
+|---|---|---|---|
+| `REASSIGN_INVALID_TARGET` | 400 | The target is not an active agent, is the source agent, or a selected record already belongs to it | `details` names each record (`field: "records"`). |
+| `REASSIGN_RECORD_NOT_FOUND` | 404 | Some selected clients or owners do not exist (or were deleted) | `details` lists the ids (`field: "ids"`). |
+| `REASSIGN_SOURCE_NOT_FOUND` | 404 | "Move all" without a valid source agent | `details[0].field` is `fromAgentId`. |
+| `REASSIGN_NOTHING_TO_MOVE` | 400 | No clients or owners selected, or the source agent has none | Choose records, or another agent. |
+| `REASSIGN_PREVIEW_STALE` | 409 | The records changed since the preview (the snapshot differs) | Preview again, then confirm. |
+| `REASSIGN_CONFLICT_DECISION_REQUIRED` | 400 | A moved viewing overlaps the target calendar and has no KEEP/CANCEL decision | `details` lists the viewing ids (`field: "decisions"`). |
+| `REASSIGN_JOB_RUNNING` | 409 | A queued or running job already moves this agent's work | Wait for it (see `GET /admin/reassignments/jobs/:id`). |
+| `REASSIGN_JOB_NOT_FOUND` | 404 | No job with this id | Wrong id. |
+
 ## Agents (`apps/api/src/modules/agents/agents.errors.ts`)
 
 Admin-only routes under `/api/admin/agents` (docs/business/admin.md §3). A non-admin gets `AUTH_FORBIDDEN`.

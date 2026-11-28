@@ -3,12 +3,15 @@ import type { Job } from 'bullmq';
 import {
   PIPELINE_QUEUE,
   PipelineJobName,
+  type ReassignJobData,
 } from '../../queues/queue.constants.js';
 import {
   changedCount,
   ContractLifecycleService,
 } from '../contracts/contract-lifecycle.service.js';
 import { OfferExpiryService } from '../offers/offer-expiry.service.js';
+import { ReassignmentRunner } from '../reassignment/reassignment-runner.service.js';
+import { totalOf } from '../reassignment/reassignment.types.js';
 
 /**
  * Scheduled pipeline jobs (worker process only). One at a time: each job
@@ -19,6 +22,7 @@ export class PipelineProcessor extends WorkerHost {
   constructor(
     private readonly offers: OfferExpiryService,
     private readonly contracts: ContractLifecycleService,
+    private readonly reassignment: ReassignmentRunner,
   ) {
     super();
   }
@@ -28,6 +32,14 @@ export class PipelineProcessor extends WorkerHost {
     switch (job.name) {
       case PipelineJobName.EXPIRE_OFFERS:
         return this.offers.expireDue(new Date(), correlationId);
+      case PipelineJobName.REASSIGN: {
+        const data = job.data as Partial<ReassignJobData> | null;
+        if (typeof data?.jobId !== 'string') {
+          throw new Error('Invalid reassign job data');
+        }
+        const report = await this.reassignment.run(data.jobId);
+        return totalOf(report);
+      }
       case PipelineJobName.CONTRACT_LIFECYCLE: {
         const result = await this.contracts.run(new Date(), correlationId);
         return changedCount(result);
