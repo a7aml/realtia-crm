@@ -1,11 +1,12 @@
 import { toMoney } from '../agents/agents.mapper.js';
 import type {
-  ActivityRow,
   LeadSourceRow,
+  RevenueRow,
+  StageRow,
   TopAgentRow,
-} from './admin-dashboard-sections.repository.js';
+} from '../reporting/reporting.repository.js';
+import type { ActivityRow } from './admin-dashboard-sections.repository.js';
 import { winRate } from './admin-dashboard.calculations.js';
-import type { RevenueRow, StageRow } from './admin-dashboard.repository.js';
 import type {
   ActivityItemDto,
   LeadSourceDto,

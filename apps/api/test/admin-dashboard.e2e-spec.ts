@@ -190,6 +190,7 @@ describe('Admin dashboard aggregates (e2e)', () => {
               paidAt: when,
               paymentReference: 'TEST-PAY',
             }),
+            wonAt: when,
             createdAt: when,
           },
         });
@@ -326,6 +327,53 @@ describe('Admin dashboard aggregates (e2e)', () => {
       count: 1,
       value: { amount: '10000.00' },
     });
+  });
+
+  it('agrees with the reports for the same filters (reports.md §1)', async () => {
+    for (const query of ['', `?agentId=${agentIds.a}`, '?period=last-month']) {
+      const kpis = await get<DashboardKpisDto>('kpis', query);
+      const commissions = await get<CommissionsDto>('commissions', query);
+      const report = async (name: string) => {
+        const response = await admin.get(`/api/reports/${name}${query}`);
+        expect(response.status).toBe(200);
+        return response.body as {
+          summary: Record<string, unknown>;
+          table: { rows: Record<string, unknown>[] };
+        };
+      };
+      const sales = await report('sales');
+      const pipeline = await report('pipeline');
+      const agents = await report('agents');
+      const commissionReport = await report('commissions');
+
+      expect(sales.summary.revenue).toEqual(kpis.revenue.total);
+      expect(sales.summary.wonDeals).toBe(kpis.winRate.won);
+      expect(pipeline.summary.openDeals).toBe(kpis.pipeline.count);
+      expect(pipeline.summary.openValue).toEqual(kpis.pipeline.value);
+      const won = agents.table.rows.reduce(
+        (sum, row) => sum + Number(row.won),
+        0,
+      );
+      const lost = agents.table.rows.reduce(
+        (sum, row) => sum + Number(row.lost ?? 0),
+        0,
+      );
+      expect(won).toBe(kpis.winRate.won);
+      expect(lost).toBe(kpis.winRate.lost);
+      for (const status of ['PENDING', 'APPROVED', 'PAID'] as const) {
+        const dashboard = commissions.totals.find(
+          (row) => row.status === status,
+        );
+        const fromReport = commissionReport.summary[status.toLowerCase()] as {
+          count: number;
+          amount: { amount: string };
+        };
+        expect(fromReport.count).toBe(dashboard?.count ?? 0);
+        expect(fromReport.amount.amount).toBe(
+          dashboard?.value.amount ?? '0.00',
+        );
+      }
+    }
   });
 
   it('rejects a custom range that ends before it starts', async () => {
