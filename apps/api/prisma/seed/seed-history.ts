@@ -95,9 +95,7 @@ async function createClients(db: Db, refs: SeedRefs, deals: HistoryDeal[]) {
       // A lost client carries the reason of the deal it lost (clients.md §4).
       lostReason: deal.lost?.text ?? null,
       assignedAgentId: agentAt(refs, deal.agentIndex).profileId,
-      leadSourceId: deal.leadSourceKey
-        ? requireId(refs.leadSourceIds, deal.leadSourceKey)
-        : null,
+      leadSourceId: requireId(refs.leadSourceIds, deal.leadSourceKey),
     })),
     select: { id: true, email: true },
   });

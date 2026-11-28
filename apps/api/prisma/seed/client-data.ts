@@ -106,7 +106,7 @@ export const CLIENTS: ClientData[] = [
     phone: '+6598765403',
     intent: RENT,
     status: ACTIVE,
-    leadSourceKey: 'portal',
+    leadSourceKey: 'propertyguru',
     agentIndex: 1,
     preference: rentPreference('3500.00', '4500.00', [
       'Tiong Bahru',
@@ -120,7 +120,7 @@ export const CLIENTS: ClientData[] = [
     phone: '+6598765404',
     intent: BUY,
     status: ACTIVE,
-    leadSourceKey: 'social',
+    leadSourceKey: 'facebook',
     agentIndex: 1,
     preference: salePreference('1800000.00', '2100000.00', [
       'Novena',
@@ -148,7 +148,7 @@ export const CLIENTS: ClientData[] = [
     phone: '+6598765406',
     intent: RENT,
     status: LOST,
-    leadSourceKey: 'portal',
+    leadSourceKey: '99co',
     agentIndex: 2,
     preference: rentPreference('2800.00', '3300.00', ['Tampines', 'Pasir Ris']),
     lostReason: 'Relocated to another country before signing.',
@@ -174,7 +174,7 @@ export const CLIENTS: ClientData[] = [
     phone: '+6598765408',
     intent: RENT,
     status: LEAD,
-    leadSourceKey: 'social',
+    leadSourceKey: 'instagram',
     agentIndex: 2,
     preference: rentPreference('2400.00', '2900.00', [
       'Jurong East',
