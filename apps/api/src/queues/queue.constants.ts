@@ -22,6 +22,23 @@ export interface ReassignJobData {
   meta: JobMeta;
 }
 
+/** CSV exports of report tables (reports.md §4). */
+export const EXPORTS_QUEUE = 'exports';
+
+export const ExportJobName = {
+  BUILD: 'build-export',
+  CLEANUP: 'cleanup-exports',
+} as const;
+
+/** A queued export: the Export row to build. */
+export interface BuildExportJobData {
+  exportId: string;
+  meta: JobMeta;
+}
+
+/** reports.md §4: expired files are removed daily (03:30 agency time). */
+export const EXPORT_CLEANUP_CRON = '30 3 * * *';
+
 /** contracts.md decisions: the rental jobs run once a day (06:00 agency time). */
 export const CONTRACT_LIFECYCLE_CRON = '0 6 * * *';
 

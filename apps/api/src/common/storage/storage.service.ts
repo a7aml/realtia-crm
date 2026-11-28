@@ -62,6 +62,17 @@ export abstract class StorageService {
     file: Buffer,
   ): Promise<StoredDocument>;
 
+  /**
+   * Stores a private file from disk (a CSV export, reports.md §4) under
+   * `folder`, its key ending in `.extension`. Read only through
+   * `privateDocumentUrl`, removed with `deletePrivateDocument`.
+   */
+  abstract uploadPrivateFile(
+    folder: string,
+    filePath: string,
+    extension: 'csv',
+  ): Promise<StoredDocument>;
+
   /** A signed download link that stops working after `ttlSeconds`. */
   abstract privateDocumentUrl(storageKey: string, ttlSeconds: number): string;
 
