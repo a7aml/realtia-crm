@@ -17,7 +17,7 @@ import {
 import type { CurrentUser } from "@/features/auth/types";
 import { ROLE_LABELS } from "@/features/auth/types";
 import type { NavItem } from "./nav-items";
-import { UserAvatar } from "./user-avatar";
+import { CurrentUserAvatar } from "./user-avatar";
 
 // Active item: soft primary tint (design tokens), not the hover color.
 const ACTIVE_ITEM = "data-active:bg-primary-soft data-active:text-primary";
@@ -97,7 +97,7 @@ export function AppSidebar({ user, nav, homeHref }: AppSidebarProps) {
       </SidebarContent>
       <SidebarFooter className="border-t">
         <div className="flex items-center gap-3 px-1 py-2">
-          <UserAvatar firstName={user.firstName} lastName={user.lastName} />
+          <CurrentUserAvatar user={user} />
           <div className="flex min-w-0 flex-col group-data-[collapsible=icon]:hidden">
             <span className="truncate text-sm font-medium">
               {user.firstName} {user.lastName}
