@@ -7,6 +7,7 @@ import {
 import { AppConfigService } from '../../../config/app-config.service.js';
 import { authErrors } from '../auth.errors.js';
 import {
+  type ActiveSessionRow,
   type NewRefreshToken,
   RefreshTokenRepository,
   type StoredRefreshToken,
@@ -80,6 +81,36 @@ export class SessionsService {
 
   revokeAll(userId: string): Promise<void> {
     return this.tokens.revokeAllForUser(userId);
+  }
+
+  /** The session (token family) a refresh token belongs to, if it is live. */
+  async familyOf(
+    userId: string,
+    refreshToken: string | undefined,
+  ): Promise<string | null> {
+    if (!refreshToken) return null;
+    const current = await this.tokens.findByHash(this.hash(refreshToken));
+    return current &&
+      current.userId === userId &&
+      !current.revokedAt &&
+      current.expiresAt > new Date()
+      ? current.familyId
+      : null;
+  }
+
+  /** The user's signed-in devices, newest activity first (account.md §4). */
+  list(userId: string): Promise<ActiveSessionRow[]> {
+    return this.tokens.listActive(userId, new Date());
+  }
+
+  /** Ends one of the user's own sessions; false when there is none to end. */
+  async revokeOne(userId: string, familyId: string): Promise<boolean> {
+    return (await this.tokens.revokeFamilyOf(userId, familyId)) > 0;
+  }
+
+  /** Ends every other session of the user; returns how many ended. */
+  revokeOthers(userId: string, keepFamilyId: string): Promise<number> {
+    return this.tokens.revokeOthers(userId, keepFamilyId);
   }
 
   /**

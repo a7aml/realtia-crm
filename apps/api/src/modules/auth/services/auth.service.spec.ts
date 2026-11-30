@@ -1,5 +1,6 @@
 import { UserRole, UserStatus } from '../../../generated/prisma/client.js';
 import { verifyPassword } from '../../../common/security/password-hasher.js';
+import type { AuditService } from '../../audit/audit.service.js';
 import type { UsersService } from '../../users/users.service.js';
 import type { UserCredentials } from '../../users/users.types.js';
 import type { AccessTokenService } from './access-token.service.js';
@@ -49,6 +50,7 @@ async function setup(found: UserCredentials | null, passwordMatches: boolean) {
       issue: vi.fn().mockResolvedValue('jwt'),
     } as unknown as AccessTokenService,
     attempts as unknown as LoginAttemptsService,
+    { record: vi.fn() } as unknown as AuditService,
   );
   await service.onModuleInit();
   return { service, users, attempts, sessions };
