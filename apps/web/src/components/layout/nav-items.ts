@@ -148,6 +148,6 @@ export const ADMIN_NAV: NavItem[] = [
     label: "Settings",
     href: "/admin/settings",
     icon: Settings,
-    isAvailable: false,
+    isAvailable: true,
   },
 ];

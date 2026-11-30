@@ -80,6 +80,7 @@ export const ACTION_LABELS: Record<string, string> = {
   "reassignment.completed": "Work reassigned",
   "notification.reassignment": "Reassignment notice",
   "export.requested": "CSV export requested",
+  "settings.updated": "Agency settings updated",
 };
 
 export const actionLabel = (code: string) => ACTION_LABELS[code] ?? code;
@@ -97,6 +98,7 @@ export const ENTITY_LABELS: Record<string, string> = {
   LeadSource: "Lead source",
   Document: "Document",
   Reassignment: "Reassignment",
+  AgencySettings: "Agency settings",
   export: "Export",
 };
 
