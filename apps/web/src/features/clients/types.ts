@@ -33,7 +33,7 @@ interface ClientBase {
 }
 
 export interface ClientListItem extends ClientBase {
-  leadSourceName: string | null;
+  leadSourceName: string;
 }
 
 export interface ClientList {
@@ -76,7 +76,7 @@ export interface ClientPreferences {
 export interface ClientDetail extends ClientBase {
   lostReason: string | null;
   notes: string | null;
-  leadSource: { id: string; name: string } | null;
+  leadSource: { id: string; name: string };
   hasPortalAccount: boolean;
   preferences: ClientPreferences | null;
   /** Statuses the signed-in agent may move the client to; empty if read only. */

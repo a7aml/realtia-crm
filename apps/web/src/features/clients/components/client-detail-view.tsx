@@ -249,7 +249,7 @@ export function ClientDetailView({
     { label: "Looking for", value: INTENT_LABELS[data.intent] },
     { label: "Email", value: data.email ?? "—" },
     { label: "Phone", value: data.phone ? formatPhone(data.phone) : "—" },
-    { label: "Lead source", value: data.leadSource?.name ?? "Not recorded" },
+    { label: "Lead source", value: data.leadSource.name },
     ...(mode === "admin"
       ? [
           {
