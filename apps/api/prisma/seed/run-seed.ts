@@ -1,6 +1,7 @@
 import type { PrismaClient } from '../../src/generated/prisma/client.js';
 import { clearDatabase } from './clear-database.js';
 import { seedActivities, seedTasks } from './seed-activities.js';
+import { seedAgencySettings } from './seed-agency-settings.js';
 import { seedChat, seedNotifications } from './seed-chat.js';
 import { seedClients } from './seed-clients.js';
 import { seedDeals } from './seed-deals.js';
@@ -29,6 +30,7 @@ async function seedReferences(prisma: PrismaClient): Promise<SeedRefs> {
 /** Empties the database, then writes the full demo data set. */
 export async function runSeed(prisma: PrismaClient): Promise<void> {
   await clearDatabase(prisma);
+  await seedAgencySettings(prisma);
   const refs = await seedReferences(prisma);
   await seedDeals(prisma, refs);
   await seedHistory(prisma, refs);

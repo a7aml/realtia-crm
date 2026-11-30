@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../../prisma/prisma.module.js';
 import { ReportingModule } from '../reporting/reporting.module.js';
+import { SettingsCoreModule } from '../settings/settings-core.module.js';
 import { ReportContextService } from './report-context.service.js';
 
 /**
@@ -8,7 +9,7 @@ import { ReportContextService } from './report-context.service.js';
  * export job), which re-checks scope with the same service.
  */
 @Module({
-  imports: [PrismaModule, ReportingModule],
+  imports: [PrismaModule, ReportingModule, SettingsCoreModule],
   providers: [ReportContextService],
   exports: [ReportingModule, ReportContextService],
 })

@@ -473,6 +473,49 @@ describe('Contracts (e2e)', () => {
   });
 
   describe('signing wins the deal', () => {
+    it('uses the agency default an admin set, for new commissions only (agency-settings.md §3)', async () => {
+      const existing = await context.prisma.agentProfile.update({
+        where: { id: agentA.profileId },
+        data: { saleCommissionRate: null },
+      });
+      expect(existing.saleCommissionRate).toBeNull();
+      const admin = await signIn(ADMIN_EMAIL);
+      const settings = ok(
+        await admin.get('/api/admin/settings'),
+      ) as unknown as {
+        version: number;
+        name: string;
+        branchName: string | null;
+        defaultRentalCommissionRate: string;
+        stuckDealDays: number;
+      };
+      ok(
+        await admin.put('/api/admin/settings', {
+          version: settings.version,
+          name: settings.name,
+          branchName: settings.branchName,
+          defaultSaleCommissionRate: 3.25,
+          defaultRentalCommissionRate: Number(
+            settings.defaultRentalCommissionRate,
+          ),
+          stuckDealDays: settings.stuckDealDays,
+        }),
+      );
+
+      const a = await signIn(AGENT_A_EMAIL);
+      const dealId = await acceptedDeal(a);
+      await sentWithPdf(a, dealId);
+      const won = ok(
+        await a.post(`/api/deals/${dealId}/contract/status`, {
+          status: 'SIGNED',
+          signedAt: new Date().toISOString(),
+        }),
+      );
+      expect(won).toMatchObject({
+        commission: { rate: '3.25', amount: { amount: '30875.00' } },
+      });
+    });
+
     it('closes everything in one transaction: deal, listing, client, other deals, commission', async () => {
       const a = await signIn(AGENT_A_EMAIL);
       const b = await signIn(AGENT_B_EMAIL);

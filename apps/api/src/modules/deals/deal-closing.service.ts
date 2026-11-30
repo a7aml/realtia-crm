@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DealLostReason, DealStage } from '../../generated/prisma/client.js';
 import type { AuditContext } from '../../common/auth/request-context.decorator.js';
-import { AppConfigService } from '../../config/app-config.service.js';
+import { AgencySettingsService } from '../settings/agency-settings.service.js';
 import type { DbClient } from '../../prisma/transaction-runner.js';
 import { AuditService } from '../audit/audit.service.js';
 import { ClientsService } from '../clients/clients.service.js';
@@ -30,7 +30,7 @@ export class DealClosing {
     private readonly properties: PropertiesService,
     private readonly clients: ClientsService,
     private readonly audit: AuditService,
-    private readonly config: AppConfigService,
+    private readonly settings: AgencySettingsService,
   ) {}
 
   async win(
@@ -102,7 +102,8 @@ export class DealClosing {
     context: AuditContext,
     tx: DbClient,
   ): Promise<void> {
-    const agency = this.config.agency;
+    // The defaults an admin set (agency-settings.md §3): new commissions only.
+    const agency = await this.settings.current();
     const { basis, rate } = commissionRateFor(
       deal.dealType,
       await this.deals.agentCommissionRates(deal.agentProfileId, tx),

@@ -206,6 +206,26 @@ enum VerificationTokenType {
 
 // ─────────────────────── USERS & AUTH ───────────────────────
 
+/// The agency's settings: one row, edited by admins (agency-settings.md).
+model AgencySettings {
+  // Always 1: there is one agency per installation.
+  id                          Int      @id @default(1) @db.SmallInt
+  name                        String   @db.VarChar(100)
+  branchName                  String?  @db.VarChar(100)
+  // Used when an agent has no rate of their own (commissions.md §1).
+  defaultSaleCommissionRate   Decimal  @db.Decimal(5, 2)
+  defaultRentalCommissionRate Decimal  @db.Decimal(5, 2)
+  stuckDealDays               Int      @db.SmallInt
+  // Optimistic lock: a save must name the version it was based on.
+  version                     Int      @default(1)
+  updatedAt                   DateTime @updatedAt @db.Timestamptz(6)
+  updatedById                 String?  @db.Uuid
+
+  updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("agency_settings")
+}
+
 model User {
   id                 String     @id @default(uuid(7)) @db.Uuid
   email              String     @unique @db.VarChar(255)
@@ -245,6 +265,7 @@ model User {
   commissionAdjustments CommissionAdjustment[]
   reassignmentJobs      ReassignmentJob[]
   exports               Export[]
+  agencySettings        AgencySettings[]
   auditLogs             AuditLog[]
 
   @@index([role, status])

@@ -229,7 +229,8 @@ function RecordCell({ entry }: { entry: AuditEntry }) {
         </Link>
       ) : (
         <span>
-          {name ?? (entry.entityId ? "Deleted record" : "No record")}
+          {/* No id: one-of-a-kind records (settings) or an unknown email. */}
+          {name ?? (entry.entityId ? "Deleted record" : "")}
           {name && entry.record && !entry.record.exists ? " (deleted)" : ""}
         </span>
       )}

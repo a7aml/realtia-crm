@@ -28,6 +28,15 @@ export class CacheService {
     return value;
   }
 
+  /** Removes a value at once (e.g. after a save); a failure is only logged. */
+  async invalidate(key: string): Promise<void> {
+    try {
+      await this.redis.del(key);
+    } catch (error) {
+      this.logger.warn({ msg: 'Cache invalidate failed', key, err: error });
+    }
+  }
+
   private async read<T>(key: string): Promise<T | undefined> {
     try {
       const raw = await this.redis.get(key);

@@ -1,15 +1,34 @@
 "use client";
 
-import { Bell, Building, ChevronDown, CircleHelp, Search } from "lucide-react";
+import { Bell, Building, CircleHelp, Search } from "lucide-react";
 import { UnavailableAction } from "@/components/unavailable-action";
 import { Button } from "@/components/ui/button";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import type { CurrentUser } from "@/features/auth/types";
+import { useAgency } from "@/features/settings/hooks/use-settings";
 import { UserMenu } from "./user-menu";
 
-// Sample values until agencies and notifications exist in the API.
-const SAMPLE_BRANCH = "Realtia Demo Realty / Orchard Branch";
+// Sample value until notifications exist in the API.
 const SAMPLE_UNREAD_NOTIFICATIONS = 3;
+
+/** "Agency / Branch" from the agency settings (one agency: no switcher). */
+function AgencyName({ user }: { user: CurrentUser }) {
+  const isStaff = user.role === "ADMIN" || user.role === "AGENT";
+  const agency = useAgency(isStaff);
+  if (!agency.data) return null;
+  const label = agency.data.branchName
+    ? `${agency.data.name} / ${agency.data.branchName}`
+    : agency.data.name;
+  return (
+    <p
+      className="hidden max-w-72 items-center gap-2 truncate text-sm text-muted-foreground lg:flex"
+      title={label}
+    >
+      <Building className="size-4 shrink-0" aria-hidden="true" />
+      <span className="truncate">{label}</span>
+    </p>
+  );
+}
 
 export function TopBar({ user }: { user: CurrentUser }) {
   return (
@@ -29,13 +48,7 @@ export function TopBar({ user }: { user: CurrentUser }) {
       </UnavailableAction>
 
       <div className="ml-auto flex items-center gap-1 sm:gap-2">
-        <UnavailableAction>
-          <Button variant="outline" className="hidden lg:inline-flex">
-            <Building aria-hidden="true" />
-            <span className="max-w-56 truncate">{SAMPLE_BRANCH}</span>
-            <ChevronDown aria-hidden="true" />
-          </Button>
-        </UnavailableAction>
+        <AgencyName user={user} />
         <UnavailableAction>
           <Button
             variant="ghost"

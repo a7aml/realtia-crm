@@ -5,6 +5,7 @@ import { AuditModule } from '../audit/audit.module.js';
 import { ClientsModule } from '../clients/clients.module.js';
 import { PropertiesModule } from '../properties/properties.module.js';
 import { DealAccess } from './deal-access.service.js';
+import { SettingsCoreModule } from '../settings/settings-core.module.js';
 import { DealClosing } from './deal-closing.service.js';
 import { DealEvents } from './deal-events.service.js';
 import { DealsController } from './deals.controller.js';
@@ -18,6 +19,7 @@ import { DealsService } from './deals.service.js';
     AuditModule,
     ClientsModule,
     PropertiesModule,
+    SettingsCoreModule,
   ],
   controllers: [DealsController],
   providers: [

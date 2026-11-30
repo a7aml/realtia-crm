@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { LoggerModule } from 'nestjs-pino';
 import { buildLoggerParams } from './common/logger/logger.config.js';
 import { MediaProcessor } from './common/storage/processors/media.processor.js';
+import { CacheModule } from './common/cache/cache.module.js';
+import { RedisModule } from './common/redis/redis.module.js';
 import { StorageModule } from './common/storage/storage.module.js';
 import { ExportsJobsModule } from './modules/exports/exports-jobs.module.js';
 import { PipelineJobsModule } from './modules/pipeline-jobs/pipeline-jobs.module.js';
@@ -22,6 +24,9 @@ import { AppConfigService } from './config/app-config.service.js';
           appVersion: config.appVersion,
         }),
     }),
+    // Settings are read through the cache (agency-settings.md §4).
+    RedisModule,
+    CacheModule,
     StorageModule,
     PipelineJobsModule,
     ExportsJobsModule,
