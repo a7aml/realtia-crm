@@ -9,6 +9,7 @@ import {
   KeyRound,
   LayoutDashboard,
   ListChecks,
+  ScrollText,
   MessageSquare,
   Settings,
   Tags,
@@ -135,6 +136,12 @@ export const ADMIN_NAV: NavItem[] = [
     label: "Unassigned work",
     href: "/admin/unassigned-work",
     icon: UserMinus,
+    isAvailable: true,
+  },
+  {
+    label: "Audit log",
+    href: "/admin/audit-log",
+    icon: ScrollText,
     isAvailable: true,
   },
   {

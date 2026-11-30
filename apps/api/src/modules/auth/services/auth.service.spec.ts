@@ -13,7 +13,7 @@ vi.mock('../../../common/security/password-hasher.js', () => ({
   verifyPassword: vi.fn(),
 }));
 
-const META = { userAgent: null, ipAddress: null };
+const META = { userAgent: null, ipAddress: null, requestId: null };
 const CREDENTIALS = { email: 'a@example.com', password: 'whatever-password' };
 
 function account(overrides: Partial<UserCredentials> = {}): UserCredentials {

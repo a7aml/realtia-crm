@@ -885,7 +885,8 @@ model AuditLog {
   actorId    String?  @db.Uuid
   action     String   @db.VarChar(100)
   entityType String   @db.VarChar(50)
-  entityId   String   @db.Uuid
+  // Null only for a failed sign-in with an unknown email (audit-log.md §2).
+  entityId   String?  @db.Uuid
   changes    Json?
   ipAddress  String?  @db.VarChar(45)
   requestId  String?  @db.VarChar(64)
@@ -896,6 +897,8 @@ model AuditLog {
   @@index([entityType, entityId, createdAt])
   @@index([actorId, createdAt])
   @@index([createdAt])
+  // The audit log's action filter (audit-log.md §4).
+  @@index([action, createdAt])
   @@map("audit_logs")
 }
 

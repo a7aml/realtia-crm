@@ -10,8 +10,8 @@ import type { ReportScope } from '../reporting/report-scope.js';
 import type { ReportFiltersDto } from './dto/report-query.dto.js';
 import { reportErrors } from './reports.errors.js';
 
-/** Reports only admins may see (reports.md §2). */
-export const ADMIN_ONLY_REPORTS = new Set(['agents']);
+/** Reports (and exports) only admins may see: reports.md §2, audit-log.md §3. */
+export const ADMIN_ONLY_REPORTS = new Set(['agents', 'audit-log']);
 
 const MAX_RANGE_DAYS = 3 * 366;
 

@@ -25,7 +25,8 @@ export class LoginAttemptsService {
     }
   }
 
-  async recordFailure(email: string): Promise<void> {
+  /** Counts a failure; true when this one locks the account. */
+  async recordFailure(email: string): Promise<boolean> {
     const key = this.key(email);
     const failures = await this.redis.incr(key);
     const { loginMaxFailedAttempts, loginLockoutMinutes } = this.config.auth;
@@ -33,6 +34,7 @@ export class LoginAttemptsService {
     if (failures === 1 || failures === loginMaxFailedAttempts) {
       await this.redis.expire(key, loginLockoutMinutes * 60);
     }
+    return failures === loginMaxFailedAttempts;
   }
 
   async clear(email: string): Promise<void> {

@@ -5,6 +5,7 @@ import {
   hashToken,
 } from '../../../common/security/secure-token.js';
 import { AppConfigService } from '../../../config/app-config.service.js';
+import { AuditService } from '../../audit/audit.service.js';
 import { authErrors } from '../auth.errors.js';
 import {
   type ActiveSessionRow,
@@ -18,6 +19,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export interface SessionMeta {
   userAgent: string | null;
   ipAddress: string | null;
+  /** For the audit log's security events (audit-log.md §2). */
+  requestId: string | null;
 }
 
 export interface IssuedSession {
@@ -40,6 +43,7 @@ export class SessionsService {
   constructor(
     private readonly tokens: RefreshTokenRepository,
     private readonly config: AppConfigService,
+    private readonly audit: AuditService,
   ) {}
 
   async start(userId: string, meta: SessionMeta): Promise<IssuedSession> {
@@ -55,14 +59,14 @@ export class SessionsService {
     const current = await this.tokens.findByHash(this.hash(refreshToken));
     if (!current || current.revokedAt || current.expiresAt <= new Date()) {
       if (current?.replacedById) {
-        return this.handleReuse(current);
+        return this.handleReuse(current, meta);
       }
       throw authErrors.sessionExpired();
     }
     const next = this.build(current.userId, current.familyId, meta);
     if (!(await this.tokens.rotate(current.id, next.record))) {
       // Lost a race: the same token was used twice at the same moment.
-      return this.handleReuse(current);
+      return this.handleReuse(current, meta);
     }
     return {
       userId: current.userId,
@@ -117,13 +121,26 @@ export class SessionsService {
    * A refresh token that was already rotated is being used again: it may
    * have been stolen. End every session of the user (security rules §1).
    */
-  private async handleReuse(token: StoredRefreshToken): Promise<never> {
+  private async handleReuse(
+    token: StoredRefreshToken,
+    meta: SessionMeta,
+  ): Promise<never> {
     this.logger.warn({
       msg: 'Refresh token reuse detected; all sessions revoked',
       userId: token.userId,
       familyId: token.familyId,
     });
     await this.tokens.revokeAllForUser(token.userId);
+    // A security event (audit-log.md §2): no actor, it may not be the user.
+    await this.audit.record(
+      { actorId: null, requestId: meta.requestId, ipAddress: meta.ipAddress },
+      {
+        action: 'auth.token_reuse',
+        entityType: 'User',
+        entityId: token.userId,
+        after: { sessionsEnded: 'all' },
+      },
+    );
     throw authErrors.sessionRevoked();
   }
 

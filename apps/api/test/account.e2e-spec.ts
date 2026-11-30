@@ -97,10 +97,11 @@ describe('Account (e2e)', () => {
     return browser;
   };
 
+  /** Account actions only (sign-ins are recorded too, audit-log.md §2). */
   const auditActions = async (userId: string) =>
     (
       await context.prisma.auditLog.findMany({
-        where: { entityId: userId },
+        where: { entityId: userId, action: { startsWith: 'account.' } },
         orderBy: { createdAt: 'asc' },
       })
     ).map((row) => row.action);

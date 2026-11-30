@@ -1,3 +1,5 @@
+import { AuditLogRepository } from '../src/modules/audit-log/audit-log.repository.js';
+import { AuditLogService } from '../src/modules/audit-log/audit-log.service.js';
 import {
   DealStage,
   ExportStatus,
@@ -62,6 +64,8 @@ describe('Reports and CSV export (e2e)', () => {
       context.app.get(ReportingRepository),
       context.app.get(ReportRowsRepository),
       storage,
+      context.app.get(AuditLogService),
+      context.app.get(AuditLogRepository),
     );
     cleanup = new ExportCleanup(context.prisma, storage);
   });

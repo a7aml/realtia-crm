@@ -36,6 +36,8 @@ import {
 import type { SessionMeta } from './services/sessions.service.js';
 
 const MAX_USER_AGENT_LENGTH = 500;
+const MAX_IP_LENGTH = 45;
+const MAX_REQUEST_ID_LENGTH = 64;
 
 interface UserResponse {
   user: AuthUser;
@@ -45,7 +47,11 @@ function sessionMeta(request: Request): SessionMeta {
   return {
     userAgent:
       request.get('user-agent')?.slice(0, MAX_USER_AGENT_LENGTH) ?? null,
-    ipAddress: request.ip ?? null,
+    ipAddress: request.ip?.slice(0, MAX_IP_LENGTH) ?? null,
+    requestId:
+      typeof request.id === 'string'
+        ? request.id.slice(0, MAX_REQUEST_ID_LENGTH)
+        : null,
   };
 }
 

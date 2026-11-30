@@ -265,6 +265,8 @@ describe('Viewings (e2e)', () => {
       });
       expect(client.status).toBe('ACTIVE');
       const actions = await context.prisma.auditLog.findMany({
+        // Sign-ins are recorded too (audit-log.md §2); only the changes here.
+        where: { NOT: { action: { startsWith: 'auth.' } } },
         orderBy: { createdAt: 'asc' },
       });
       expect(actions.map((log) => log.action)).toEqual([

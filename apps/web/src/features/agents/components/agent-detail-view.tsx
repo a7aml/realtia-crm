@@ -24,6 +24,7 @@ import { type AgentDetail, agentName } from "../types";
 import { ReassignSheet } from "@/features/reassignment/components/reassign-sheet";
 import { AgentActionsMenu } from "./agent-actions-menu";
 import { AgentFormSheet } from "./agent-form-sheet";
+import { HistoryLink } from "@/features/audit-log/components/history-link";
 
 const BACK_HREF = "/admin/agents";
 
@@ -201,7 +202,14 @@ export function AgentDetailView({ id }: { id: string }) {
   return (
     <div className="flex w-full flex-col gap-8">
       <div className="flex flex-col gap-2">
-        <BackLink />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <BackLink />
+          <HistoryLink
+            entityType="User"
+            entityId={data.id}
+            name={agentName(data)}
+          />
+        </div>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex flex-col gap-1">
             <div className="flex flex-wrap items-center gap-3">

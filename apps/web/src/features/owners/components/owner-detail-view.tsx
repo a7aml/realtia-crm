@@ -22,6 +22,7 @@ import {
 } from "../types";
 import { OwnerActionsMenu } from "./owner-actions-menu";
 import { OwnerFormSheet } from "./owner-form-sheet";
+import { HistoryLink } from "@/features/audit-log/components/history-link";
 
 function BackLink({ mode }: { mode: OwnersMode }) {
   return (
@@ -193,7 +194,16 @@ export function OwnerDetailView({ id, mode }: OwnerDetailViewProps) {
   return (
     <div className="flex w-full flex-col gap-8">
       <div className="flex flex-col gap-2">
-        <BackLink mode={mode} />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <BackLink mode={mode} />
+          {mode === "admin" && (
+            <HistoryLink
+              entityType="Owner"
+              entityId={data.id}
+              name={ownerName(data)}
+            />
+          )}
+        </div>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex flex-col gap-1">
             <h1 className="text-2xl font-semibold">{ownerName(data)}</h1>

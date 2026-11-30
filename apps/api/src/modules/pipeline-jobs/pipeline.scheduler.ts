@@ -3,6 +3,7 @@ import { Injectable, type OnApplicationBootstrap } from '@nestjs/common';
 import type { Queue } from 'bullmq';
 import { AppConfigService } from '../../config/app-config.service.js';
 import {
+  AUDIT_RETENTION_CRON,
   CONTRACT_LIFECYCLE_CRON,
   EXPIRE_OFFERS_EVERY_MS,
   PIPELINE_QUEUE,
@@ -31,6 +32,11 @@ export class PipelineScheduler implements OnApplicationBootstrap {
       PipelineJobName.CONTRACT_LIFECYCLE,
       { pattern: CONTRACT_LIFECYCLE_CRON, tz: this.config.agency.timeZone },
       { name: PipelineJobName.CONTRACT_LIFECYCLE, data: {} },
+    );
+    await this.queue.upsertJobScheduler(
+      PipelineJobName.AUDIT_RETENTION,
+      { pattern: AUDIT_RETENTION_CRON, tz: this.config.agency.timeZone },
+      { name: PipelineJobName.AUDIT_RETENTION, data: {} },
     );
   }
 }

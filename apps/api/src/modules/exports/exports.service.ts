@@ -12,9 +12,17 @@ import {
   ExportJobName,
 } from '../../queues/queue.constants.js';
 import { AuditService } from '../audit/audit.service.js';
+import { AuditLogService } from '../audit-log/audit-log.service.js';
+import { ReportFiltersDto } from '../reports/dto/report-query.dto.js';
+import type { PeriodPreset } from '../../common/time/agency-period.js';
 import { ReportContextService } from '../reports/report-context.service.js';
 import type { CreateExportDto } from './dto/create-export.dto.js';
 import type { ExportDownloadDto, ExportDto } from './dto/export.dto.js';
+import {
+  AUDIT_FILTER_KEYS,
+  AUDIT_LOG_EXPORT,
+  REPORT_ONLY_FILTER_KEYS,
+} from './export-types.js';
 import { exportErrors } from './exports.errors.js';
 
 /** reports.md §4: 5 exports per hour per user. */
@@ -44,6 +52,7 @@ export class ExportsService {
     private readonly contexts: ReportContextService,
     private readonly storage: StorageService,
     private readonly audit: AuditService,
+    private readonly auditLog: AuditLogService,
     @InjectQueue(EXPORTS_QUEUE) private readonly queue: Queue,
   ) {}
 
@@ -52,11 +61,30 @@ export class ExportsService {
     context: RequestContext,
   ): Promise<ExportDto> {
     const { reportType, ...filters } = input;
-    // Refuse at once what the job would refuse: admin-only reports, bad periods.
-    await this.contexts.resolve(context.actorId, reportType, filters);
     const stored = Object.fromEntries(
       Object.entries(filters).filter(([, value]) => value !== undefined),
     );
+    // Each export type takes only its own filters (audit-log.md §6).
+    const foreign = (
+      reportType === AUDIT_LOG_EXPORT
+        ? REPORT_ONLY_FILTER_KEYS
+        : AUDIT_FILTER_KEYS
+    ).filter((key) => key in stored);
+    if (foreign.length > 0) throw exportErrors.filtersInvalid(foreign);
+    // Refuse at once what the job would refuse: admin-only types, bad periods.
+    if (reportType === AUDIT_LOG_EXPORT) {
+      await this.contexts.resolve(
+        context.actorId,
+        reportType,
+        new ReportFiltersDto(),
+      );
+      await this.auditLog.filterOf(filters);
+    } else {
+      await this.contexts.resolve(context.actorId, reportType, {
+        ...filters,
+        period: filters.period as PeriodPreset,
+      });
+    }
     const created = await this.transactions.run(async (tx) => {
       // One request at a time per user, so the hourly count cannot be raced.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`export:${context.actorId}`}))`;
