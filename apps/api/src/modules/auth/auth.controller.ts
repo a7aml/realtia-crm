@@ -18,6 +18,10 @@ import {
   Public,
 } from '../../common/auth/auth.decorators.js';
 import { readCookie } from '../../common/auth/read-cookie.js';
+import {
+  ReqContext,
+  type RequestContext,
+} from '../../common/auth/request-context.decorator.js';
 import { AuthRateLimit } from '../../common/rate-limit/auth-rate-limit.decorator.js';
 import { AuthCookieWriter } from './auth-cookie.writer.js';
 import { authErrors } from './auth.errors.js';
@@ -154,12 +158,14 @@ export class AuthController {
     @CurrentUser() user: AuthUser,
     @Body() body: ChangePasswordDto,
     @Req() request: Request,
+    @ReqContext() context: RequestContext,
     @Res({ passthrough: true }) response: Response,
   ): Promise<UserResponse> {
     const session = await this.auth.changePassword(
       user.id,
       body,
       sessionMeta(request),
+      context,
     );
     return this.respondWithSession(response, session);
   }

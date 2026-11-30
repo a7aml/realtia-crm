@@ -12,12 +12,13 @@ const ALLOWED = new Set<string>(ALLOWED_IMAGE_FORMATS);
  */
 export function findUploadedImageProblem(
   asset: StoredAsset,
+  maxBytes = MAX_IMAGE_BYTES,
 ): AppException | null {
   if (!ALLOWED.has(asset.format.toLowerCase())) {
     return storageErrors.fileTypeNotAllowed();
   }
-  if (asset.bytes > MAX_IMAGE_BYTES) {
-    return storageErrors.fileTooLarge();
+  if (asset.bytes > maxBytes) {
+    return storageErrors.fileTooLarge(Math.round(maxBytes / (1024 * 1024)));
   }
   return null;
 }

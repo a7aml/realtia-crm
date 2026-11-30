@@ -20,10 +20,10 @@ export const storageErrors = {
       message: 'The uploaded file was not found. Upload it again.',
       status: HttpStatus.BAD_REQUEST,
     }),
-  fileTooLarge: () =>
+  fileTooLarge: (megabytes = MAX_MEGABYTES) =>
     new AppException({
       code: StorageErrorCode.FILE_TOO_LARGE,
-      message: `Photos can be at most ${MAX_MEGABYTES} MB.`,
+      message: `Photos can be at most ${megabytes} MB.`,
       status: HttpStatus.BAD_REQUEST,
     }),
   fileTypeNotAllowed: () =>

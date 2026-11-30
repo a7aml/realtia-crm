@@ -14,7 +14,14 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useSignOut } from "@/features/auth/hooks/use-sign-out";
 import type { CurrentUser } from "@/features/auth/types";
-import { UserAvatar } from "./user-avatar";
+import { CurrentUserAvatar } from "./user-avatar";
+
+/** Staff have their own account page (account.md §1); portal users keep /account. */
+function accountHref(user: CurrentUser): string {
+  if (user.role === "ADMIN") return "/admin/profile";
+  if (user.role === "AGENT") return "/profile";
+  return "/account";
+}
 
 export function UserMenu({ user }: { user: CurrentUser }) {
   const signOut = useSignOut();
@@ -29,7 +36,7 @@ export function UserMenu({ user }: { user: CurrentUser }) {
           />
         }
       >
-        <UserAvatar firstName={user.firstName} lastName={user.lastName} />
+        <CurrentUserAvatar user={user} />
         <ChevronDown className="text-muted-foreground" aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
@@ -44,7 +51,7 @@ export function UserMenu({ user }: { user: CurrentUser }) {
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem render={<Link href="/account" />}>
+        <DropdownMenuItem render={<Link href={accountHref(user)} />}>
           <UserRound aria-hidden="true" />
           Your account
         </DropdownMenuItem>

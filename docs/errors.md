@@ -274,3 +274,13 @@ Stored on a `FAILED` export (`error` column), never returned by a request:
 | `EXPORT_FORBIDDEN` | The job re-checked the user and they lost access (suspended, role changed, admin-only report). |
 | `EXPORT_INVALID_FILTERS` | The stored filters no longer validate (e.g. the period is now invalid). |
 | `EXPORT_FAILED` | Unexpected error (e.g. storage down) after the last retry. |
+
+## Account (`apps/api/src/modules/account/account.errors.ts`)
+
+| Code | Status | Meaning | Likely cause / fix |
+|---|---|---|---|
+| `ACCOUNT_NOT_FOUND` | 404 | The signed-in user no longer exists | Deleted while signed in; sign in again. |
+| `ACCOUNT_PHONE_REQUIRED` | 400 | An agent tried to clear their phone | Agents keep a phone number (account.md §2). `details[0].field` is `phone`. |
+| `ACCOUNT_SESSION_NOT_FOUND` | 404 | Signing out a session that is not yours or already ended | Reload the sessions list. |
+
+The avatar uses the storage codes (`STORAGE_UPLOAD_NOT_FOUND`, `STORAGE_FILE_TYPE_NOT_ALLOWED`, `STORAGE_FILE_TOO_LARGE` with a 5 MB limit). Password change keeps `AUTH_CURRENT_PASSWORD_INVALID`, `AUTH_PASSWORD_UNCHANGED`, `AUTH_WEAK_PASSWORD`, and now also `AUTH_TOO_MANY_ATTEMPTS` after repeated wrong current passwords.

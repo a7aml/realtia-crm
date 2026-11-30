@@ -1,12 +1,14 @@
 import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { UserRole, UserStatus } from '../../../generated/prisma/client.js';
 import type { AuthUser } from '../../../common/auth/auth-user.js';
+import type { RequestContext } from '../../../common/auth/request-context.decorator.js';
 import {
   hashPassword,
   verifyPassword,
 } from '../../../common/security/password-hasher.js';
 import { findPasswordProblem } from '../../../common/security/password-policy.js';
 import { generateToken } from '../../../common/security/secure-token.js';
+import { AuditService } from '../../audit/audit.service.js';
 import { UsersService } from '../../users/users.service.js';
 import type { UserCredentials } from '../../users/users.types.js';
 import { authErrors } from '../auth.errors.js';
@@ -58,6 +60,7 @@ export class AuthService implements OnModuleInit {
     private readonly sessions: SessionsService,
     private readonly accessTokens: AccessTokenService,
     private readonly loginAttempts: LoginAttemptsService,
+    private readonly audit: AuditService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -131,12 +134,14 @@ export class AuthService implements OnModuleInit {
     userId: string,
     input: ChangePasswordInput,
     meta: SessionMeta,
+    context: RequestContext,
   ): Promise<AuthSession> {
     const account = await this.users.findCredentialsById(userId);
-    if (
-      !account ||
-      !(await verifyPassword(account.passwordHash, input.currentPassword))
-    ) {
+    if (!account) throw authErrors.currentPasswordInvalid();
+    // A wrong current password counts toward the sign-in lockout (account.md §3).
+    await this.loginAttempts.assertNotLocked(account.email);
+    if (!(await verifyPassword(account.passwordHash, input.currentPassword))) {
+      await this.loginAttempts.recordFailure(account.email);
       throw authErrors.currentPasswordInvalid();
     }
     if (input.newPassword === input.currentPassword) {
@@ -150,7 +155,14 @@ export class AuthService implements OnModuleInit {
       userId,
       await hashPassword(input.newPassword),
     );
+    await this.loginAttempts.clear(account.email);
+    // Every session ends; this browser gets a new one (account.md §3).
     await this.sessions.revokeAll(userId);
+    await this.audit.record(context, {
+      action: 'account.password_changed',
+      entityType: 'User',
+      entityId: userId,
+    });
     return this.startSession(
       { ...toAuthUser(account), mustChangePassword: false },
       meta,
