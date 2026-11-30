@@ -70,7 +70,7 @@ function toValues(client: ClientDetail | undefined): ClientFormValues {
     email: client.email ?? "",
     phone: client.phone ? formatPhone(client.phone) : "",
     intent: client.intent,
-    leadSourceId: client.leadSource?.id ?? "",
+    leadSourceId: client.leadSource.id,
     notes: client.notes ?? "",
   };
 }
@@ -128,7 +128,7 @@ export function ClientFormSheet({
   // New choices come from active sources, in the admin's order; a retired
   // one stays on its client (lead-sources.md).
   const sourceItems = (sources.data ?? [])
-    .filter((item) => item.isActive || item.id === source?.leadSource?.id)
+    .filter((item) => item.isActive || item.id === source?.leadSource.id)
     .map((item) => ({ value: item.id, label: item.name }));
   const intentItems = Object.entries(INTENT_LABELS).map(([value, label]) => ({
     value,

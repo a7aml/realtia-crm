@@ -75,7 +75,7 @@ export class ClientsQueryRepository {
                a."userId" AS "agentId", au."firstName" AS "agentFirstName",
                au."lastName" AS "agentLastName"
         FROM clients c
-        LEFT JOIN lead_sources ls ON ls.id = c."leadSourceId"
+        JOIN lead_sources ls ON ls.id = c."leadSourceId"
         LEFT JOIN agent_profiles a ON a.id = c."assignedAgentId"
         LEFT JOIN users au ON au.id = a."userId"
         WHERE ${where}

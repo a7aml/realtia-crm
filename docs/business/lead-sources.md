@@ -29,7 +29,7 @@ Status: rules given by the owner (2026-11-28). Decisions approved by the owner (
 ## Decisions
 
 - **"Other" is a protected system source:** it cannot be deleted, deactivated or renamed (`LEAD_SOURCE_PROTECTED`). Existing sources stay as they are; migrations only add "Other".
-- **Required in steps:** from this release the API requires a source on create and edit, and existing clients are backfilled. The database `NOT NULL` constraint comes in a later cleanup migration (the "contract" step).
+- **Required in steps:** the API first required a source on create and edit and backfilled existing clients with "Other"; a later cleanup migration made `clients.leadSourceId` `NOT NULL` (the "contract" step). A source that clients use cannot be deleted, in the API or the database.
 - **Conversion rate** = deals won in the period (by close date) ÷ new clients created in the period, both for that source. It can be above 100% in a short period.
 - **Clients count** in the admin list = clients created in the period with that source; **won deals** = deals won in the period whose client has that source.
 - The read endpoint returns every source with its `isActive` flag, in sort order: pickers offer the active ones, filters and existing clients still show inactive ones (clients.md decisions).

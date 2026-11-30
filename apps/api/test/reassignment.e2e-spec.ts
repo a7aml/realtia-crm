@@ -10,6 +10,7 @@ import {
   ViewingStatus,
 } from '../src/generated/prisma/client.js';
 import { ReassignmentRunner } from '../src/modules/reassignment/reassignment-runner.service.js';
+import { testLeadSourceId } from './support/lead-source.js';
 import {
   createTestApp,
   resetState,
@@ -119,9 +120,10 @@ describe('Reassignment (e2e)', () => {
       },
     });
     const listingOfB = await listing(agentB, ownerOfB.id, 'B listing');
-    const client = (phone: string) =>
+    const client = async (phone: string) =>
       db.client.create({
         data: {
+          leadSourceId: await testLeadSourceId(db),
           firstName: 'Cara',
           lastName: phone.slice(-3),
           phone,

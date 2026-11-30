@@ -7,6 +7,7 @@ import {
   PropertyStatus,
   UserRole,
 } from '../src/generated/prisma/client.js';
+import { testLeadSourceId } from './support/lead-source.js';
 import {
   createTestApp,
   resetState,
@@ -114,6 +115,7 @@ describe('Commissions (e2e)', () => {
     });
     const client = await context.prisma.client.create({
       data: {
+        leadSourceId: await testLeadSourceId(context.prisma),
         firstName: 'C',
         lastName: String(seq),
         phone: `+65920000${String(seq).padStart(2, '0')}`,

@@ -67,7 +67,7 @@ export interface TopAgents {
 
 export interface LeadSources {
   sources: {
-    id: string | null;
+    id: string;
     name: string;
     clients: number;
     wonDeals: number;

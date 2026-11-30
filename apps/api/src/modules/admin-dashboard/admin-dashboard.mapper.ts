@@ -21,7 +21,6 @@ export const PIPELINE_STAGES = [
   'NEGOTIATION',
   'CONTRACT',
 ];
-const NO_SOURCE = 'No source';
 
 /** Revenue rows (per type + ROLLUP total) → sale, rent and total. */
 export function revenueParts(rows: RevenueRow[]) {
@@ -70,7 +69,7 @@ export function toLeadSource(
 ): LeadSourceDto {
   return {
     id: row.id,
-    name: row.name ?? NO_SOURCE,
+    name: row.name,
     clients: row.clients,
     wonDeals: row.wonDeals,
     wonValue: toMoney(row.wonValue, currency),

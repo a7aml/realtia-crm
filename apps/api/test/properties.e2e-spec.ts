@@ -6,6 +6,7 @@ import {
 import { MediaQueueService } from '../src/common/storage/media-queue.service.js';
 import { StorageService } from '../src/common/storage/storage.service.js';
 import { FakeStorage } from './support/fake-storage.js';
+import { testLeadSourceId } from './support/lead-source.js';
 import {
   createTestApp,
   resetState,
@@ -474,6 +475,7 @@ describe('Properties (e2e)', () => {
       );
       const client = await context.prisma.client.create({
         data: {
+          leadSourceId: await testLeadSourceId(context.prisma),
           firstName: 'C',
           lastName: 'Lient',
           intent: 'BUY',

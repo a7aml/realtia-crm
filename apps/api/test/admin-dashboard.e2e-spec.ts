@@ -14,6 +14,7 @@ import type {
   RevenueTrendDto,
   TopAgentsDto,
 } from '../src/modules/admin-dashboard/dto/dashboard-responses.dto.js';
+import { testLeadSourceId } from './support/lead-source.js';
 import {
   createTestApp,
   resetState,
@@ -33,6 +34,7 @@ interface DealFixture {
   /** Closed (or the client was created) in this or last month. */
   when: 'this' | 'last' | 'older';
   currency?: string;
+  /** Client from "Website"; otherwise from "Other". */
   leadSource?: boolean;
 }
 
@@ -117,6 +119,7 @@ describe('Admin dashboard aggregates (e2e)', () => {
     const source = await context.prisma.leadSource.create({
       data: { name: 'Website' },
     });
+    const other = await testLeadSourceId(context.prisma);
     const owner = await context.prisma.owner.create({
       data: {
         type: OwnerType.BOTH,
@@ -149,7 +152,7 @@ describe('Admin dashboard aggregates (e2e)', () => {
           phone: `+659100${String(index).padStart(4, '0')}`,
           intent: 'BUY',
           assignedAgentId: profiles[fixture.agent],
-          leadSourceId: fixture.leadSource ? source.id : null,
+          leadSourceId: fixture.leadSource ? source.id : other,
           createdAt: when,
         },
       });
@@ -297,7 +300,7 @@ describe('Admin dashboard aggregates (e2e)', () => {
     });
   });
 
-  it('groups lead sources with a "No source" row', async () => {
+  it('groups clients and won deals by lead source', async () => {
     const { sources } = await get<LeadSourcesDto>('lead-sources');
 
     expect(sources).toContainEqual(

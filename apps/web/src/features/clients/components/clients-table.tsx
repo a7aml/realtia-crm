@@ -107,7 +107,7 @@ function buildColumns({
     {
       id: "source",
       header: "Source",
-      cell: ({ row }) => row.original.leadSourceName ?? "—",
+      cell: ({ row }) => row.original.leadSourceName,
     },
   ];
   if (mode === "admin") {

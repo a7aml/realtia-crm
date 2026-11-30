@@ -10,6 +10,7 @@ import { StorageService } from '../src/common/storage/storage.service.js';
 import { AuditService } from '../src/modules/audit/audit.service.js';
 import { ContractLifecycleService } from '../src/modules/contracts/contract-lifecycle.service.js';
 import { FakeStorage } from './support/fake-storage.js';
+import { testLeadSourceId } from './support/lead-source.js';
 import {
   createTestApp,
   resetState,
@@ -107,6 +108,7 @@ describe('Contracts (e2e)', () => {
   async function client(agent: TestAgent, phone: string) {
     const row = await context.prisma.client.create({
       data: {
+        leadSourceId: await testLeadSourceId(context.prisma),
         firstName: 'Client',
         lastName: phone.slice(-3),
         phone,

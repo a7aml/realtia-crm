@@ -101,9 +101,8 @@ export class TopAgentsDto {
 }
 
 export class LeadSourceDto {
-  @ApiPropertyOptional({ nullable: true, type: String }) id!: string | null;
-  @ApiProperty({ description: '"No source" when none was recorded' })
-  name!: string;
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() name!: string;
   @ApiProperty() clients!: number;
   @ApiProperty() wonDeals!: number;
   @ApiProperty({ type: MoneyDto }) wonValue!: MoneyDto;

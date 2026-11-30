@@ -8,6 +8,7 @@ import {
 } from '../src/generated/prisma/client.js';
 import { AuditService } from '../src/modules/audit/audit.service.js';
 import { OfferExpiryService } from '../src/modules/offers/offer-expiry.service.js';
+import { testLeadSourceId } from './support/lead-source.js';
 import {
   createTestApp,
   resetState,
@@ -81,9 +82,10 @@ describe('Offers (e2e)', () => {
         assignedAgentId: agentA.profileId,
       },
     });
-    const client = (agent: TestAgent, phone: string) =>
+    const client = async (agent: TestAgent, phone: string) =>
       context.prisma.client.create({
         data: {
+          leadSourceId: await testLeadSourceId(context.prisma),
           firstName: 'Client',
           lastName: phone.slice(-3),
           phone,

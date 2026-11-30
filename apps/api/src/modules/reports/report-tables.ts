@@ -151,8 +151,8 @@ export const REPORT_TABLES: Record<ReportType, TableSpec> = {
       whole(
         window,
         (await figures.leadSources(period, scope)).map((row) => ({
-          id: row.id ?? 'none',
-          name: row.name ?? 'Not recorded',
+          id: row.id,
+          name: row.name,
           newClients: row.clients,
           wonDeals: row.wonDeals,
           conversionRate: leadConversion(row.wonDeals, row.clients),

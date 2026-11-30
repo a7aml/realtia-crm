@@ -104,7 +104,7 @@ export function LeadSourcesSection({ filters, enabled }: SectionProps) {
           </TableHeader>
           <TableBody>
             {data.sources.map((source) => (
-              <TableRow key={source.id ?? "none"}>
+              <TableRow key={source.id}>
                 <TableCell>{source.name}</TableCell>
                 <TableCell className={NUM}>
                   {formatCount(source.clients)}

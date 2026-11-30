@@ -33,8 +33,7 @@ class ClientBaseDto {
 }
 
 export class ClientListItemDto extends ClientBaseDto {
-  @ApiPropertyOptional({ nullable: true, type: String })
-  leadSourceName!: string | null;
+  @ApiProperty() leadSourceName!: string;
 }
 
 export class ClientListResponseDto {
@@ -75,8 +74,7 @@ export class ClientDetailDto extends ClientBaseDto {
   @ApiPropertyOptional({ nullable: true, type: String }) lostReason!:
     string | null;
   @ApiPropertyOptional({ nullable: true, type: String }) notes!: string | null;
-  @ApiPropertyOptional({ nullable: true, type: LeadSourceRefDto })
-  leadSource!: LeadSourceRefDto | null;
+  @ApiProperty({ type: LeadSourceRefDto }) leadSource!: LeadSourceRefDto;
   @ApiProperty({ description: 'The client has a portal login' })
   hasPortalAccount!: boolean;
   @ApiPropertyOptional({ nullable: true, type: ClientPreferencesResponseDto })
