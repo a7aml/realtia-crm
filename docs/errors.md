@@ -247,3 +247,30 @@ Admin-only routes under `/api/admin/agents` (docs/business/admin.md §3). A non-
 | Code | Status | Meaning | Likely cause / fix |
 |---|---|---|---|
 | `DASHBOARD_INVALID_PERIOD` | 400 | Custom period rejected | `from`/`to` missing, `from` after `to`, an impossible date, or a range longer than 3 years. |
+
+## Reports (`apps/api/src/modules/reports/reports.errors.ts`)
+
+| Code | Status | Meaning | Likely cause / fix |
+|---|---|---|---|
+| `REPORT_INVALID_PERIOD` | 400 | Custom period rejected | `from`/`to` missing, `from` after `to`, or a range longer than 3 years. |
+| `REPORT_SORT_INVALID` | 400 | `sort` is not one of the report table's sort keys | `details[0].message` lists the allowed keys. |
+
+An agent asking for the agent performance report gets 403; an unknown report name gets 404.
+
+## Exports (`apps/api/src/modules/exports/exports.errors.ts`)
+
+| Code | Status | Meaning | Likely cause / fix |
+|---|---|---|---|
+| `EXPORT_RATE_LIMITED` | 429 | The user requested 5 exports in the last hour | Wait, then try again (reports.md §4). |
+| `EXPORT_NOT_FOUND` | 404 | No export with this id **for this user** | Someone else's export is "not found", never "forbidden". |
+| `EXPORT_NOT_READY` | 409 | Download asked while the export is queued, building or failed | Wait for `READY` (the exports page refreshes on its own). |
+| `EXPORT_EXPIRED` | 410 | The file was deleted after 7 days | Export the report again. |
+
+Stored on a `FAILED` export (`error` column), never returned by a request:
+
+| Code | Meaning |
+|---|---|
+| `EXPORT_TOO_LARGE` | More than 100,000 rows; narrow the filters. |
+| `EXPORT_FORBIDDEN` | The job re-checked the user and they lost access (suspended, role changed, admin-only report). |
+| `EXPORT_INVALID_FILTERS` | The stored filters no longer validate (e.g. the period is now invalid). |
+| `EXPORT_FAILED` | Unexpected error (e.g. storage down) after the last retry. |

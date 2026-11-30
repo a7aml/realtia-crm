@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import type {
   StorageService,
   StoredAsset,
@@ -60,6 +61,17 @@ export class FakeStorage implements StorageService {
     const storageKey = `${ROOT}/${folder}/${randomUUID()}.pdf`;
     this.documents.set(storageKey, file);
     return Promise.resolve({ storageKey, bytes: file.length });
+  }
+
+  async uploadPrivateFile(
+    folder: string,
+    filePath: string,
+    extension: 'csv',
+  ): Promise<StoredDocument> {
+    const file = await readFile(filePath);
+    const storageKey = `${ROOT}/${folder}/${randomUUID()}.${extension}`;
+    this.documents.set(storageKey, file);
+    return { storageKey, bytes: file.length };
   }
 
   privateDocumentUrl(storageKey: string, ttlSeconds: number): string {

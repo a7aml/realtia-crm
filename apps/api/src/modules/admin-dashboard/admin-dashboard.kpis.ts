@@ -6,7 +6,10 @@ import {
   winRate,
 } from './admin-dashboard.calculations.js';
 import { revenueParts, toPipeline } from './admin-dashboard.mapper.js';
-import type { RevenueRow, StageRow } from './admin-dashboard.repository.js';
+import type {
+  RevenueRow,
+  StageRow,
+} from '../reporting/reporting.repository.js';
 import type { DashboardKpisDto } from './dto/dashboard-responses.dto.js';
 
 /** Database aggregates for one KPI request (current and previous period). */

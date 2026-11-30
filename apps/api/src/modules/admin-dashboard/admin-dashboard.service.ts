@@ -20,10 +20,8 @@ import {
   toPipeline,
   toTopAgent,
 } from './admin-dashboard.mapper.js';
-import {
-  AdminDashboardRepository,
-  type Scope,
-} from './admin-dashboard.repository.js';
+import type { ReportScope } from '../reporting/report-scope.js';
+import { ReportingRepository } from '../reporting/reporting.repository.js';
 import type { DashboardQueryDto } from './dto/dashboard-query.dto.js';
 import type {
   CommissionsDto,
@@ -44,14 +42,14 @@ const COMMISSION_STATUSES = ['PENDING', 'APPROVED', 'PAID'];
 
 interface Context {
   period: ResolvedPeriod;
-  scope: Scope;
+  scope: ReportScope;
 }
 
 /** Admin dashboard (docs/business/admin.md §4). Results cached 60 s per filter set. */
 @Injectable()
 export class AdminDashboardService {
   constructor(
-    private readonly kpiQueries: AdminDashboardRepository,
+    private readonly kpiQueries: ReportingRepository,
     private readonly sections: AdminDashboardSectionsRepository,
     private readonly agents: AgentsService,
     private readonly cache: CacheService,
@@ -102,7 +100,7 @@ export class AdminDashboardService {
     return this.cached('revenue-trend', query, async ({ scope }) => {
       const { timeZone } = this.config.agency;
       const since = startOfMonthsAgo(TREND_MONTHS - 1, new Date(), timeZone);
-      const rows = await this.sections.revenueByMonth(since, timeZone, scope);
+      const rows = await this.kpiQueries.revenueByMonth(since, timeZone, scope);
       const first = localDateAt(since, timeZone);
       return {
         months: fillMonths(monthKeys(first, TREND_MONTHS), rows).map((row) => ({
@@ -116,7 +114,7 @@ export class AdminDashboardService {
 
   topAgents(query: DashboardQueryDto): Promise<TopAgentsDto> {
     return this.cached('top-agents', query, async ({ period, scope }) => ({
-      agents: (await this.sections.topAgents(period, scope, TOP_AGENTS)).map(
+      agents: (await this.kpiQueries.topAgents(period, scope, TOP_AGENTS)).map(
         (row) => toTopAgent(row, scope.currency),
       ),
     }));
@@ -124,7 +122,7 @@ export class AdminDashboardService {
 
   leadSources(query: DashboardQueryDto): Promise<LeadSourcesDto> {
     return this.cached('lead-sources', query, async ({ period, scope }) => ({
-      sources: (await this.sections.leadSources(period, scope)).map((row) =>
+      sources: (await this.kpiQueries.leadSources(period, scope)).map((row) =>
         toLeadSource(row, scope.currency),
       ),
     }));
@@ -132,7 +130,7 @@ export class AdminDashboardService {
 
   commissions(query: DashboardQueryDto): Promise<CommissionsDto> {
     return this.cached('commissions', query, async ({ period, scope }) => {
-      const rows = await this.sections.commissionsByStatus(period, scope);
+      const rows = await this.kpiQueries.commissionsByStatus(period, scope);
       return {
         totals: COMMISSION_STATUSES.map((status) => {
           const row = rows.find((candidate) => candidate.status === status);
@@ -179,7 +177,8 @@ export class AdminDashboardService {
       : null;
     return {
       period: this.period(query, timeZone),
-      scope: { currency, agentProfileId },
+      // The dashboard never filters by deal type.
+      scope: { currency, agentProfileId, dealType: null },
     };
   }
 

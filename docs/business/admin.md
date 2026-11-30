@@ -53,9 +53,9 @@ Status: rules and definitions approved by the owner (2026-11-26).
   - Revenue trend: monthly won value for the last 12 months.
   - Top agents: top 5 by won value in the period (name, deals won, value, win rate).
   - Lead sources: clients and won deals per source.
-  - Commissions: totals for `PENDING`, `APPROVED`, `PAID`.
+  - Commissions: totals for `PENDING`, `APPROVED`, `PAID`, for commissions won in the period (by won date, as in the commissions report).
   - Recent activity: the last 10 audit log entries.
-- All math is done in the database. Results are cached in Redis for 60 seconds, keyed by the filters. Money is returned as strings with the currency.
+- All math is done in the database, by the same reporting layer as the reports (reports.md §1), so the dashboard and the reports always agree. Results are cached in Redis for 60 seconds, keyed by the filters. Money is returned as strings with the currency.
 
 ## 5. Definitions
 

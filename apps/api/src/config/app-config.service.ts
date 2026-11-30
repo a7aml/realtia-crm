@@ -63,6 +63,7 @@ export class AppConfigService {
         'DEFAULT_RENTAL_COMMISSION_RATE',
         { infer: true },
       ),
+      stuckDealDays: this.config.get('STUCK_DEAL_DAYS', { infer: true }),
     };
   }
 
@@ -108,6 +109,8 @@ export interface AgencyConfig {
   /** Percents as decimal strings (commissions.md §1). */
   defaultSaleCommissionRate: string;
   defaultRentalCommissionRate: string;
+  /** Open deals unchanged this long are stuck (reports.md §3). */
+  stuckDealDays: number;
 }
 
 export interface RateLimitConfig {

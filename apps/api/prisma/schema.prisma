@@ -243,6 +243,7 @@ model User {
   commissionsPaid       Commission[]              @relation("CommissionPayer")
   commissionAdjustments CommissionAdjustment[]
   reassignmentJobs      ReassignmentJob[]
+  exports               Export[]
   auditLogs             AuditLog[]
 
   @@index([role, status])
@@ -534,8 +535,8 @@ model Viewing {
   @@index([clientId, scheduledAt])
   @@index([dealId])
   @@index([status, scheduledAt])
-  // Every agent's viewings in a date range (admin calendar).
-  @@index([scheduledAt])
+  // Every agent's viewings in a date range (admin calendar, viewings report).
+  @@index([scheduledAt, status])
   @@map("viewings")
 }
 
@@ -576,6 +577,9 @@ model Deal {
   // (agentId, stage, closedAt) also serves (agentId, stage) queries.
   @@index([agentId, stage, closedAt])
   @@index([stage, closedAt])
+  // Stuck deals: open stages unchanged since a date (reports.md §3).
+  @@index([stage, stageChangedAt])
+  @@index([closedAt])
   @@index([clientId])
   // Other open deals on a property (closing them on WON).
   @@index([propertyId, stage])
@@ -932,4 +936,40 @@ model ReassignmentJob {
   @@index([fromAgentId, status])
   @@index([createdAt])
   @@map("reassignment_jobs")
+}
+
+// ──────────────────────── EXPORTS ────────────────────────
+
+/// A CSV export of a report table (docs/business/reports.md §4).
+enum ExportStatus {
+  QUEUED
+  RUNNING
+  READY
+  FAILED
+  EXPIRED
+}
+
+model Export {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  userId      String       @db.Uuid
+  reportType  String       @db.VarChar(30)
+  // The filters as requested; the job re-checks scope and never trusts them.
+  filters     Json
+  status      ExportStatus @default(QUEUED)
+  rowCount    Int?
+  storageKey  String?      @db.VarChar(500)
+  // An error code (e.g. EXPORT_TOO_LARGE) when FAILED.
+  error       String?      @db.VarChar(100)
+  createdAt   DateTime     @default(now()) @db.Timestamptz(6)
+  completedAt DateTime?    @db.Timestamptz(6)
+  // When the file is deleted (7 days after it is ready).
+  expiresAt   DateTime?    @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // The user's list (newest first) and the hourly rate limit.
+  @@index([userId, createdAt])
+  // The cleanup job: ready files past their expiry.
+  @@index([status, expiresAt])
+  @@map("exports")
 }

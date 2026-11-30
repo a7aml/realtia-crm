@@ -54,6 +54,8 @@ const serverSchema = z.object({
   // sale price, and of the monthly rent (100 = one month).
   DEFAULT_SALE_COMMISSION_RATE: percent('2'),
   DEFAULT_RENTAL_COMMISSION_RATE: percent('100'),
+  // Open deals with no stage change for this many days are stuck (reports.md §3).
+  STUCK_DEAL_DAYS: positiveInt(14),
 });
 
 const dataSchema = z.object({

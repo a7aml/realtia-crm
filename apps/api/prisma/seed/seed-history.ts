@@ -17,6 +17,7 @@ import {
   requireId,
 } from './helpers.js';
 import { generateHistory, type HistoryDeal } from './history-data.js';
+import { generateHistoryViewings } from './history-viewings.js';
 import { createPipelineRecords } from './seed-history-pipeline.js';
 import type { Db, SeedRefs, SeededAgent } from './types.js';
 import { demoImages } from './demo-images.js';
@@ -285,7 +286,10 @@ async function createAuditLogs(db: Db, refs: SeedRefs) {
   });
 }
 
-/** Twelve months of deals per agent, with clients, listings and commissions. */
+/**
+ * Twelve months of deals per agent, with clients, listings, viewings and
+ * commissions.
+ */
 export async function seedHistory(
   db: Db,
   refs: SeedRefs,
@@ -330,6 +334,25 @@ export async function seedHistory(
     created.map(({ id, clientId }) => [keyByClient.get(clientId) ?? '', id]),
   );
   await createPipelineRecords(db, deals, dealIds, now);
+  const dealsByKey = new Map(deals.map((deal) => [deal.key, deal]));
+  await db.viewing.createMany({
+    data: generateHistoryViewings(deals, now).map((viewing) => {
+      const deal = dealsByKey.get(viewing.dealKey);
+      if (!deal) throw new Error(`History deal missing: ${viewing.dealKey}`);
+      return {
+        propertyId: requireId(propertyIds, deal.key),
+        clientId: requireId(clientIds, deal.client.email),
+        agentId: agentAt(refs, deal.agentIndex).profileId,
+        dealId: requireId(dealIds, deal.key),
+        scheduledAt: viewing.scheduledAt,
+        status: viewing.status,
+        rating: viewing.rating,
+        feedback: viewing.feedback,
+        cancelReason: viewing.cancelReason,
+        createdAt: new Date(viewing.scheduledAt.getTime() - 3 * DAY_MS),
+      };
+    }),
+  });
   await createCommissions(db, refs, deals, dealIds, now);
   await createAuditLogs(db, refs);
 }

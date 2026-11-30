@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   Building,
   CalendarDays,
+  ChartColumn,
   Coins,
   FileText,
   Handshake,
@@ -50,6 +51,12 @@ export const AGENT_NAV: NavItem[] = [
     label: "Commissions",
     href: "/commissions",
     icon: Coins,
+    isAvailable: true,
+  },
+  {
+    label: "Reports",
+    href: "/reports",
+    icon: ChartColumn,
     isAvailable: true,
   },
   { label: "Tasks", href: "/tasks", icon: ListChecks, isAvailable: false },
@@ -110,6 +117,12 @@ export const ADMIN_NAV: NavItem[] = [
     label: "Commissions",
     href: "/admin/commissions",
     icon: Coins,
+    isAvailable: true,
+  },
+  {
+    label: "Reports",
+    href: "/admin/reports",
+    icon: ChartColumn,
     isAvailable: true,
   },
   {

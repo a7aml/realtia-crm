@@ -174,6 +174,28 @@ export class CloudinaryStorageAdapter extends StorageService {
     }
   }
 
+  async uploadPrivateFile(
+    folder: string,
+    filePath: string,
+    extension: 'csv',
+  ): Promise<StoredDocument> {
+    if (!STORAGE_FOLDER_PATTERN.test(folder)) {
+      throw new Error(`Invalid storage folder: ${folder}`);
+    }
+    const storageKey = `${this.rootFolder}/${folder}/${randomUUID()}.${extension}`;
+    try {
+      const result = await cloudinary.uploader.upload(filePath, {
+        public_id: storageKey,
+        resource_type: DOCUMENT_RESOURCE_TYPE,
+        type: DELIVERY_TYPE,
+        overwrite: false,
+      });
+      return { storageKey: result.public_id, bytes: result.bytes };
+    } catch {
+      throw storageErrors.unavailable();
+    }
+  }
+
   privateDocumentUrl(storageKey: string, ttlSeconds: number): string {
     return cloudinary.utils.private_download_url(storageKey, '', {
       resource_type: DOCUMENT_RESOURCE_TYPE,
