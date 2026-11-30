@@ -7,7 +7,7 @@ export interface NewAuditLog {
   actorId: string | null;
   action: string;
   entityType: string;
-  entityId: string;
+  entityId: string | null;
   changes: Prisma.InputJsonValue;
   requestId: string | null;
   ipAddress: string | null;

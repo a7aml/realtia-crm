@@ -1,3 +1,4 @@
+import type { AuditService } from '../../audit/audit.service.js';
 import type { AppConfigService } from '../../../config/app-config.service.js';
 import type {
   RefreshTokenRepository,
@@ -5,7 +6,11 @@ import type {
 } from '../repositories/refresh-token.repository.js';
 import { SessionsService } from './sessions.service.js';
 
-const META = { userAgent: 'vitest', ipAddress: '127.0.0.1' };
+const META = {
+  userAgent: 'vitest',
+  ipAddress: '127.0.0.1',
+  requestId: 'req-1',
+};
 const FUTURE = new Date(Date.now() + 60_000);
 
 function storedToken(overrides: Partial<StoredRefreshToken> = {}) {
@@ -34,6 +39,7 @@ function setup(found: StoredRefreshToken | null, rotated = true) {
   const service = new SessionsService(
     tokens as unknown as RefreshTokenRepository,
     config,
+    { record: vi.fn() } as unknown as AuditService,
   );
   return { service, tokens };
 }

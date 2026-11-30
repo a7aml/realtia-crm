@@ -9,7 +9,8 @@ export type AuditSnapshot = Record<string, string | number | boolean | null>;
 export interface AuditEntry {
   action: string;
   entityType: string;
-  entityId: string;
+  /** Null only for a failed sign-in with an unknown email (audit-log.md §2). */
+  entityId: string | null;
   before?: AuditSnapshot | null;
   after?: AuditSnapshot | null;
 }

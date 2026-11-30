@@ -319,11 +319,18 @@ describe('Reassignment (e2e)', () => {
         (await db.client.findUniqueOrThrow({ where: { id: ids.otherClient } }))
           .assignedAgentId,
       ).toBe(agentA.profileId);
-      const actions = (
-        await db.auditLog.findMany({ where: { actorId: adminId } })
-      )
-        .map((l) => l.action)
-        .sort();
+      const actions =
+        // Sign-ins are recorded too (audit-log.md §2); only the changes here.
+        (
+          await db.auditLog.findMany({
+            where: {
+              actorId: adminId,
+              NOT: { action: { startsWith: 'auth.' } },
+            },
+          })
+        )
+          .map((l) => l.action)
+          .sort();
       expect(actions).toEqual([
         'client.reassigned',
         'notification.reassignment',

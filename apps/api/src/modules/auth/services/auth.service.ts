@@ -8,7 +8,7 @@ import {
 } from '../../../common/security/password-hasher.js';
 import { findPasswordProblem } from '../../../common/security/password-policy.js';
 import { generateToken } from '../../../common/security/secure-token.js';
-import { AuditService } from '../../audit/audit.service.js';
+import { type AuditSnapshot, AuditService } from '../../audit/audit.service.js';
 import { UsersService } from '../../users/users.service.js';
 import type { UserCredentials } from '../../users/users.types.js';
 import { authErrors } from '../auth.errors.js';
@@ -99,14 +99,30 @@ export class AuthService implements OnModuleInit {
     meta: SessionMeta,
   ): Promise<AuthSession> {
     await this.loginAttempts.assertNotLocked(input.email);
-    const account = await this.checkCredentials(input, scope);
-    if (!account) {
-      await this.loginAttempts.recordFailure(input.email);
+    const { account, matched } = await this.checkCredentials(input, scope);
+    if (!matched || !account) {
+      await this.securityEvent(
+        'auth.sign_in_failed',
+        account?.id ?? null,
+        meta,
+        {
+          // The typed email, never the password (audit-log.md §2).
+          email: input.email,
+        },
+      );
+      await this.failedAttempt(input.email, account?.id ?? null, meta);
       throw authErrors.invalidCredentials();
     }
     await this.loginAttempts.clear(input.email);
-    assertCanSignIn(account);
+    if (account.status !== UserStatus.ACTIVE) {
+      await this.securityEvent('auth.sign_in_failed', account.id, meta, {
+        email: input.email,
+        reason: 'account_disabled',
+      });
+      throw authErrors.accountDisabled();
+    }
     await this.users.recordSignIn(account.id);
+    await this.securityEvent('auth.signed_in', account.id, meta, { scope });
     return this.startSession(toAuthUser(account), meta);
   }
 
@@ -141,7 +157,7 @@ export class AuthService implements OnModuleInit {
     // A wrong current password counts toward the sign-in lockout (account.md §3).
     await this.loginAttempts.assertNotLocked(account.email);
     if (!(await verifyPassword(account.passwordHash, input.currentPassword))) {
-      await this.loginAttempts.recordFailure(account.email);
+      await this.failedAttempt(account.email, account.id, meta);
       throw authErrors.currentPasswordInvalid();
     }
     if (input.newPassword === input.currentPassword) {
@@ -173,11 +189,43 @@ export class AuthService implements OnModuleInit {
     return this.sessions.end(refreshToken);
   }
 
-  /** The account, only if the password matches and the role fits the page. */
+  /** Counts a failed attempt; the one that locks the account is recorded. */
+  private async failedAttempt(
+    email: string,
+    userId: string | null,
+    meta: SessionMeta,
+  ): Promise<void> {
+    if (await this.loginAttempts.recordFailure(email)) {
+      await this.securityEvent('auth.locked', userId, meta, { email });
+    }
+  }
+
+  /**
+   * A sign-in or lockout row in the audit log (audit-log.md §2), about the
+   * account. Only a successful sign-in names its user as the actor: a failed
+   * attempt may be someone else.
+   */
+  private securityEvent(
+    action: string,
+    userId: string | null,
+    meta: SessionMeta,
+    after: AuditSnapshot,
+  ): Promise<void> {
+    const actorId = action === 'auth.signed_in' ? userId : null;
+    return this.audit.record(
+      { actorId, requestId: meta.requestId, ipAddress: meta.ipAddress },
+      { action, entityType: 'User', entityId: userId, after },
+    );
+  }
+
+  /**
+   * The account behind the email (whatever the password), and whether the
+   * password matches and the role fits the page.
+   */
   private async checkCredentials(
     input: SignInInput,
     scope: SignInScope,
-  ): Promise<UserCredentials | null> {
+  ): Promise<{ account: UserCredentials | null; matched: boolean }> {
     const account = await this.users.findCredentials(input.email);
     const passwordMatches = await verifyPassword(
       account?.passwordHash ?? this.dummyPasswordHash,
@@ -186,7 +234,10 @@ export class AuthService implements OnModuleInit {
     const roleAllowed = account
       ? ROLES_BY_SCOPE[scope].has(account.role)
       : false;
-    return account && passwordMatches && roleAllowed ? account : null;
+    return {
+      account,
+      matched: Boolean(account && passwordMatches && roleAllowed),
+    };
   }
 
   private async startSession(
@@ -198,13 +249,6 @@ export class AuthService implements OnModuleInit {
       this.sessions.start(user.id, meta),
     ]);
     return { user, accessToken, ...session };
-  }
-}
-
-/** Runs only after the password matched, so it reveals nothing to strangers. */
-function assertCanSignIn(account: UserCredentials): void {
-  if (account.status !== UserStatus.ACTIVE) {
-    throw authErrors.accountDisabled();
   }
 }
 
