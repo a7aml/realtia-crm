@@ -6,6 +6,7 @@ import {
 } from '../../common/time/agency-period.js';
 import { AppConfigService } from '../../config/app-config.service.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { AgencySettingsService } from '../settings/agency-settings.service.js';
 import type { ReportScope } from '../reporting/report-scope.js';
 import type { ReportFiltersDto } from './dto/report-query.dto.js';
 import { reportErrors } from './reports.errors.js';
@@ -35,6 +36,7 @@ export class ReportContextService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: AppConfigService,
+    private readonly settings: AgencySettingsService,
   ) {}
 
   async resolve(
@@ -60,7 +62,9 @@ export class ReportContextService {
     if (!isAdmin && ADMIN_ONLY_REPORTS.has(report)) {
       throw new ForbiddenException();
     }
-    const { currency, timeZone, stuckDealDays } = this.config.agency;
+    const { currency, timeZone } = this.config.agency;
+    // An admin sets the threshold (agency-settings.md §3): applies at once.
+    const { stuckDealDays } = await this.settings.current();
     return {
       isAdmin,
       timeZone,

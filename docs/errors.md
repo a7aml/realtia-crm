@@ -294,3 +294,11 @@ The avatar uses the storage codes (`STORAGE_UPLOAD_NOT_FOUND`, `STORAGE_FILE_TYP
 | `AUDIT_LOG_CURSOR_INVALID` | 400 | The `after` cursor is not a row that exists | The row was removed by retention, or the id is wrong; reload from the first page. |
 
 Agents get 403 on every audit log route.
+
+## Agency settings (`apps/api/src/modules/settings/settings.errors.ts`)
+
+| Code | Status | Meaning | Likely cause / fix |
+|---|---|---|---|
+| `SETTINGS_STALE` | 409 | The save was based on an older version | Another admin saved first; reload and make the change again (agency-settings.md §4). |
+
+Field errors (name, rates, stuck days) are the usual `COMMON_VALIDATION_FAILED`; sending `currency` or `timeZone` is refused the same way (they stay in configuration).

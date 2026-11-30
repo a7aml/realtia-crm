@@ -84,6 +84,8 @@ export class ReportsService {
       context.period.end.toISOString(),
       context.scope.agentProfileId ?? 'all',
       context.scope.dealType ?? 'all',
+      // A new stuck threshold shows at once, not after the cache expires.
+      context.stuckDays,
       query.page,
       query.pageSize,
       query.sort ?? '',
