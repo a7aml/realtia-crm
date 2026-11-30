@@ -30,6 +30,7 @@ import { PropertyPhotoManager } from "./property-photo-manager";
 import { RelatedViewings } from "@/features/viewings/components/related-viewings";
 import { PropertyContacts, PropertyFacts } from "./property-sections";
 import { PropertyStatusActions } from "./property-status-actions";
+import { HistoryLink } from "@/features/audit-log/components/history-link";
 
 function BackLink({ mode }: { mode: PropertiesMode }) {
   return (
@@ -143,7 +144,16 @@ export function PropertyDetailView({
   return (
     <div className="flex w-full min-w-0 flex-col gap-8">
       <div className="flex flex-col gap-2">
-        <BackLink mode={mode} />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <BackLink mode={mode} />
+          {mode === "admin" && (
+            <HistoryLink
+              entityType="Property"
+              entityId={data.id}
+              name={data.title}
+            />
+          )}
+        </div>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex flex-col gap-1">
             <div className="flex flex-wrap items-center gap-3">

@@ -124,7 +124,18 @@ export interface ExportItem {
   id: string;
   reportType: ReportType;
   filters: Partial<
-    Record<"period" | "from" | "to" | "agentId" | "dealType", string>
+    Record<
+      | "period"
+      | "from"
+      | "to"
+      | "agentId"
+      | "dealType"
+      | "actorId"
+      | "entityType"
+      | "action"
+      | "entityId",
+      string
+    >
   >;
   status: ExportStatus;
   rowCount: number | null;

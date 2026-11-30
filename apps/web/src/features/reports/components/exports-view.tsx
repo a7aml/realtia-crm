@@ -16,6 +16,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useAgentOptions } from "@/features/agents/hooks/use-agents";
+import { actionLabel, entityLabel } from "@/features/audit-log/labels";
 import { formatCount, formatLogTime } from "@/lib/format";
 import type { StatusTone } from "@/lib/status-colors";
 import { describeReportError, EXPORT_FAILURES } from "../error-messages";
@@ -31,11 +32,16 @@ const STATUS: Record<ExportStatus, { label: string; tone: StatusTone }> = {
   EXPIRED: { label: "Expired", tone: "neutral" },
 };
 
+/** A report's title, or "Audit log" for the audit log export. */
+const exportTitle = (type: string) =>
+  type === "audit-log" ? "Audit log" : (reportInfo(type)?.title ?? type);
+
 const PERIOD_LABELS: Record<string, string> = {
   "this-month": "This month",
   "last-month": "Last month",
   "this-quarter": "This quarter",
   "this-year": "This year",
+  "all-time": "All time",
 };
 const TYPE_LABELS: Record<string, string> = { SALE: "Sale", RENT: "Rent" };
 
@@ -50,6 +56,10 @@ function useFilterSummary(mode: ReportMode) {
     ];
     if (filters.dealType)
       parts.push(TYPE_LABELS[filters.dealType] ?? filters.dealType);
+    // Audit log exports (audit-log.md §6).
+    if (filters.entityType) parts.push(entityLabel(filters.entityType));
+    if (filters.action) parts.push(actionLabel(filters.action));
+    if (filters.actorId === "system") parts.push("System");
     if (mode === "admin" && filters.agentId) {
       parts.push(
         agents.data?.find((agent) => agent.value === filters.agentId)?.label ??
@@ -129,7 +139,7 @@ export function ExportsView({ mode }: { mode: ReportMode }) {
             {query.data.map((item) => (
               <TableRow key={item.id}>
                 <TableCell className="font-medium">
-                  {reportInfo(item.reportType)?.title ?? item.reportType}
+                  {exportTitle(item.reportType)}
                 </TableCell>
                 <TableCell className="text-muted-foreground">
                   {summarize(item.filters)}
@@ -149,7 +159,7 @@ export function ExportsView({ mode }: { mode: ReportMode }) {
                       variant="outline"
                       onClick={() => onDownload(item.id)}
                       disabled={download.isPending}
-                      aria-label={`Download ${reportInfo(item.reportType)?.title ?? item.reportType} export`}
+                      aria-label={`Download ${exportTitle(item.reportType)} export`}
                     >
                       <Download aria-hidden="true" />
                       Download

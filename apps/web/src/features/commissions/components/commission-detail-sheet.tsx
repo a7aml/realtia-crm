@@ -49,6 +49,7 @@ import {
   type CommissionsMode,
   personName,
 } from "../types";
+import { HistoryLink } from "@/features/audit-log/components/history-link";
 
 const AMOUNT = /^\d{1,12}(\.\d{1,2})?$/;
 const ACTIONS: Record<string, string> = {
@@ -285,6 +286,13 @@ function Body({
   const dealBase = mode === "admin" ? "/admin/deals" : "/deals";
   return (
     <div className="flex flex-col gap-6 px-4 pb-6">
+      {mode === "admin" && (
+        <HistoryLink
+          entityType="Commission"
+          entityId={commission.id}
+          name={`Commission on ${commission.deal.propertyTitle}`}
+        />
+      )}
       <Rows
         rows={[
           {

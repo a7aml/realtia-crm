@@ -47,6 +47,7 @@ import { DealContract } from "./deal-contract";
 import { DealOffers } from "./deal-offers";
 import { useForwardMove } from "./deal-move-menu";
 import { DealStageDialogs, type StageAction } from "./deal-stage-dialogs";
+import { HistoryLink } from "@/features/audit-log/components/history-link";
 
 const LINK_CLASS =
   "rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50";
@@ -408,7 +409,16 @@ export function DealDetailView({ id, mode }: { id: string; mode: DealsMode }) {
   return (
     <div className="flex w-full flex-col gap-8">
       <div className="flex flex-col gap-2">
-        <BackLink mode={mode} />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <BackLink mode={mode} />
+          {mode === "admin" && (
+            <HistoryLink
+              entityType="Deal"
+              entityId={data.id}
+              name={data.property.title}
+            />
+          )}
+        </div>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex flex-col gap-1">
             <div className="flex flex-wrap items-center gap-3">

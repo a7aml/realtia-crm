@@ -30,6 +30,7 @@ import { ClientFormSheet } from "./client-form-sheet";
 import { ClientPreferencesSheet } from "./client-preferences-sheet";
 import { ClientStatusActions } from "./client-status-actions";
 import { RelatedViewings } from "@/features/viewings/components/related-viewings";
+import { HistoryLink } from "@/features/audit-log/components/history-link";
 
 function Section({
   id,
@@ -269,7 +270,16 @@ export function ClientDetailView({
   return (
     <div className="flex w-full flex-col gap-8">
       <div className="flex flex-col gap-2">
-        <BackLink mode={mode} />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <BackLink mode={mode} />
+          {mode === "admin" && (
+            <HistoryLink
+              entityType="Client"
+              entityId={data.id}
+              name={clientName(data)}
+            />
+          )}
+        </div>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-semibold">{clientName(data)}</h1>
