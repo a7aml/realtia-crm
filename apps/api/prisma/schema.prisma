@@ -218,7 +218,8 @@ model User {
   firstName          String     @db.VarChar(100)
   lastName           String     @db.VarChar(100)
   phone              String?    @db.VarChar(30)
-  avatarUrl          String?
+  // The profile photo in storage (account.md §2); delivered resized.
+  avatarStorageKey   String?    @db.VarChar(500)
   emailVerifiedAt    DateTime?  @db.Timestamptz(6)
   lastLoginAt        DateTime?  @db.Timestamptz(6)
   createdAt          DateTime   @default(now()) @db.Timestamptz(6)
