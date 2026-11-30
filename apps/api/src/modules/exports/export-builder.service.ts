@@ -15,11 +15,19 @@ import { ReportingRepository } from '../reporting/reporting.repository.js';
 import { ReportFiltersDto } from '../reports/dto/report-query.dto.js';
 import { ReportContextService } from '../reports/report-context.service.js';
 import {
+  type Cell,
   REPORT_TABLES,
   REPORT_TYPES,
   type ReportType,
-  type TableRows,
+  type TableColumn,
 } from '../reports/report-tables.js';
+import { AuditLogRepository } from '../audit-log/audit-log.repository.js';
+import { AuditLogService, toEntry } from '../audit-log/audit-log.service.js';
+import {
+  type AuditEntryDto,
+  AuditLogFiltersDto,
+} from '../audit-log/dto/audit-log.dto.js';
+import { AUDIT_LOG_EXPORT } from './export-types.js';
 import { csvHeader, csvRows, UTF8_BOM } from './csv.js';
 import { ExportErrorCode } from './exports.errors.js';
 
@@ -57,6 +65,8 @@ export class ExportBuilder {
     private readonly figures: ReportingRepository,
     private readonly rows: ReportRowsRepository,
     private readonly storage: StorageService,
+    private readonly auditLog: AuditLogService,
+    private readonly auditLogs: AuditLogRepository,
   ) {}
 
   /**
@@ -122,52 +132,32 @@ export class ExportBuilder {
     record: { userId: string; reportType: string; filters: unknown },
     file: string,
   ): Promise<number> {
-    if (!(REPORT_TYPES as readonly string[]).includes(record.reportType)) {
-      throw new ExportRefused(ExportErrorCode.INVALID_FILTERS);
-    }
-    const type = record.reportType as ReportType;
-    const filters = plainToInstance(ReportFiltersDto, record.filters ?? {});
-    if (
-      validateSync(filters, { whitelist: true, forbidNonWhitelisted: true })
-        .length > 0
-    ) {
-      throw new ExportRefused(ExportErrorCode.INVALID_FILTERS);
-    }
-    // §4: the role and agent scope are worked out again, from the user now.
-    const context = await this.contexts
-      .resolve(record.userId, type, filters)
-      .catch((error: unknown) => {
-        if (error instanceof ForbiddenException) {
-          throw new ExportRefused(ExportErrorCode.FORBIDDEN);
-        }
-        if (error instanceof AppException) {
-          throw new ExportRefused(ExportErrorCode.INVALID_FILTERS);
-        }
-        throw error;
-      });
-    const spec = REPORT_TABLES[type];
-    const now = new Date();
+    const source = await this.sourceOf(record).catch((error: unknown) => {
+      // §4: the role and scope are worked out again, from the user now.
+      if (error instanceof ForbiddenException) {
+        throw new ExportRefused(ExportErrorCode.FORBIDDEN);
+      }
+      if (error instanceof AppException) {
+        throw new ExportRefused(ExportErrorCode.INVALID_FILTERS);
+      }
+      throw error;
+    });
     const out = createWriteStream(file, { encoding: 'utf8' });
     const write = async (chunk: string) => {
       if (!out.write(chunk)) await once(out, 'drain');
     };
     try {
-      await write(UTF8_BOM + csvHeader(spec.columns));
+      await write(UTF8_BOM + csvHeader(source.columns));
       let after: string | null = null;
       let count = 0;
       for (;;) {
-        const batch: TableRows = await spec.fetch(
-          { rows: this.rows, figures: this.figures },
-          context,
-          { kind: 'cursor', after, limit: EXPORT_BATCH_SIZE },
-          now,
-        );
+        const batch: Batch = await source.next(after, EXPORT_BATCH_SIZE);
         if (batch.rows.length === 0) break;
         count += batch.rows.length;
         if (count > MAX_EXPORT_ROWS) {
           throw new ExportRefused(ExportErrorCode.TOO_LARGE);
         }
-        await write(csvRows(batch.rows, spec.columns, context.timeZone));
+        await write(csvRows(batch.rows, source.columns, source.timeZone));
         if (!batch.lastId) break;
         after = batch.lastId;
       }
@@ -180,6 +170,62 @@ export class ExportBuilder {
     }
   }
 
+  /** The rows to write: a report table, or the audit log (admins only). */
+  private async sourceOf(record: {
+    userId: string;
+    reportType: string;
+    filters: unknown;
+  }): Promise<ExportSource> {
+    if (record.reportType === AUDIT_LOG_EXPORT) {
+      return this.auditLogSource(record.userId, record.filters);
+    }
+    if (!(REPORT_TYPES as readonly string[]).includes(record.reportType)) {
+      throw new ExportRefused(ExportErrorCode.INVALID_FILTERS);
+    }
+    const type = record.reportType as ReportType;
+    const filters = validFilters(ReportFiltersDto, record.filters);
+    const context = await this.contexts.resolve(record.userId, type, filters);
+    const spec = REPORT_TABLES[type];
+    const now = new Date();
+    return {
+      columns: spec.columns,
+      timeZone: context.timeZone,
+      next: (after, limit) =>
+        spec.fetch(
+          { rows: this.rows, figures: this.figures },
+          context,
+          { kind: 'cursor', after, limit },
+          now,
+        ),
+    };
+  }
+
+  private async auditLogSource(
+    userId: string,
+    stored: unknown,
+  ): Promise<ExportSource> {
+    const filters = validFilters(AuditLogFiltersDto, stored);
+    // Only the role matters here (admins); the period is the audit log's own.
+    const context = await this.contexts.resolve(
+      userId,
+      AUDIT_LOG_EXPORT,
+      plainToInstance(ReportFiltersDto, {}),
+    );
+    const filter = await this.auditLog.filterOf(filters);
+    return {
+      columns: AUDIT_LOG_COLUMNS,
+      timeZone: context.timeZone,
+      next: async (after, limit) => {
+        const rows = await this.auditLogs.list(filter, after, limit);
+        const names = await this.auditLogs.recordNames(rows);
+        return {
+          rows: rows.map((row) => auditLogCells(toEntry(row, names))),
+          lastId: rows.length === limit ? (rows.at(-1)?.id ?? null) : null,
+        };
+      },
+    };
+  }
+
   private async fail(exportId: string, code: ExportErrorCode): Promise<void> {
     await this.prisma.export.updateMany({
       where: { id: exportId, status: ExportStatus.RUNNING },
@@ -190,4 +236,60 @@ export class ExportBuilder {
       },
     });
   }
+}
+
+type Batch = { rows: Record<string, Cell>[]; lastId: string | null };
+
+/** Where an export's rows come from, in cursor batches. */
+interface ExportSource {
+  columns: TableColumn[];
+  timeZone: string;
+  next(after: string | null, limit: number): Promise<Batch>;
+}
+
+/** Stored filters are re-validated, never trusted (reports.md §4). */
+function validFilters<T extends object>(dto: new () => T, stored: unknown): T {
+  const filters = plainToInstance(dto, stored ?? {});
+  if (
+    validateSync(filters, { whitelist: true, forbidNonWhitelisted: true })
+      .length > 0
+  ) {
+    throw new ExportRefused(ExportErrorCode.INVALID_FILTERS);
+  }
+  return filters;
+}
+
+/** audit-log.md §6: one row per entry; before/after as JSON text. */
+export const AUDIT_LOG_COLUMNS: TableColumn[] = [
+  { key: 'createdAt', header: 'Time', kind: 'date' },
+  { key: 'actor', header: 'Actor' },
+  { key: 'actorRole', header: 'Actor role' },
+  { key: 'action', header: 'Action' },
+  { key: 'entityType', header: 'Record type' },
+  { key: 'entityId', header: 'Record id' },
+  { key: 'recordName', header: 'Record' },
+  { key: 'ipAddress', header: 'IP address' },
+  { key: 'requestId', header: 'Request id' },
+  { key: 'before', header: 'Before' },
+  { key: 'after', header: 'After' },
+];
+
+const json = (value: Record<string, unknown> | null): Cell =>
+  value ? JSON.stringify(value) : null;
+
+export function auditLogCells(entry: AuditEntryDto): Record<string, Cell> {
+  return {
+    id: entry.id,
+    createdAt: new Date(entry.createdAt),
+    actor: entry.actor?.name ?? 'System',
+    actorRole: entry.actor?.role ?? null,
+    action: entry.action,
+    entityType: entry.entityType,
+    entityId: entry.entityId,
+    recordName: entry.record?.name ?? null,
+    ipAddress: entry.ipAddress,
+    requestId: entry.requestId,
+    before: json(entry.before),
+    after: json(entry.after),
+  };
 }

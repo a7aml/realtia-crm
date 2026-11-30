@@ -15,6 +15,17 @@ export enum ExportErrorCode {
 }
 
 export const exportErrors = {
+  /** A filter that does not belong to this export type (request time). */
+  filtersInvalid: (fields: string[]) =>
+    new AppException({
+      code: ExportErrorCode.INVALID_FILTERS,
+      status: HttpStatus.BAD_REQUEST,
+      message: 'These filters do not apply to this export.',
+      details: fields.map((field) => ({
+        field,
+        message: 'Not a filter of this export',
+      })),
+    }),
   notFound: () =>
     new AppException({
       code: ExportErrorCode.NOT_FOUND,

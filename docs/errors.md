@@ -261,6 +261,7 @@ An agent asking for the agent performance report gets 403; an unknown report nam
 
 | Code | Status | Meaning | Likely cause / fix |
 |---|---|---|---|
+| `EXPORT_INVALID_FILTERS` | 400 | A filter that does not belong to this export type (request time) | Audit filters only for `audit-log`; agent and deal type only for reports. `details` lists the fields. Also stored on a `FAILED` export (below). |
 | `EXPORT_RATE_LIMITED` | 429 | The user requested 5 exports in the last hour | Wait, then try again (reports.md §4). |
 | `EXPORT_NOT_FOUND` | 404 | No export with this id **for this user** | Someone else's export is "not found", never "forbidden". |
 | `EXPORT_NOT_READY` | 409 | Download asked while the export is queued, building or failed | Wait for `READY` (the exports page refreshes on its own). |
@@ -284,3 +285,12 @@ Stored on a `FAILED` export (`error` column), never returned by a request:
 | `ACCOUNT_SESSION_NOT_FOUND` | 404 | Signing out a session that is not yours or already ended | Reload the sessions list. |
 
 The avatar uses the storage codes (`STORAGE_UPLOAD_NOT_FOUND`, `STORAGE_FILE_TYPE_NOT_ALLOWED`, `STORAGE_FILE_TOO_LARGE` with a 5 MB limit). Password change keeps `AUTH_CURRENT_PASSWORD_INVALID`, `AUTH_PASSWORD_UNCHANGED`, `AUTH_WEAK_PASSWORD`, and now also `AUTH_TOO_MANY_ATTEMPTS` after repeated wrong current passwords.
+
+## Audit log (`apps/api/src/modules/audit-log/audit-log.errors.ts`)
+
+| Code | Status | Meaning | Likely cause / fix |
+|---|---|---|---|
+| `AUDIT_LOG_INVALID_PERIOD` | 400 | Custom period without both dates, or upside down | Send `from` and `to` (YYYY-MM-DD), in order. |
+| `AUDIT_LOG_CURSOR_INVALID` | 400 | The `after` cursor is not a row that exists | The row was removed by retention, or the id is wrong; reload from the first page. |
+
+Agents get 403 on every audit log route.

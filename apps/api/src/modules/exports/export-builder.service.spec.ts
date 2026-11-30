@@ -1,3 +1,5 @@
+import type { AuditLogRepository } from '../audit-log/audit-log.repository.js';
+import type { AuditLogService } from '../audit-log/audit-log.service.js';
 import { readFile } from 'node:fs/promises';
 import { ForbiddenException } from '@nestjs/common';
 import type { StorageService } from '../../common/storage/storage.service.js';
@@ -80,6 +82,8 @@ function setup(total: number, resolve?: () => Promise<ReportContext>) {
     {} as ReportingRepository,
     rows as unknown as ReportRowsRepository,
     storage as unknown as StorageService,
+    {} as AuditLogService,
+    {} as AuditLogRepository,
   );
   return { builder, updates, uploaded, storage, rows };
 }
