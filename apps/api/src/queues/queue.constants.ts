@@ -14,6 +14,7 @@ export const PipelineJobName = {
   EXPIRE_OFFERS: 'expire-offers',
   CONTRACT_LIFECYCLE: 'contract-lifecycle',
   REASSIGN: 'reassign',
+  AUDIT_RETENTION: 'audit-retention',
 } as const;
 
 /** A queued reassignment (reassignment.md §3): the job row to run. */
@@ -41,6 +42,9 @@ export const EXPORT_CLEANUP_CRON = '30 3 * * *';
 
 /** contracts.md decisions: the rental jobs run once a day (06:00 agency time). */
 export const CONTRACT_LIFECYCLE_CRON = '0 6 * * *';
+
+/** audit-log.md §7: old audit rows are pruned daily (04:00 agency time). */
+export const AUDIT_RETENTION_CRON = '0 4 * * *';
 
 /** offers.md decisions: the expiry job runs every 15 minutes. */
 export const EXPIRE_OFFERS_EVERY_MS = 15 * 60_000;

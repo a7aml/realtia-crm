@@ -29,6 +29,7 @@ import { ReassignmentModule } from './modules/reassignment/reassignment.module.j
 import { ReportsModule } from './modules/reports/reports.module.js';
 import { ExportsModule } from './modules/exports/exports.module.js';
 import { AccountModule } from './modules/account/account.module.js';
+import { AuditLogModule } from './modules/audit-log/audit-log.module.js';
 import { AgentDashboardModule } from './modules/agent-dashboard/agent-dashboard.module.js';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from './modules/auth/guards/roles.guard.js';
@@ -67,6 +68,7 @@ import { RolesGuard } from './modules/auth/guards/roles.guard.js';
     ReportsModule,
     ExportsModule,
     AccountModule,
+    AuditLogModule,
     AgentDashboardModule,
     // Feature APIs live under /api (the path the web app forwards); health
     // probes stay at the root. Add each new feature module here.
@@ -90,6 +92,7 @@ import { RolesGuard } from './modules/auth/guards/roles.guard.js';
           ReportsModule,
           ExportsModule,
           AccountModule,
+          AuditLogModule,
           AgentDashboardModule,
         ],
       },
