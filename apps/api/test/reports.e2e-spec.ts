@@ -13,6 +13,7 @@ import { ReportRowsRepository } from '../src/modules/reporting/report-rows.repos
 import { ReportingRepository } from '../src/modules/reporting/reporting.repository.js';
 import { ReportContextService } from '../src/modules/reports/report-context.service.js';
 import { FakeStorage } from './support/fake-storage.js';
+import { testLeadSourceId } from './support/lead-source.js';
 import {
   createTestApp,
   resetState,
@@ -94,6 +95,7 @@ describe('Reports and CSV export (e2e)', () => {
     });
     const client = await context.prisma.client.create({
       data: {
+        leadSourceId: await testLeadSourceId(context.prisma),
         firstName: 'Client',
         lastName: title,
         phone: `+6591${String(value).slice(0, 6).padStart(6, '0')}`,

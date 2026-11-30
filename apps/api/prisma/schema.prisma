@@ -291,9 +291,6 @@ model AgentProfile {
   userId               String   @unique @db.Uuid
   licenseNumber        String?  @unique @db.VarChar(50)
   bio                  String?  @db.Text
-  // Deprecated: copied into saleCommissionRate and no longer read; dropped
-  // in a later migration (commissions.md decisions).
-  commissionRate       Decimal? @db.Decimal(5, 2)
   // % of the final sale price, and % of the monthly rent (commissions.md §1).
   saleCommissionRate   Decimal? @db.Decimal(5, 2)
   rentalCommissionRate Decimal? @db.Decimal(5, 2)
@@ -335,7 +332,8 @@ model Client {
   id              String       @id @default(uuid(7)) @db.Uuid
   userId          String?      @unique @db.Uuid
   assignedAgentId String?      @db.Uuid
-  leadSourceId    String?      @db.Uuid
+  // Every client has a source (lead-sources.md §3); "Other" when unsure.
+  leadSourceId    String       @db.Uuid
   firstName       String       @db.VarChar(100)
   lastName        String       @db.VarChar(100)
   email           String?      @db.VarChar(255)
@@ -350,7 +348,7 @@ model Client {
 
   user            User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
   assignedAgent   AgentProfile?     @relation(fields: [assignedAgentId], references: [id], onDelete: SetNull)
-  leadSource      LeadSource?       @relation(fields: [leadSourceId], references: [id], onDelete: SetNull)
+  leadSource      LeadSource        @relation(fields: [leadSourceId], references: [id], onDelete: Restrict)
   preference      ClientPreference?
   savedProperties SavedProperty[]
   viewings        Viewing[]

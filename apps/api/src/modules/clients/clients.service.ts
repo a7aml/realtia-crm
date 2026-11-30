@@ -117,19 +117,20 @@ export class ClientsService {
       async (before, tx) => {
         const changes: Partial<ClientFields> = { ...input };
         // lead-sources.md §3: an edited client keeps or gets a source.
-        const source =
-          changes.leadSourceId === undefined
-            ? before.leadSource?.id
-            : changes.leadSourceId;
-        if (!source) throw clientErrors.leadSourceRequired();
+        // A PATCH may send null to clear it, which is refused.
+        const requested = input.leadSourceId as string | null | undefined;
+        if (requested === null) {
+          throw clientErrors.leadSourceRequired();
+        }
         await this.assertWritable(
           {
             email: changes.email === undefined ? before.email : changes.email,
             phone: changes.phone === undefined ? before.phone : changes.phone,
           },
           id,
-          changes.leadSourceId !== before.leadSource?.id
-            ? (changes.leadSourceId ?? null)
+          changes.leadSourceId !== undefined &&
+            changes.leadSourceId !== before.leadSource.id
+            ? changes.leadSourceId
             : null,
         );
         await this.clients.update(id, changes, tx);

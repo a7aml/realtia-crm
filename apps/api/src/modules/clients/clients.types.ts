@@ -46,7 +46,7 @@ export interface ClientRecord extends ClientAgentRow {
   lostReason: string | null;
   notes: string | null;
   hasPortalAccount: boolean;
-  leadSource: { id: string; name: string } | null;
+  leadSource: { id: string; name: string };
   preferences: PreferenceValues | null;
   createdAt: Date;
   updatedAt: Date;
@@ -60,7 +60,7 @@ export interface ClientListRow extends ClientAgentRow {
   phone: string | null;
   intent: ClientIntent;
   status: ClientStatus;
-  leadSourceName: string | null;
+  leadSourceName: string;
   createdAt: Date;
 }
 
@@ -85,7 +85,7 @@ export interface ClientFields {
   email: string | null;
   phone: string | null;
   intent: ClientIntent;
-  leadSourceId: string | null;
+  leadSourceId: string;
   notes: string | null;
 }
 

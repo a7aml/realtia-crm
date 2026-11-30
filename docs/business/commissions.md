@@ -55,7 +55,7 @@ PENDING / APPROVED → CANCELLED
 ## Decisions
 
 - **Default rates:** sale `2.00`, rental `100.00` (one month's rent).
-- **Old rate column:** `commissionRate` is copied into `saleCommissionRate` and no longer read. It is dropped in a later, separate migration (expand → migrate → contract, database_rules §6.3).
+- **Old rate column:** `commissionRate` was copied into `saleCommissionRate`, then dropped in a separate cleanup migration (expand → migrate → contract, database_rules §6.3).
 - **Existing commissions** keep their amounts; their basis is filled in from the deal type and their won date from the deal.
 - **Adjustments** are stored in a `commission_adjustments` table (the detail sheet and later reports read them directly), and each is also in the `AuditLog`. The **status history** shown in the detail sheet is read from the `AuditLog`.
 - A **0% rate** creates a commission of `0` (amounts may be 0).

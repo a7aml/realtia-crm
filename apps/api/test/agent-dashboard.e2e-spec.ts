@@ -17,6 +17,7 @@ import type {
   DueTasksDto,
   TodayViewingsDto,
 } from '../src/modules/agent-dashboard/dto/agent-dashboard-responses.dto.js';
+import { testLeadSourceId } from './support/lead-source.js';
 import {
   createTestApp,
   resetState,
@@ -142,6 +143,7 @@ describe('Agent dashboard (e2e)', () => {
     return (
       await db().client.create({
         data: {
+          leadSourceId: await testLeadSourceId(db()),
           firstName: 'Client',
           lastName: phone.slice(-2),
           phone,

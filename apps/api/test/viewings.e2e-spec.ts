@@ -4,6 +4,7 @@ import {
   PropertyStatus,
   UserRole,
 } from '../src/generated/prisma/client.js';
+import { testLeadSourceId } from './support/lead-source.js';
 import {
   createTestApp,
   resetState,
@@ -107,6 +108,7 @@ describe('Viewings (e2e)', () => {
   async function client(agent: TestAgent, phone: string, status: ClientStatus) {
     const row = await context.prisma.client.create({
       data: {
+        leadSourceId: await testLeadSourceId(context.prisma),
         firstName: 'Client',
         lastName: phone.slice(-3),
         phone,

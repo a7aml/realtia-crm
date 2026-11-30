@@ -70,7 +70,7 @@ export function toAuditSnapshot(client: ClientRecord): AuditSnapshot {
     intent: client.intent,
     status: client.status,
     lostReason: client.lostReason,
-    leadSourceId: client.leadSource?.id ?? null,
+    leadSourceId: client.leadSource.id,
     assignedAgentId: client.agentId,
     preferences: preferences ? JSON.stringify(preferences) : null,
   };

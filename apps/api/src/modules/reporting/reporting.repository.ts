@@ -44,8 +44,8 @@ export interface TopAgentRow {
 }
 
 export interface LeadSourceRow {
-  id: string | null;
-  name: string | null;
+  id: string;
+  name: string;
   clients: number;
   wonDeals: number;
   wonValue: string;
@@ -247,11 +247,9 @@ export class ReportingRepository {
       )
       SELECT ls.id, ls.name, coalesce(n.clients, 0)::int AS clients,
              coalesce(w.won_deals, 0)::int AS "wonDeals", coalesce(w.won_value, 0)::text AS "wonValue"
-      FROM (SELECT id, name, "sortOrder" FROM lead_sources
-            UNION ALL SELECT NULL, NULL, 2147483647) ls
-      LEFT JOIN new_clients n ON n.source IS NOT DISTINCT FROM ls.id
-      LEFT JOIN won w ON w.source IS NOT DISTINCT FROM ls.id
-      WHERE ls.id IS NOT NULL OR n.clients IS NOT NULL OR w.won_deals IS NOT NULL
+      FROM lead_sources ls
+      LEFT JOIN new_clients n ON n.source = ls.id
+      LEFT JOIN won w ON w.source = ls.id
       ORDER BY 3 DESC, 4 DESC, ls."sortOrder", 2`;
   }
 
