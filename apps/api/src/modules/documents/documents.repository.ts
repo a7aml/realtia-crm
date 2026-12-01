@@ -5,29 +5,13 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import type { DbClient } from '../../prisma/transaction-runner.js';
 import type { RecordScope } from '../access/record-scope.js';
 import { SHARED_STATUSES } from '../properties/property-status.machine.js';
+import { RECORD_COLUMN } from '../access/linked-records.js';
 import {
   type DocumentFilter,
   type DocumentRow,
-  type RecordRow,
   type RecordType,
   SENSITIVE_TYPES,
 } from './documents.types.js';
-
-/** The document column that points at each record type. */
-export const RECORD_COLUMN = {
-  CLIENT: 'clientId',
-  OWNER: 'ownerId',
-  PROPERTY: 'propertyId',
-  DEAL: 'dealId',
-} as const satisfies Record<RecordType, string>;
-
-// Allowlisted table names (security rules §3: no user strings in SQL).
-const RECORD_TABLE: Record<RecordType, Prisma.Sql> = {
-  CLIENT: Prisma.sql`clients`,
-  OWNER: Prisma.sql`owners`,
-  PROPERTY: Prisma.sql`properties`,
-  DEAL: Prisma.sql`deals`,
-};
 
 const RECORD_SQL_COLUMN: Record<RecordType, Prisma.Sql> = {
   CLIENT: Prisma.sql`doc."clientId"`,
@@ -135,45 +119,6 @@ function conditions(filter: DocumentFilter, scope: RecordScope): Prisma.Sql {
 @Injectable()
 export class DocumentsRepository {
   constructor(private readonly prisma: PrismaService) {}
-
-  /** The record, deleted or not, or null when there is none. */
-  async findRecord(type: RecordType, id: string): Promise<RecordRow | null> {
-    const rows = await this.prisma.$queryRaw<Omit<RecordRow, 'type'>[]>(
-      type === 'CLIENT' || type === 'OWNER'
-        ? Prisma.sql`
-            SELECT id, "assignedAgentId" AS "agentProfileId",
-                   false AS "sharedListing", NULL::uuid AS "listingAgentId",
-                   "deletedAt" IS NOT NULL AS deleted
-            FROM ${RECORD_TABLE[type]} WHERE id = ${id}::uuid`
-        : type === 'PROPERTY'
-          ? Prisma.sql`
-            SELECT id, "agentId" AS "agentProfileId",
-                   ("deletedAt" IS NULL AND status IN (${SHARED})) AS "sharedListing",
-                   NULL::uuid AS "listingAgentId",
-                   "deletedAt" IS NOT NULL AS deleted
-            FROM properties WHERE id = ${id}::uuid`
-          : Prisma.sql`
-            SELECT d.id, d."agentId" AS "agentProfileId",
-                   false AS "sharedListing", p."agentId" AS "listingAgentId",
-                   d."deletedAt" IS NOT NULL AS deleted
-            FROM deals d JOIN properties p ON p.id = d."propertyId"
-            WHERE d.id = ${id}::uuid`,
-    );
-    const row = rows[0];
-    return row ? { ...row, type } : null;
-  }
-
-  /** Locks the record until the transaction ends (the 50-file limit). */
-  async lockRecord(
-    type: RecordType,
-    id: string,
-    db: DbClient,
-  ): Promise<{ deleted: boolean } | null> {
-    const rows = await db.$queryRaw<{ deleted: boolean }[]>`
-      SELECT "deletedAt" IS NOT NULL AS deleted
-      FROM ${RECORD_TABLE[type]} WHERE id = ${id}::uuid FOR UPDATE`;
-    return rows[0] ?? null;
-  }
 
   countLive(type: RecordType, id: string, db: DbClient): Promise<number> {
     return db.document.count({

@@ -1,8 +1,9 @@
 import { DocumentType } from '../../generated/prisma/client.js';
 
-/** The records a document can belong to (documents.md §1). */
-export const RECORD_TYPES = ['CLIENT', 'OWNER', 'PROPERTY', 'DEAL'] as const;
-export type RecordType = (typeof RECORD_TYPES)[number];
+import type { LinkedRecord } from '../access/linked-records.js';
+
+export { RECORD_TYPES, type RecordType } from '../access/linked-records.js';
+import type { RecordType } from '../access/linked-records.js';
 
 /** Only the record's agent and admins see these (documents.md §2). */
 export const SENSITIVE_TYPES: readonly DocumentType[] = [
@@ -20,18 +21,8 @@ export const RESTORE_WINDOW_DAYS = 30;
 /** Longest display name kept for a file. */
 export const MAX_FILE_NAME_LENGTH = 120;
 
-/** A record as documents see it: who owns it and who else may read it. */
-export interface RecordRow {
-  type: RecordType;
-  id: string;
-  /** The record's agent profile (null when unassigned). */
-  agentProfileId: string | null;
-  /** A shared listing (properties.md §1): other agents can read it. */
-  sharedListing: boolean;
-  /** For a deal: the listing agent of its property. */
-  listingAgentId: string | null;
-  deleted: boolean;
-}
+/** A record as documents see it (owner, readers). */
+export type RecordRow = LinkedRecord;
 
 /** A document with what the lists and the access checks need. */
 export interface DocumentRow {

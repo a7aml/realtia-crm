@@ -17,6 +17,7 @@ import {
   TransactionRunner,
 } from '../../prisma/transaction-runner.js';
 import { AccessService } from '../access/access.service.js';
+import { LinkedRecords } from '../access/linked-records.js';
 import { AuditService } from '../audit/audit.service.js';
 import type {
   DocumentDto,
@@ -93,6 +94,7 @@ export class DocumentsService {
   constructor(
     private readonly documents: DocumentsRepository,
     private readonly access: AccessService,
+    private readonly records: LinkedRecords,
     private readonly storage: StorageService,
     private readonly audit: AuditService,
     private readonly transactions: TransactionRunner,
@@ -342,7 +344,7 @@ export class DocumentsService {
     const recordType = doc.recordType!;
     const recordId = doc.recordId!;
     await this.transactions.run(async (tx) => {
-      const record = await this.documents.lockRecord(recordType, recordId, tx);
+      const record = await this.records.lock(recordType, recordId, tx);
       if (!record || record.deleted) throw documentErrors.restoreNotAllowed();
       const count = await this.documents.countLive(recordType, recordId, tx);
       if (count >= MAX_DOCUMENTS_PER_RECORD)
@@ -377,7 +379,7 @@ export class DocumentsService {
     type: RecordType,
     id: string,
   ): Promise<boolean> {
-    const record = await this.documents.findRecord(type, id);
+    const record = await this.records.find(type, id);
     if (
       !record ||
       record.deleted ||
@@ -393,7 +395,7 @@ export class DocumentsService {
     id: string,
     tx: DbClient,
   ): Promise<void> {
-    const record = await this.documents.lockRecord(type, id, tx);
+    const record = await this.records.lock(type, id, tx);
     if (!record || record.deleted) throw documentErrors.recordNotFound();
   }
 

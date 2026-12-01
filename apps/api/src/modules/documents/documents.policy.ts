@@ -1,4 +1,5 @@
 import type { DocumentType } from '../../generated/prisma/client.js';
+import { recordAccess } from '../access/linked-records.js';
 import type { RecordScope } from '../access/record-scope.js';
 import {
   type DocumentRow,
@@ -42,17 +43,12 @@ export const documentsPolicy = {
 
   /** An admin, or the agent the record belongs to. */
   ownsRecord(viewer: Viewer, agentProfileId: string | null): boolean {
-    return isAdmin(viewer) || agentProfileId === myProfile(viewer);
+    return recordAccess.owns(viewer.scope, agentProfileId);
   },
 
   /** Owned, a shared listing, or a deal on the viewer's listing. */
   readsRecord(viewer: Viewer, record: Readable): boolean {
-    if (documentsPolicy.ownsRecord(viewer, record.agentProfileId)) return true;
-    return (
-      record.sharedListing ||
-      (record.listingAgentId !== null &&
-        record.listingAgentId === myProfile(viewer))
-    );
+    return recordAccess.reads(viewer.scope, record);
   },
 
   /**
