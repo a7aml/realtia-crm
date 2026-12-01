@@ -47,6 +47,20 @@ export class TestBrowser {
       .attach(field, file, fileName);
   }
 
+  /** A multipart upload of one file with extra form fields. */
+  uploadWith(
+    path: string,
+    file: Buffer,
+    fileName: string,
+    fields: Record<string, string>,
+  ) {
+    let call = this.agent.post(path).set(CSRF_HEADER, this.csrfToken);
+    for (const [name, value] of Object.entries(fields)) {
+      call = call.field(name, value);
+    }
+    return call.attach('file', file, fileName);
+  }
+
   signIn(email: string, password: string, path = '/api/auth/sign-in') {
     return this.post(path, { email, password });
   }

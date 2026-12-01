@@ -5,6 +5,7 @@ import { AppConfigService } from '../../config/app-config.service.js';
 import {
   AUDIT_RETENTION_CRON,
   NOTIFICATION_RETENTION_CRON,
+  DOCUMENT_PURGE_CRON,
   CONTRACT_LIFECYCLE_CRON,
   EXPIRE_OFFERS_EVERY_MS,
   PIPELINE_QUEUE,
@@ -43,6 +44,11 @@ export class PipelineScheduler implements OnApplicationBootstrap {
       PipelineJobName.NOTIFICATION_RETENTION,
       { pattern: NOTIFICATION_RETENTION_CRON, tz: this.config.agency.timeZone },
       { name: PipelineJobName.NOTIFICATION_RETENTION, data: {} },
+    );
+    await this.queue.upsertJobScheduler(
+      PipelineJobName.DOCUMENT_PURGE,
+      { pattern: DOCUMENT_PURGE_CRON, tz: this.config.agency.timeZone },
+      { name: PipelineJobName.DOCUMENT_PURGE, data: {} },
     );
   }
 }

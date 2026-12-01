@@ -311,3 +311,15 @@ Field errors (name, rates, stuck days) are the usual `COMMON_VALIDATION_FAILED`;
 | `NOTIFICATION_CURSOR_INVALID` | 400 | The `after` cursor is not one of the user's notifications | It was removed by retention; reload from the first page. |
 
 The live socket (`/api/socket.io`) answers no error codes: an unauthenticated, non-staff or foreign-origin connection is simply disconnected.
+
+## Documents (`apps/api/src/modules/documents/documents.errors.ts`)
+
+Routes under `/api/documents` (docs/business/documents.md). File checks answer the storage codes: `STORAGE_FILE_TYPE_NOT_ALLOWED` (not a PDF, JPG, PNG or WebP by its bytes) and `STORAGE_FILE_TOO_LARGE` (over 10 MB). A document the user may not see answers `DOCUMENT_NOT_FOUND`, never `AUTH_FORBIDDEN`; a visible document the user may not change answers `AUTH_FORBIDDEN`.
+
+| Code | Status | Meaning | Likely cause / fix |
+|---|---|---|---|
+| `DOCUMENT_NOT_FOUND` | 404 | No live document with this id that the user may see | Deleted, or a sensitive file on another agent's record. |
+| `DOCUMENT_RECORD_NOT_FOUND` | 404 | The client, owner, property or deal does not exist or is not readable | Wrong id, a deleted record, or another agent's record. |
+| `DOCUMENT_FILE_MISSING` | 400 | The upload has no `file` field | Send the file as multipart field `file`. |
+| `DOCUMENT_LIMIT_REACHED` | 409 | The record already has 50 documents | Delete one first (also on restore). |
+| `DOCUMENT_RESTORE_NOT_ALLOWED` | 409 | Deleted over 30 days ago, its record was deleted, or it is a signed contract | Upload the file again. |

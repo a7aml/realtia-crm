@@ -5,6 +5,7 @@ import { PIPELINE_QUEUE } from '../../queues/queue.constants.js';
 import { QueuesModule } from '../../queues/queues.module.js';
 import { AuditModule } from '../audit/audit.module.js';
 import { AuditLogCoreModule } from '../audit-log/audit-log-core.module.js';
+import { DocumentsCoreModule } from '../documents/documents-core.module.js';
 import { NotificationsCoreModule } from '../notifications/notifications-core.module.js';
 import { ContractLifecycleService } from '../contracts/contract-lifecycle.service.js';
 import { OfferExpiryService } from '../offers/offer-expiry.service.js';
@@ -22,6 +23,7 @@ import { PipelineScheduler } from './pipeline.scheduler.js';
     ReassignmentCoreModule,
     AuditLogCoreModule,
     NotificationsCoreModule,
+    DocumentsCoreModule,
   ],
   providers: [
     OfferExpiryService,

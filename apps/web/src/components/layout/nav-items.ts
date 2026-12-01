@@ -71,7 +71,7 @@ export const AGENT_NAV: NavItem[] = [
     label: "Documents",
     href: "/documents",
     icon: FileText,
-    isAvailable: false,
+    isAvailable: true,
   },
 ];
 
@@ -124,6 +124,12 @@ export const ADMIN_NAV: NavItem[] = [
     label: "Reports",
     href: "/admin/reports",
     icon: ChartColumn,
+    isAvailable: true,
+  },
+  {
+    label: "Documents",
+    href: "/admin/documents",
+    icon: FileText,
     isAvailable: true,
   },
   {

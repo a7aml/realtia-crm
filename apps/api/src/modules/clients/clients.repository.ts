@@ -230,7 +230,12 @@ export class ClientsRepository {
     return viewings + deals;
   }
 
+  /** Its documents go with it, removed for good after 30 days (documents.md §4). */
   async softDelete(id: string, deletedAt: Date, db: DbClient): Promise<void> {
     await db.client.update({ where: { id }, data: { deletedAt } });
+    await db.document.updateMany({
+      where: { clientId: id, deletedAt: null },
+      data: { deletedAt },
+    });
   }
 }

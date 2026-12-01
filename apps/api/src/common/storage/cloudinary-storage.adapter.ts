@@ -4,6 +4,7 @@ import { type UploadApiResponse, v2 as cloudinary } from 'cloudinary';
 import { AppConfigService } from '../../config/app-config.service.js';
 import {
   ALLOWED_IMAGE_FORMATS,
+  type DocumentFormat,
   STORAGE_FOLDER_PATTERN,
   STORAGE_REQUEST_TIMEOUT_MS,
   UPLOAD_SIGNATURE_TTL_SECONDS,
@@ -137,18 +138,19 @@ export class CloudinaryStorageAdapter extends StorageService {
   }
 
   /**
-   * PDFs are "raw" files, uploaded as authenticated: there is no public
+   * Documents (PDFs and images alike) are "raw" files, uploaded as authenticated: there is no public
    * URL, only signed, expiring download links (contracts.md §4). The key
    * is chosen here and keeps the extension, as raw keys must.
    */
   async uploadPrivateDocument(
     folder: string,
     file: Buffer,
+    extension: DocumentFormat = 'pdf',
   ): Promise<StoredDocument> {
     if (!STORAGE_FOLDER_PATTERN.test(folder)) {
       throw new Error(`Invalid storage folder: ${folder}`);
     }
-    const storageKey = `${this.rootFolder}/${folder}/${randomUUID()}.pdf`;
+    const storageKey = `${this.rootFolder}/${folder}/${randomUUID()}.${extension}`;
     try {
       const result = await new Promise<UploadApiResponse>((resolve, reject) => {
         const stream = cloudinary.uploader.upload_stream(

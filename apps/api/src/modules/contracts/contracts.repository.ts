@@ -104,6 +104,7 @@ export class ContractsRepository {
         type: DocumentType.CONTRACT,
         mimeType: 'application/pdf',
         isPrivate: true,
+        contractFile: true,
         dealId: contract.dealId,
       },
       select: { id: true },

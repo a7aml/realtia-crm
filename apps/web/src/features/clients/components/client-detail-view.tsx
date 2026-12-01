@@ -30,6 +30,7 @@ import { ClientFormSheet } from "./client-form-sheet";
 import { ClientPreferencesSheet } from "./client-preferences-sheet";
 import { ClientStatusActions } from "./client-status-actions";
 import { RelatedViewings } from "@/features/viewings/components/related-viewings";
+import { RecordDocuments } from "@/features/documents/components/record-documents";
 import { HistoryLink } from "@/features/audit-log/components/history-link";
 
 function Section({
@@ -309,6 +310,7 @@ export function ClientDetailView({
         filter={{ clientId: data.id }}
         canBook={data.status === "LEAD" || data.status === "ACTIVE"}
       />
+      <RecordDocuments recordType="CLIENT" recordId={data.id} mode={mode} />
       {canEdit && (
         <ClientFormSheet
           open={editing}

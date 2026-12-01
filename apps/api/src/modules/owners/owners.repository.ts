@@ -182,7 +182,12 @@ export class OwnersRepository {
     return db.property.count({ where: { ownerId, deletedAt: null } });
   }
 
+  /** Its documents go with it, removed for good after 30 days (documents.md §4). */
   async softDelete(id: string, deletedAt: Date, db: DbClient): Promise<void> {
     await db.owner.update({ where: { id }, data: { deletedAt } });
+    await db.document.updateMany({
+      where: { ownerId: id, deletedAt: null },
+      data: { deletedAt },
+    });
   }
 }
