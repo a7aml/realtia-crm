@@ -1,3 +1,5 @@
+import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
+import { TransactionRunner } from '../src/prisma/transaction-runner.js';
 import {
   ClientStatus,
   ContractStatus,
@@ -670,8 +672,9 @@ describe('Contracts (e2e)', () => {
       expect(won.contract?.nextStatuses).toEqual(['TERMINATED']);
 
       const job = new ContractLifecycleService(
-        context.prisma,
+        context.app.get(TransactionRunner),
         context.app.get(AuditService),
+        context.app.get(NotificationsService),
       );
       const at = (days: number) => new Date(Date.now() + days * DAY_MS);
       expect(await job.run(at(0), 'j0')).toEqual({
