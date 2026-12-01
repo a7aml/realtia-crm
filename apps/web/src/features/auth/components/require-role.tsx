@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect } from "react";
 import { ApiError } from "@/lib/api-error";
-import { CHANGE_PASSWORD_PATH } from "../home-path";
+import { CHANGE_PASSWORD_PATH, homePathFor } from "../home-path";
 import { useCurrentUser } from "../hooks/use-current-user";
 import type { CurrentUser, UserRole } from "../types";
 
@@ -14,12 +14,11 @@ interface RequireRoleProps {
   children: (user: CurrentUser) => ReactNode;
 }
 
-const OTHER_ROLES_HOME = "/account";
-
 /**
  * Client-side gate for a section of the app. Signed-out visitors go to
- * sign-in (and come back after); other roles go to their account page;
- * a user with a temporary password changes it first.
+ * sign-in (and come back after); other roles go to their own home (the
+ * same page sign-in sends them to); a user with a temporary password
+ * changes it first.
  * The API enforces access on every request; this only routes people.
  */
 export function RequireRole({ role, fallback, children }: RequireRoleProps) {
@@ -28,19 +27,21 @@ export function RequireRole({ role, fallback, children }: RequireRoleProps) {
   const { data: user, error } = useCurrentUser();
   const isSignedOut = error instanceof ApiError && error.status === 401;
   const hasWrongRole = user !== undefined && user.role !== role;
+  // Signed in as another role: their own home, as after sign-in.
+  const ownHome = hasWrongRole ? homePathFor(user.role) : null;
   const mustChangePassword = user?.mustChangePassword === true;
 
   useEffect(() => {
     if (isSignedOut) {
       router.replace(`/sign-in?next=${encodeURIComponent(pathname)}`);
-    } else if (hasWrongRole) {
-      router.replace(OTHER_ROLES_HOME);
+    } else if (ownHome) {
+      router.replace(ownHome);
     } else if (mustChangePassword) {
       router.replace(
         `${CHANGE_PASSWORD_PATH}?next=${encodeURIComponent(pathname)}`,
       );
     }
-  }, [isSignedOut, hasWrongRole, mustChangePassword, pathname, router]);
+  }, [isSignedOut, ownHome, mustChangePassword, pathname, router]);
 
   if (!user || hasWrongRole || mustChangePassword) {
     return fallback;
