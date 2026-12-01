@@ -197,6 +197,10 @@ enum NotificationType {
   MESSAGE_RECEIVED
   TASK_DUE
   SYSTEM
+  // notifications.md §2
+  REASSIGNMENT
+  COMMISSION_UPDATED
+  EXPORT_UPDATED
 }
 
 enum VerificationTokenType {
@@ -892,12 +896,19 @@ model Notification {
   title     String           @db.VarChar(200)
   body      String?          @db.Text
   data      Json?
+  // The page to open, inside the app (e.g. /deals/<id>).
+  link      String?          @db.VarChar(300)
+  // The same event for the same user is stored once (notifications.md decisions).
+  dedupeKey String?          @db.VarChar(200)
   readAt    DateTime?        @db.Timestamptz(6)
   createdAt DateTime         @default(now()) @db.Timestamptz(6)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@unique([userId, dedupeKey])
   @@index([userId, readAt, createdAt])
+  // The retention job (notifications.md §5).
+  @@index([createdAt])
   @@map("notifications")
 }
 

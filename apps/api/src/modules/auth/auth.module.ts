@@ -31,6 +31,13 @@ import { SessionsService } from './services/sessions.service.js';
     RolesGuard,
   ],
   // SessionsService: other modules end a user's sessions (suspend, reset).
-  exports: [CsrfGuard, JwtAuthGuard, RolesGuard, SessionsService],
+  // AccessTokenService: the notifications socket checks the same cookie.
+  exports: [
+    CsrfGuard,
+    JwtAuthGuard,
+    RolesGuard,
+    SessionsService,
+    AccessTokenService,
+  ],
 })
 export class AuthModule {}
