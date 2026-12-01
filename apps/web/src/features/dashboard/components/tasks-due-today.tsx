@@ -1,52 +1,70 @@
 "use client";
 
 import { ListChecks } from "lucide-react";
-import { type KeyboardEvent, useState } from "react";
+import Link from "next/link";
+import { type FormEvent, useState } from "react";
+import { toast } from "sonner";
 import { EmptyState, SectionError } from "@/components/data-states";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { dueLaterToday } from "@/features/tasks/due";
+import { describeTaskError } from "@/features/tasks/error-messages";
+import {
+  useChangeTaskStatus,
+  useCreateTask,
+} from "@/features/tasks/hooks/use-tasks";
 import { useTasksDueToday } from "../hooks/use-dashboard-data";
-import type { DueTask } from "../types";
 import { TaskItem } from "./task-item";
 
-const END_OF_DAY_HOUR = 18;
 const MAX_TITLE_LENGTH = 200;
 
-function newLocalTask(title: string): DueTask {
-  const dueAt = new Date();
-  dueAt.setHours(END_OF_DAY_HOUR, 0, 0, 0);
-  return {
-    id: crypto.randomUUID(),
-    title,
-    dueAt: dueAt.toISOString(),
-    relatedTo: "",
-    category: "Task",
-    isUrgent: false,
-    isDone: false,
-  };
-}
-
-/** Tasks for today. Checking and adding are local until the tasks API exists. */
+/**
+ * Open tasks due today or overdue (agent-dashboard.md §3). Ticking marks a
+ * task done; adding creates a task due later today (tasks.md §4).
+ */
 export function TasksDueToday() {
   const { data, error, refetch } = useTasksDueToday();
-  const [addedTasks, setAddedTasks] = useState<DueTask[]>([]);
+  const move = useChangeTaskStatus();
+  const create = useCreateTask();
+  const [title, setTitle] = useState("");
+  // Ticked here: shown done until the list refreshes without them.
   const [doneById, setDoneById] = useState<Record<string, boolean>>({});
-  const tasks = [...(data ?? []), ...addedTasks];
-  const isDone = (task: DueTask) => doneById[task.id] ?? task.isDone;
-  const pending = tasks.filter((task) => !isDone(task)).length;
+  const tasks = data ?? [];
+  const isDone = (id: string) => doneById[id] === true;
+  const pending = tasks.filter((task) => !isDone(task.id)).length;
 
-  const addTask = (event: KeyboardEvent<HTMLInputElement>) => {
-    const title = event.currentTarget.value.trim();
-    if (event.key !== "Enter" || !title) return;
-    setAddedTasks((current) => [...current, newLocalTask(title)]);
-    event.currentTarget.value = "";
+  const toggle = (id: string, done: boolean) => {
+    setDoneById((current) => ({ ...current, [id]: done }));
+    move.mutate(
+      { id, status: done ? "DONE" : "TODO" },
+      {
+        onError: (failure) => {
+          setDoneById((current) => ({ ...current, [id]: !done }));
+          toast.error(describeTaskError(failure).message);
+        },
+      },
+    );
+  };
+
+  const add = (event: FormEvent) => {
+    event.preventDefault();
+    const value = title.trim();
+    if (!value) return;
+    create.mutate(
+      { title: value, dueAt: dueLaterToday() },
+      {
+        onSuccess: () => setTitle(""),
+        onError: (failure) => toast.error(describeTaskError(failure).message),
+      },
+    );
   };
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="flex flex-row items-center justify-between gap-2">
         <CardTitle>
           Tasks due today
           {data && (
@@ -55,6 +73,13 @@ export function TasksDueToday() {
             </span>
           )}
         </CardTitle>
+        <Button
+          variant="link"
+          className="h-auto p-0"
+          render={<Link href="/tasks" />}
+        >
+          All tasks
+        </Button>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {error ? (
@@ -77,27 +102,27 @@ export function TasksDueToday() {
               <TaskItem
                 key={task.id}
                 task={task}
-                isDone={isDone(task)}
-                onToggle={(id, done) =>
-                  setDoneById((current) => ({ ...current, [id]: done }))
-                }
+                isDone={isDone(task.id)}
+                onToggle={toggle}
               />
             ))}
           </ul>
         )}
-        <div className="flex flex-col gap-2">
+        <form className="flex flex-col gap-2" onSubmit={add}>
           <Label htmlFor="new-task">Add a task</Label>
           <Input
             id="new-task"
+            value={title}
             placeholder="e.g. Call Mr. Tan about the offer"
             maxLength={MAX_TITLE_LENGTH}
-            onKeyDown={addTask}
+            disabled={create.isPending}
+            onChange={(event) => setTitle(event.target.value)}
             aria-describedby="new-task-hint"
           />
           <span id="new-task-hint" className="text-xs text-muted-foreground">
-            Press Enter to add. Saved on this page only for now.
+            Press Enter to add it, due later today.
           </span>
-        </div>
+        </form>
       </CardContent>
     </Card>
   );

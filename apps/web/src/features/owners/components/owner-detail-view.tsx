@@ -23,6 +23,7 @@ import {
 import { OwnerActionsMenu } from "./owner-actions-menu";
 import { OwnerFormSheet } from "./owner-form-sheet";
 import { RecordDocuments } from "@/features/documents/components/record-documents";
+import { RecordTasks } from "@/features/tasks/components/record-tasks";
 import { HistoryLink } from "@/features/audit-log/components/history-link";
 
 function BackLink({ mode }: { mode: OwnersMode }) {
@@ -228,6 +229,12 @@ export function OwnerDetailView({ id, mode }: OwnerDetailViewProps) {
       </div>
       <ContactDetails owner={data} mode={mode} />
       <OwnerProperties owner={data} />
+      <RecordTasks
+        recordType="OWNER"
+        recordId={data.id}
+        recordLabel={ownerName(data)}
+        mode={mode}
+      />
       <RecordDocuments recordType="OWNER" recordId={data.id} mode={mode} />
       <Section id="activity-heading" title="Activity">
         <EmptyState
