@@ -48,6 +48,11 @@ Status: rules approved by the owner (2026-11-30). Open questions answered with t
 - An admin can restore a deleted document within the 30 days, from the admin documents page ("Deleted" filter).
 - Uploads are rate limited like other uploads (`UPLOAD_RATE_LIMIT_PER_MINUTE`).
 - No virus scanning in this module (none available in the stack); only allowed types are accepted and files are never opened on the server.
+- Admins may upload, rename, change type and delete documents on any record (§2), although they are read only on the records themselves.
+- Signed contract PDFs keep the Contracts module's rule (contracts.md §4): only the deal agent and admins see them; the listing agent of a deal never does.
+- An agent's `/documents` page lists the records they own; documents of records they only read (shared listings, deals on their listing) are shown on those records' pages.
+- The daily purge runs at 05:00 agency time: it removes the file from storage, then the row.
+- Downloads of signed contract PDFs through this module are audited too (`document.downloaded`), as Contracts audits every link.
 
 ## Answered questions
 
