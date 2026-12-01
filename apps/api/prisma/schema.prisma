@@ -865,6 +865,8 @@ model Document {
   sizeBytes    Int
   storageKey   String       @unique
   isPrivate    Boolean      @default(true)
+  /// A signed contract PDF, managed by the Contracts module (read only here).
+  contractFile Boolean      @default(false)
   uploadedById String       @db.Uuid
   propertyId   String?      @db.Uuid
   dealId       String?      @db.Uuid
@@ -884,6 +886,8 @@ model Document {
   @@index([dealId])
   @@index([clientId])
   @@index([ownerId])
+  @@index([deletedAt, createdAt])
+  @@index([uploadedById])
   @@map("documents")
 }
 
