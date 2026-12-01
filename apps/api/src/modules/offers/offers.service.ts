@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
+  NotificationType,
   OfferParty,
   OfferStatus,
   PropertyStatus,
@@ -11,6 +12,9 @@ import { AuditService } from '../audit/audit.service.js';
 import { DealAccess, type DealWork } from '../deals/deal-access.service.js';
 import { DealEvents } from '../deals/deal-events.service.js';
 import { DealsService } from '../deals/deals.service.js';
+import type { DealCore } from '../deals/deals.types.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
+import type { ViewableProperty } from '../properties/properties.types.js';
 import type { DealDetailDto } from '../deals/dto/deal-responses.dto.js';
 import { PropertiesService } from '../properties/properties.service.js';
 import type { CounterOfferDto, CreateOfferDto } from './dto/offer-input.dto.js';
@@ -65,6 +69,7 @@ export class OffersService {
     private readonly events: DealEvents,
     private readonly properties: PropertiesService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /** §3: one pending offer at a time; the first moves the deal to OFFER. */
@@ -74,7 +79,7 @@ export class OffersService {
     input: CreateOfferDto,
     context: RequestContext,
   ): Promise<DealDetailDto> {
-    return this.write(user, dealId, async (deal, _property, tx) => {
+    return this.write(user, dealId, async (deal, property, tx) => {
       offersPolicy.assertDealTakesOffers(deal.stage);
       offersPolicy.assertCurrency(
         input.currency ?? deal.currency,
@@ -100,6 +105,9 @@ export class OffersService {
         offerErrors.pendingExists,
       );
       await this.record(context, 'offer.created', null, id, tx);
+      if (input.madeBy === OfferParty.CLIENT) {
+        await this.notifyListingAgent(deal, property, context, tx);
+      }
       await this.events.apply(deal, 'OFFER_MADE', context, tx);
     });
   }
@@ -115,7 +123,7 @@ export class OffersService {
     input: CounterOfferDto,
     context: RequestContext,
   ): Promise<DealDetailDto> {
-    return this.write(user, dealId, async (deal, _property, tx) => {
+    return this.write(user, dealId, async (deal, property, tx) => {
       offersPolicy.assertDealTakesOffers(deal.stage);
       const now = new Date();
       const expiresAt = input.expiresAt ?? null;
@@ -142,6 +150,9 @@ export class OffersService {
         tx,
       );
       await this.record(context, 'offer.created', null, id, tx);
+      if (OTHER_PARTY[before.madeBy] === OfferParty.CLIENT) {
+        await this.notifyListingAgent(deal, property, context, tx);
+      }
       await this.events.apply(deal, 'COUNTER_OFFER_MADE', context, tx);
     });
   }
@@ -233,6 +244,36 @@ export class OffersService {
       work,
     );
     return this.deals.detailForAgent(agentProfileId, dealId);
+  }
+
+  /**
+   * notifications.md §2: a client's offer on your listing, through another
+   * agent's deal. Not sent for offers on your own deal.
+   */
+  private async notifyListingAgent(
+    deal: DealCore,
+    property: ViewableProperty,
+    context: RequestContext,
+    tx: DbClient,
+  ): Promise<void> {
+    if (
+      !property.agentProfileId ||
+      property.agentProfileId === deal.agentProfileId
+    ) {
+      return;
+    }
+    const listingAgent = await tx.agentProfile.findUnique({
+      where: { id: property.agentProfileId },
+      select: { userId: true },
+    });
+    if (!listingAgent) return;
+    await this.notifications.notify(tx, {
+      userId: listingAgent.userId,
+      actorId: context.actorId,
+      type: NotificationType.OFFER_RECEIVED,
+      title: `New offer on ${property.title}`,
+      link: `/deals/${deal.id}`,
+    });
   }
 
   private async record(

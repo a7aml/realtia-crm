@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import {
   CommissionCancelReason,
   CommissionStatus,
+  NotificationType,
 } from '../../generated/prisma/client.js';
 import type { AuthUser } from '../../common/auth/auth-user.js';
 import type { RequestContext } from '../../common/auth/request-context.decorator.js';
@@ -19,6 +20,7 @@ import {
 import { AccessService } from '../access/access.service.js';
 import type { RecordScope } from '../access/record-scope.js';
 import { AuditService } from '../audit/audit.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { canTransition, isAdjustable } from './commission-status.machine.js';
 import type {
   AdjustCommissionDto,
@@ -66,6 +68,7 @@ export class CommissionsService {
     private readonly audit: AuditService,
     private readonly transactions: TransactionRunner,
     private readonly config: AppConfigService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async list(
@@ -198,6 +201,7 @@ export class CommissionsService {
         },
         tx,
       );
+      await this.notifyAgent(id, 'adjusted', context, tx);
     });
     return this.detail({ kind: 'agency' }, id);
   }
@@ -238,6 +242,7 @@ export class CommissionsService {
         },
         tx,
       );
+      await this.notifyAgent(id, 'cancelled', context, tx);
     });
     return this.detail({ kind: 'agency' }, id);
   }
@@ -286,7 +291,36 @@ export class CommissionsService {
         },
         tx,
       );
+      await this.notifyAgent(
+        row.id,
+        to === CommissionStatus.APPROVED ? 'approved' : 'paid',
+        context,
+        tx,
+      );
     }
+  }
+
+  /** notifications.md §2: the commission's agent hears of every change. */
+  private async notifyAgent(
+    commissionId: string,
+    change: 'approved' | 'paid' | 'adjusted' | 'cancelled',
+    context: RequestContext,
+    tx: DbClient,
+  ): Promise<void> {
+    const [row] = await tx.$queryRaw<{ userId: string; title: string }[]>`
+      SELECT a."userId", p.title FROM commissions m
+      JOIN agent_profiles a ON a.id = m."agentId"
+      JOIN deals d ON d.id = m."dealId"
+      JOIN properties p ON p.id = d."propertyId"
+      WHERE m.id = ${commissionId}::uuid`;
+    if (!row) return;
+    await this.notifications.notify(tx, {
+      userId: row.userId,
+      actorId: context.actorId,
+      type: NotificationType.COMMISSION_UPDATED,
+      title: `Your commission on ${row.title} was ${change}`,
+      link: '/commissions',
+    });
   }
 
   private async batch(ids: string[]): Promise<CommissionBatchDto> {

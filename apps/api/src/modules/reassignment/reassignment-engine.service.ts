@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { UserStatus } from '../../generated/prisma/client.js';
+import { NotificationType, UserStatus } from '../../generated/prisma/client.js';
 import type { AuditContext } from '../../common/auth/request-context.decorator.js';
 import type { DbClient } from '../../prisma/transaction-runner.js';
 import { AuditService } from '../audit/audit.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { reassignErrors } from './reassignment.errors.js';
 import {
   type Dependents,
@@ -47,6 +48,7 @@ export class ReassignmentEngine {
   constructor(
     private readonly repository: ReassignmentRepository,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /** §3: the target must be an ACTIVE agent. */
@@ -208,8 +210,8 @@ export class ReassignmentEngine {
   }
 
   /**
-   * §3: the summary row, and the notification placeholder for every agent
-   * involved (an audit row until the Notifications module exists).
+   * §3: the summary row, and a notification for every agent involved
+   * (notifications.md §2): the new agent, and each previous agent.
    */
   async recordSummary(
     summary: {
@@ -238,21 +240,30 @@ export class ReassignmentEngine {
       },
       tx,
     );
-    const users = await this.repository.userIdsOf(
-      [...from, summary.target.profileId],
-      tx,
-    );
-    for (const userId of new Set(users.values())) {
-      await this.audit.record(
-        context,
-        {
-          action: 'notification.reassignment',
-          entityType: 'User',
-          entityId: userId,
-          after: { reassignmentId: summary.id },
-        },
-        tx,
-      );
+    const { clients, owners } = summary.report;
+    const records = describeRecords(clients, owners);
+    const targetName = `${summary.target.firstName} ${summary.target.lastName}`;
+    await this.notifications.notify(tx, {
+      userId: summary.target.userId,
+      actorId: context.actorId,
+      type: NotificationType.REASSIGNMENT,
+      title: `${records} reassigned to you`,
+      body: 'With their open work: listings, deals, viewings and tasks.',
+      link: clients > 0 ? '/clients' : '/owners',
+      dedupeKey: `reassignment:${summary.id}`,
+    });
+    const previous = await this.repository.userIdsOf(from, tx);
+    for (const userId of new Set(previous.values())) {
+      if (userId === summary.target.userId) continue;
+      await this.notifications.notify(tx, {
+        userId,
+        actorId: context.actorId,
+        type: NotificationType.REASSIGNMENT,
+        title: `${records} moved to ${targetName}`,
+        body: 'Your history with them stays with you.',
+        link: '/dashboard',
+        dedupeKey: `reassignment:${summary.id}`,
+      });
     }
   }
 
@@ -290,4 +301,14 @@ export class ReassignmentEngine {
     }
     return conflicts;
   }
+}
+
+/** "3 clients and 1 owner", for notification titles. */
+function describeRecords(clients: number, owners: number): string {
+  const part = (count: number, word: string) =>
+    `${count} ${word}${count === 1 ? '' : 's'}`;
+  if (clients > 0 && owners > 0) {
+    return `${part(clients, 'client')} and ${part(owners, 'owner')}`;
+  }
+  return owners > 0 ? part(owners, 'owner') : part(clients, 'client');
 }

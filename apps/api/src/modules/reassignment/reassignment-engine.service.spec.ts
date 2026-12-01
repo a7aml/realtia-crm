@@ -1,3 +1,4 @@
+import type { NotificationsService } from '../notifications/notifications.service.js';
 import { UserStatus } from '../../generated/prisma/client.js';
 import { AppException } from '../../common/exceptions/app.exception.js';
 import type { AuditService } from '../audit/audit.service.js';
@@ -30,6 +31,7 @@ function setup(dependents?: ReturnType<typeof vi.fn>) {
   const engine = new ReassignmentEngine(
     repository as unknown as ReassignmentRepository,
     audit as unknown as AuditService,
+    { notify: vi.fn() } as unknown as NotificationsService,
   );
   return { engine, repository, audit };
 }
