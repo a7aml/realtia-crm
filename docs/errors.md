@@ -323,3 +323,13 @@ Routes under `/api/documents` (docs/business/documents.md). File checks answer t
 | `DOCUMENT_FILE_MISSING` | 400 | The upload has no `file` field | Send the file as multipart field `file`. |
 | `DOCUMENT_LIMIT_REACHED` | 409 | The record already has 50 documents | Delete one first (also on restore). |
 | `DOCUMENT_RESTORE_NOT_ALLOWED` | 409 | Deleted over 30 days ago, its record was deleted, or it is a signed contract | Upload the file again. |
+
+## Tasks (`apps/api/src/modules/tasks/tasks.errors.ts`)
+
+Routes under `/api/tasks` (docs/business/tasks.md). Agents write their own tasks; admins only read a record's tasks (`GET /api/tasks?recordType=&recordId=`), and every other admin call answers `AUTH_FORBIDDEN`. A task that is not the agent's (assigned to or created by them) answers `TASK_NOT_FOUND`; deleting a task the agent did not create answers `AUTH_FORBIDDEN` (cancel it instead).
+
+| Code | Status | Meaning | Likely cause / fix |
+|---|---|---|---|
+| `TASK_NOT_FOUND` | 404 | No task with this id that the user may change | Another agent's task, or it was deleted. |
+| `TASK_RECORD_NOT_FOUND` | 404 | The linked client, owner, property or deal does not exist, was deleted, or is not readable | A record the agent can read but does not own answers `AUTH_FORBIDDEN` instead. |
+| `TASK_INVALID_STATUS_TRANSITION` | 409 | The move is not in tasks.md §2 | E.g. done → cancelled: reopen it first. |

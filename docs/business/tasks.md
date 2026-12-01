@@ -68,6 +68,9 @@ Status: rules approved by the owner (2026-12-01). Open questions answered with t
 - Agents create tasks for themselves only; there is no assigning to others.
 - No admin tasks page and no admin task writes for now. On record pages admins see the record's tasks, read only.
 - Lists are paginated (20 per page); there is no cap on the number of tasks.
+- A task is linked to a record by adding it from that record's page; on `/tasks` new tasks are General. Editing can remove a link.
+- Quick add (tasks page and dashboard) makes a task due at 6 pm today, or at 11:59 pm once 6 pm has passed.
+- The tasks page's "Done" group lists done and cancelled tasks closed in the last 30 days.
 
 ## Answered questions
 
