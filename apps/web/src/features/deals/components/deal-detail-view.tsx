@@ -47,6 +47,7 @@ import { DealContract } from "./deal-contract";
 import { DealOffers } from "./deal-offers";
 import { useForwardMove } from "./deal-move-menu";
 import { DealStageDialogs, type StageAction } from "./deal-stage-dialogs";
+import { RecordDocuments } from "@/features/documents/components/record-documents";
 import { HistoryLink } from "@/features/audit-log/components/history-link";
 
 const LINK_CLASS =
@@ -453,6 +454,7 @@ export function DealDetailView({ id, mode }: { id: string; mode: DealsMode }) {
       <Viewings deal={data} />
       <DealOffers deal={data} />
       <DealContract deal={data} />
+      <RecordDocuments recordType="DEAL" recordId={data.id} mode={mode} />
       <StageHistory deal={data} />
       {isDealAgent && (
         <DealValueSheet deal={data} open={editing} onOpenChange={setEditing} />
