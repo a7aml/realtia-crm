@@ -26,7 +26,7 @@ Status: rules approved by the owner (2026-11-30). Open questions answered with t
 | A rental contract ends in 60 days and in 30 days | The deal agent | contracts.md (audit row only) |
 | A contract expired (job) | The deal agent | — |
 | Your commission was approved, paid, adjusted or cancelled | The agent | — |
-| A client was assigned to you by an admin | The agent | — |
+| A client was assigned to you by an admin | The agent (this happens only through reassignment, so it is the reassignment notification above) | — |
 | Your CSV export is ready or failed | The user who asked (agents and admins) | — |
 
 - Tasks, messages and the client/owner portals add their own events when those modules are built.
@@ -35,6 +35,7 @@ Status: rules approved by the owner (2026-11-30). Open questions answered with t
 
 - **Realtime:** the bell's unread count and new items arrive over Socket.io while the app is open (security rules §10: authenticated handshake, each user only joins their own room).
 - If the socket is down, the app checks for new notifications every 60 seconds.
+- How it works: ADR 0010 (rows written in the change's transaction; a Redis signal after commit; the socket carries no data, the tab refetches over HTTP).
 - The bell shows the unread count (9+ above nine) and the latest 10; "View all" opens `/notifications` (agents) or `/admin/notifications` (admins).
 
 ## 4. Reading
@@ -52,6 +53,9 @@ Status: rules approved by the owner (2026-11-30). Open questions answered with t
 - Duplicate protection: the same event for the same record and user is created once (e.g. a retried job does not notify twice).
 - Contract reminders are sent once per contract per threshold, even if the job runs again.
 - A suspended user receives no new notifications.
+- Links: viewings and offers open the listing or the deal; reassignments open the client (or owner) list for the new agent and the dashboard for the previous one; contracts open the deal; commissions the commissions page; exports the exports page.
+- An offer notifies the listing agent when the client makes it, as a first offer or as a counter on another agent's deal.
+- Retention runs daily at 04:30 Singapore time.
 
 ## Answered questions
 
