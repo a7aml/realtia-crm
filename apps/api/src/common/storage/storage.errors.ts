@@ -44,6 +44,12 @@ export const storageErrors = {
       message: 'Only PDF documents are allowed.',
       status: HttpStatus.BAD_REQUEST,
     }),
+  recordFileTypeNotAllowed: () =>
+    new AppException({
+      code: StorageErrorCode.FILE_TYPE_NOT_ALLOWED,
+      message: 'Only PDF, JPG, PNG and WebP files are allowed.',
+      status: HttpStatus.BAD_REQUEST,
+    }),
   unavailable: () =>
     new AppException({
       code: StorageErrorCode.UNAVAILABLE,

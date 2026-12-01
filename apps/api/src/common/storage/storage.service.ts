@@ -1,3 +1,5 @@
+import type { DocumentFormat } from './storage.constants.js';
+
 /**
  * What the browser needs for a direct, signed upload: POST the file as
  * multipart form data to `uploadUrl`, with every entry of `fields`.
@@ -54,12 +56,14 @@ export abstract class StorageService {
   abstract imageUrl(storageKey: string, width: number): string;
 
   /**
-   * Stores a private PDF (contracts.md §4) under `folder`. It is never
-   * public: it is read only through `privateDocumentUrl`.
+   * Stores a private document (a contract PDF, contracts.md §4, or a record's
+   * file, documents.md §1) under `folder`, its key ending in `.extension`.
+   * It is never public: it is read only through `privateDocumentUrl`.
    */
   abstract uploadPrivateDocument(
     folder: string,
     file: Buffer,
+    extension?: DocumentFormat,
   ): Promise<StoredDocument>;
 
   /**
