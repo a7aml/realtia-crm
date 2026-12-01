@@ -28,6 +28,7 @@ export const AUDIT_ENTITY_TYPES = [
   'User',
   'LeadSource',
   'Document',
+  'Task',
   'Reassignment',
   'AgencySettings',
   'export',

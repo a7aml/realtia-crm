@@ -17,6 +17,7 @@ export const PipelineJobName = {
   AUDIT_RETENTION: 'audit-retention',
   NOTIFICATION_RETENTION: 'notification-retention',
   DOCUMENT_PURGE: 'document-purge',
+  TASK_REMINDERS: 'task-reminders',
 } as const;
 
 /** A queued reassignment (reassignment.md §3): the job row to run. */
@@ -53,6 +54,9 @@ export const NOTIFICATION_RETENTION_CRON = '30 4 * * *';
 
 /** documents.md §4: files deleted 30 days ago are purged daily (05:00 agency time). */
 export const DOCUMENT_PURGE_CRON = '0 5 * * *';
+
+/** tasks.md §5: the morning task reminder (08:00 agency time). */
+export const TASK_REMINDERS_CRON = '0 8 * * *';
 
 /** offers.md decisions: the expiry job runs every 15 minutes. */
 export const EXPIRE_OFFERS_EVERY_MS = 15 * 60_000;

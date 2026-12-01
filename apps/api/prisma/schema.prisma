@@ -798,6 +798,7 @@ model Task {
   deal       Deal?     @relation(fields: [dealId], references: [id], onDelete: SetNull)
 
   @@index([assignedToId, status, dueAt])
+  @@index([createdById])
   @@index([clientId])
   @@index([ownerId])
   @@index([propertyId])

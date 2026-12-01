@@ -213,12 +213,20 @@ export class PropertiesRepository {
     return db.viewing.count({ where: { propertyId: id } });
   }
 
-  /** Its documents go with it, removed for good after 30 days (documents.md §4). */
+  /**
+   * Its documents go with it, removed for good after 30 days (documents.md
+   * §4), and its open tasks are cancelled (tasks.md §6).
+   */
   async softDelete(id: string, deletedAt: Date, db: DbClient): Promise<void> {
     await db.property.update({ where: { id }, data: { deletedAt } });
     await db.document.updateMany({
       where: { propertyId: id, deletedAt: null },
       data: { deletedAt },
+    });
+    // Its open tasks are cancelled; done ones stay as history (tasks.md §6).
+    await db.task.updateMany({
+      where: { propertyId: id, status: { in: ['TODO', 'IN_PROGRESS'] } },
+      data: { status: 'CANCELLED', completedAt: null },
     });
   }
 }
