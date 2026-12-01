@@ -1,9 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Prisma } from '../../generated/prisma/client.js';
+import { NotificationType, Prisma } from '../../generated/prisma/client.js';
 import { systemContext } from '../../common/auth/request-context.decorator.js';
-import { PrismaService } from '../../prisma/prisma.service.js';
-import type { DbClient } from '../../prisma/transaction-runner.js';
+import {
+  type DbClient,
+  TransactionRunner,
+} from '../../prisma/transaction-runner.js';
 import { AuditService } from '../audit/audit.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 
 const DAY_MS = 86_400_000;
 
@@ -27,8 +30,8 @@ export const changedCount = (result: LifecycleResult): number =>
  * The daily rental job (contracts.md §3), as the system:
  *   SIGNED → ACTIVE once the start date has come;
  *   ACTIVE → EXPIRED once the end date has passed;
- *   a reminder record 60 and 30 days before the end date (an AuditLog row
- *   until the Notifications module exists).
+ *   a reminder 60 and 30 days before the end date.
+ * Expiry and reminders notify the deal agent (notifications.md §2).
  * Idempotent: each step only picks rows still in the state it changes, and
  * reminders are stamped (reminded60At / reminded30At), so a retried or
  * repeated run changes nothing. SKIP LOCKED leaves rows an agent is editing.
@@ -38,8 +41,9 @@ export class ContractLifecycleService {
   private readonly logger = new Logger(ContractLifecycleService.name);
 
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly transactions: TransactionRunner,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async run(now: Date, correlationId: string | null): Promise<LifecycleResult> {
@@ -71,6 +75,13 @@ export class ContractLifecycleService {
             WHERE type = 'RENTAL' AND status = 'ACTIVE' AND "endDate" < ${now}
             FOR UPDATE SKIP LOCKED)
           RETURNING id, "dealId", "endDate"`,
+        (row, tx) =>
+          this.notifyAgent(
+            row,
+            tx,
+            'expired',
+            (title) => `The rental contract for ${title} has expired`,
+          ),
       ),
       // 60 days: only while more than 30 remain, so a short notice gets the
       // 30-day reminder alone, never two at once.
@@ -117,6 +128,14 @@ export class ContractLifecycleService {
       null,
       { daysBefore },
       change,
+      (row, tx) =>
+        this.notifyAgent(
+          row,
+          tx,
+          `ends-in-${daysBefore}`,
+          (title) =>
+            `The rental contract for ${title} ends in ${daysBefore} days`,
+        ),
     );
   }
 
@@ -127,8 +146,9 @@ export class ContractLifecycleService {
     before: Record<string, string> | null,
     after: Record<string, string | number>,
     change: (tx: DbClient) => Promise<ChangedRow[]>,
+    notify?: (row: ChangedRow, tx: DbClient) => Promise<void>,
   ): Promise<number> {
-    return this.prisma.$transaction(async (tx) => {
+    return this.transactions.run(async (tx) => {
       const rows = await change(tx);
       for (const row of rows) {
         await this.audit.record(
@@ -146,8 +166,28 @@ export class ContractLifecycleService {
           },
           tx,
         );
+        if (notify) await notify(row, tx);
       }
       return rows.length;
+    });
+  }
+
+  /** The deal agent, once per contract and event (a retried run is silent). */
+  private async notifyAgent(
+    row: ChangedRow,
+    tx: DbClient,
+    event: string,
+    title: (listing: string) => string,
+  ): Promise<void> {
+    const agent = await this.notifications.dealAgent(tx, row.dealId);
+    if (!agent) return;
+    await this.notifications.notify(tx, {
+      userId: agent.userId,
+      actorId: null,
+      type: NotificationType.CONTRACT_UPDATED,
+      title: title(agent.propertyTitle),
+      link: `/deals/${row.dealId}`,
+      dedupeKey: `contract-${event}:${row.id}`,
     });
   }
 }

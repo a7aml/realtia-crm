@@ -1,3 +1,4 @@
+import type { NotificationsService } from '../notifications/notifications.service.js';
 import type { AuditLogRepository } from '../audit-log/audit-log.repository.js';
 import type { AuditLogService } from '../audit-log/audit-log.service.js';
 import { readFile } from 'node:fs/promises';
@@ -50,6 +51,7 @@ function viewingRows(total: number) {
 function setup(total: number, resolve?: () => Promise<ReportContext>) {
   const updates: Record<string, unknown>[] = [];
   const prisma = {
+    user: { findUnique: vi.fn(() => Promise.resolve({ role: 'AGENT' })) },
     export: {
       updateMany: vi.fn((args: { data: Record<string, unknown> }) => {
         updates.push(args.data);
@@ -84,6 +86,7 @@ function setup(total: number, resolve?: () => Promise<ReportContext>) {
     storage as unknown as StorageService,
     {} as AuditLogService,
     {} as AuditLogRepository,
+    { notify: vi.fn() } as unknown as NotificationsService,
   );
   return { builder, updates, uploaded, storage, rows };
 }

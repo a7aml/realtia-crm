@@ -1,3 +1,4 @@
+import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
 import { AuditLogRepository } from '../src/modules/audit-log/audit-log.repository.js';
 import { AuditLogService } from '../src/modules/audit-log/audit-log.service.js';
 import {
@@ -66,6 +67,7 @@ describe('Reports and CSV export (e2e)', () => {
       storage,
       context.app.get(AuditLogService),
       context.app.get(AuditLogRepository),
+      context.app.get(NotificationsService),
     );
     cleanup = new ExportCleanup(context.prisma, storage);
   });

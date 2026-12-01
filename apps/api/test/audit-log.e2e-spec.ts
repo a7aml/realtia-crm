@@ -1,3 +1,4 @@
+import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
 import { randomUUID } from 'node:crypto';
 import {
   DealStage,
@@ -421,6 +422,7 @@ describe('Audit log (e2e)', () => {
         storage,
         context.app.get(AuditLogService),
         context.app.get(AuditLogRepository),
+        context.app.get(NotificationsService),
       );
 
     it('exports the filtered log for an admin', async () => {

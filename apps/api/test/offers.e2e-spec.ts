@@ -1,3 +1,5 @@
+import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
+import { TransactionRunner } from '../src/prisma/transaction-runner.js';
 import {
   ClientStatus,
   DealStage,
@@ -367,8 +369,9 @@ describe('Offers (e2e)', () => {
         201,
       );
       const expiry = new OfferExpiryService(
-        context.prisma,
+        context.app.get(TransactionRunner),
         context.app.get(AuditService),
+        context.app.get(NotificationsService),
       );
       expect(await expiry.expireDue(new Date(), 'job-1')).toBe(0);
       const later = new Date(Date.now() + 2 * HOUR_MS);

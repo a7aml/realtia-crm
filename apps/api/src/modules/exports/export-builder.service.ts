@@ -6,7 +6,12 @@ import { join } from 'node:path';
 import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
-import { ExportStatus } from '../../generated/prisma/client.js';
+import {
+  ExportStatus,
+  NotificationType,
+  UserRole,
+} from '../../generated/prisma/client.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { AppException } from '../../common/exceptions/app.exception.js';
 import { StorageService } from '../../common/storage/storage.service.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
@@ -67,6 +72,7 @@ export class ExportBuilder {
     private readonly storage: StorageService,
     private readonly auditLog: AuditLogService,
     private readonly auditLogs: AuditLogRepository,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /**
@@ -111,6 +117,7 @@ export class ExportBuilder {
         await this.storage.deletePrivateDocument(stored.storageKey);
         return { status: 'SKIPPED' };
       }
+      await this.notifyRequester(exportId, record, true);
       return { status: 'READY', rowCount };
     } catch (error) {
       if (error instanceof ExportRefused) {
@@ -227,7 +234,7 @@ export class ExportBuilder {
   }
 
   private async fail(exportId: string, code: ExportErrorCode): Promise<void> {
-    await this.prisma.export.updateMany({
+    const failed = await this.prisma.export.updateMany({
       where: { id: exportId, status: ExportStatus.RUNNING },
       data: {
         status: ExportStatus.FAILED,
@@ -235,8 +242,53 @@ export class ExportBuilder {
         completedAt: new Date(),
       },
     });
+    if (failed.count > 0) {
+      const record = await this.prisma.export.findUniqueOrThrow({
+        where: { id: exportId },
+        select: { userId: true, reportType: true },
+      });
+      await this.notifyRequester(exportId, record, false);
+    }
+  }
+
+  /** notifications.md §2: the user who asked, agents and admins alike. */
+  private async notifyRequester(
+    exportId: string,
+    record: { userId: string; reportType: string },
+    ready: boolean,
+  ): Promise<void> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: record.userId },
+      select: { role: true },
+    });
+    const name = EXPORT_NAMES[record.reportType] ?? record.reportType;
+    await this.notifications.notify(this.prisma, {
+      userId: record.userId,
+      actorId: null,
+      type: NotificationType.EXPORT_UPDATED,
+      title: ready
+        ? `Your ${name} export is ready`
+        : `Your ${name} export failed`,
+      body: ready
+        ? 'Download it within 7 days.'
+        : 'Open your exports to see why.',
+      link: user?.role === UserRole.ADMIN ? '/admin/exports' : '/exports',
+      dedupeKey: `export:${exportId}`,
+    });
   }
 }
+
+/** How each export is named in a notification. */
+const EXPORT_NAMES: Record<string, string> = {
+  sales: 'sales report',
+  pipeline: 'pipeline report',
+  agents: 'agent performance report',
+  'lead-sources': 'lead sources report',
+  listings: 'listings report',
+  viewings: 'viewings report',
+  commissions: 'commissions report',
+  'audit-log': 'audit log',
+};
 
 type Batch = { rows: Record<string, Cell>[]; lastId: string | null };
 

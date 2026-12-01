@@ -1,15 +1,13 @@
 "use client";
 
-import { Bell, Building, CircleHelp, Search } from "lucide-react";
+import { Building, CircleHelp, Search } from "lucide-react";
 import { UnavailableAction } from "@/components/unavailable-action";
 import { Button } from "@/components/ui/button";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import type { CurrentUser } from "@/features/auth/types";
+import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { useAgency } from "@/features/settings/hooks/use-settings";
 import { UserMenu } from "./user-menu";
-
-// Sample value until notifications exist in the API.
-const SAMPLE_UNREAD_NOTIFICATIONS = 3;
 
 /** "Agency / Branch" from the agency settings (one agency: no switcher). */
 function AgencyName({ user }: { user: CurrentUser }) {
@@ -49,19 +47,7 @@ export function TopBar({ user }: { user: CurrentUser }) {
 
       <div className="ml-auto flex items-center gap-1 sm:gap-2">
         <AgencyName user={user} />
-        <UnavailableAction>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="relative"
-            aria-label={`Notifications, ${SAMPLE_UNREAD_NOTIFICATIONS} unread`}
-          >
-            <Bell aria-hidden="true" />
-            <span className="absolute top-1.5 right-1.5 flex size-4 items-center justify-center rounded-full bg-destructive text-xs font-medium text-primary-foreground tabular-nums">
-              {SAMPLE_UNREAD_NOTIFICATIONS}
-            </span>
-          </Button>
-        </UnavailableAction>
+        <NotificationBell user={user} />
         <UnavailableAction>
           <Button variant="ghost" size="icon" aria-label="Help">
             <CircleHelp aria-hidden="true" />

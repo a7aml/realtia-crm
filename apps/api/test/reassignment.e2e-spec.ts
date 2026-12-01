@@ -333,11 +333,27 @@ describe('Reassignment (e2e)', () => {
           .sort();
       expect(actions).toEqual([
         'client.reassigned',
-        'notification.reassignment',
-        'notification.reassignment',
         'owner.reassigned',
         'reassignment.completed',
       ]);
+      // notifications.md §2: the new agent and the previous agent, once each.
+      const notified = await db.notification.findMany({
+        select: { userId: true, type: true, title: true },
+      });
+      expect(notified).toHaveLength(2);
+      expect(notified).toEqual(
+        expect.arrayContaining([
+          {
+            userId: agentB.userId,
+            type: 'REASSIGNMENT',
+            title: '1 client and 1 owner reassigned to you',
+          },
+          expect.objectContaining({
+            userId: agentA.userId,
+            type: 'REASSIGNMENT',
+          }),
+        ]),
+      );
     });
 
     it('refuses an inactive target, or a record that already belongs to it', async () => {

@@ -1,3 +1,4 @@
+import { NotificationsCoreModule } from '../notifications/notifications-core.module.js';
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../../prisma/prisma.module.js';
 import { AccessModule } from '../access/access.module.js';
@@ -17,6 +18,7 @@ import { ViewingsService } from './viewings.service.js';
     ClientsModule,
     PropertiesModule,
     DealsModule,
+    NotificationsCoreModule,
   ],
   controllers: [ViewingsController],
   providers: [ViewingsService, ViewingsRepository],

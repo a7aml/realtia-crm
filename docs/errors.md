@@ -302,3 +302,12 @@ Agents get 403 on every audit log route.
 | `SETTINGS_STALE` | 409 | The save was based on an older version | Another admin saved first; reload and make the change again (agency-settings.md §4). |
 
 Field errors (name, rates, stuck days) are the usual `COMMON_VALIDATION_FAILED`; sending `currency` or `timeZone` is refused the same way (they stay in configuration).
+
+## Notifications (`apps/api/src/modules/notifications/notifications.errors.ts`)
+
+| Code | Status | Meaning | Likely cause / fix |
+|---|---|---|---|
+| `NOTIFICATION_NOT_FOUND` | 404 | No notification with this id **for this user** | Someone else's notifications are "not found". |
+| `NOTIFICATION_CURSOR_INVALID` | 400 | The `after` cursor is not one of the user's notifications | It was removed by retention; reload from the first page. |
+
+The live socket (`/api/socket.io`) answers no error codes: an unauthenticated, non-staff or foreign-origin connection is simply disconnected.

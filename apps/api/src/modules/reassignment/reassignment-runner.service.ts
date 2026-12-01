@@ -5,6 +5,7 @@ import {
 } from '../../generated/prisma/client.js';
 import type { AuditContext } from '../../common/auth/request-context.decorator.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { TransactionRunner } from '../../prisma/transaction-runner.js';
 import { ReassignmentEngine } from './reassignment-engine.service.js';
 import { ReassignmentRepository } from './reassignment.repository.js';
 import {
@@ -55,6 +56,7 @@ export class ReassignmentRunner {
     private readonly prisma: PrismaService,
     private readonly repository: ReassignmentRepository,
     private readonly engine: ReassignmentEngine,
+    private readonly transactions: TransactionRunner,
   ) {}
 
   async run(jobId: string): Promise<MoveReport> {
@@ -87,7 +89,7 @@ export class ReassignmentRunner {
       for (;;) {
         const batch = await this.nextBatch(request);
         if (batch.length === 0) break;
-        const moved = await this.prisma.$transaction(async (tx) => {
+        const moved = await this.transactions.run(async (tx) => {
           await this.repository.lock(
             [...batch.map((root) => root.agentProfileId), target.profileId],
             batch.filter((r) => r.kind === 'client').map((r) => r.id),
@@ -104,7 +106,8 @@ export class ReassignmentRunner {
           data: { doneRoots: done, report: { ...report } },
         });
       }
-      await this.prisma.$transaction(async (tx) => {
+      // Through the runner: the notifications go out after this commits.
+      await this.transactions.run(async (tx) => {
         await this.engine.recordSummary(
           {
             id: job.id,

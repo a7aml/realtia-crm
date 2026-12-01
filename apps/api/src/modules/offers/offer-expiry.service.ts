@@ -1,7 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { systemContext } from '../../common/auth/request-context.decorator.js';
-import { PrismaService } from '../../prisma/prisma.service.js';
+import { NotificationType } from '../../generated/prisma/client.js';
+import { TransactionRunner } from '../../prisma/transaction-runner.js';
 import { AuditService } from '../audit/audit.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 
 /** Offers expired per transaction, so one run never holds long locks. */
 const BATCH_SIZE = 200;
@@ -14,7 +16,7 @@ interface ExpiredRow {
 
 /**
  * The expiry job (offers.md §4): PENDING offers past `expiresAt` become
- * EXPIRED, with an audit row each. Idempotent: an expired offer is no longer
+ * EXPIRED, with an audit row and a notification to the deal agent each. Idempotent: an expired offer is no longer
  * PENDING, so a retried or repeated run changes nothing. SKIP LOCKED lets an
  * agent's answer in progress win; that offer is picked up next run if it
  * is still pending.
@@ -24,14 +26,15 @@ export class OfferExpiryService {
   private readonly logger = new Logger(OfferExpiryService.name);
 
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly transactions: TransactionRunner,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async expireDue(now: Date, correlationId: string | null): Promise<number> {
     let total = 0;
     for (;;) {
-      const expired = await this.prisma.$transaction(async (tx) => {
+      const expired = await this.transactions.run(async (tx) => {
         const rows = await tx.$queryRaw<ExpiredRow[]>`
           UPDATE offers SET status = 'EXPIRED', "respondedAt" = ${now},
                  "updatedAt" = ${now}
@@ -58,6 +61,18 @@ export class OfferExpiryService {
             },
             tx,
           );
+          // notifications.md §2: the deal agent; once per offer (retries).
+          const agent = await this.notifications.dealAgent(tx, row.dealId);
+          if (agent) {
+            await this.notifications.notify(tx, {
+              userId: agent.userId,
+              actorId: null,
+              type: NotificationType.OFFER_UPDATED,
+              title: `An offer on ${agent.propertyTitle} expired`,
+              link: `/deals/${row.dealId}`,
+              dedupeKey: `offer-expired:${row.id}`,
+            });
+          }
         }
         return rows.length;
       });

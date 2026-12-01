@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { ViewingStatus } from '../../generated/prisma/client.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
+import {
+  NotificationType,
+  ViewingStatus,
+} from '../../generated/prisma/client.js';
 import type { AuthUser } from '../../common/auth/auth-user.js';
 import type { RequestContext } from '../../common/auth/request-context.decorator.js';
 import { AppException } from '../../common/exceptions/app.exception.js';
@@ -49,6 +53,15 @@ async function mapNotFound<T>(
   }
 }
 
+/** How a status reads in a notification title. */
+const STATUS_WORDS: Record<ViewingStatus, string> = {
+  REQUESTED: 'requested',
+  CONFIRMED: 'confirmed',
+  COMPLETED: 'completed',
+  CANCELLED: 'cancelled',
+  NO_SHOW: 'marked as no-show',
+};
+
 /** Viewings (docs/business/viewings.md). Agents book their own; admins read. */
 @Injectable()
 export class ViewingsService {
@@ -60,6 +73,7 @@ export class ViewingsService {
     private readonly audit: AuditService,
     private readonly transactions: TransactionRunner,
     private readonly dealEvents: DealEvents,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async list(
@@ -124,6 +138,13 @@ export class ViewingsService {
       );
       const created = await this.viewings.findById(id, tx);
       await this.record(context, 'viewing.created', id, { after: created }, tx);
+      await this.notifyListingAgent(
+        input.propertyId,
+        context,
+        NotificationType.VIEWING_REQUESTED,
+        (title) => `Viewing booked on ${title}`,
+        tx,
+      );
       return created;
     });
   }
@@ -195,6 +216,13 @@ export class ViewingsService {
         'viewing.status_changed',
         id,
         { before, after },
+        tx,
+      );
+      await this.notifyListingAgent(
+        before.propertyId,
+        context,
+        NotificationType.VIEWING_UPDATED,
+        (title) => `Viewing ${STATUS_WORDS[input.status]} on ${title}`,
         tx,
       );
       return after;
@@ -286,6 +314,31 @@ export class ViewingsService {
 
   private async writerAgentId(user: AuthUser): Promise<string> {
     return viewingsPolicy.writerAgentId(await this.access.scopeFor(user));
+  }
+
+  /**
+   * notifications.md §2: another agent's viewing on your listing. The
+   * listing agent is skipped when they made the change themselves.
+   */
+  private async notifyListingAgent(
+    propertyId: string,
+    context: RequestContext,
+    type: NotificationType,
+    title: (listing: string) => string,
+    tx: DbClient,
+  ): Promise<void> {
+    const [listing] = await tx.$queryRaw<{ userId: string; title: string }[]>`
+      SELECT a."userId", p.title FROM properties p
+      JOIN agent_profiles a ON a.id = p."agentId"
+      WHERE p.id = ${propertyId}::uuid`;
+    if (!listing) return;
+    await this.notifications.notify(tx, {
+      userId: listing.userId,
+      actorId: context.actorId,
+      type,
+      title: title(listing.title),
+      link: `/properties/${propertyId}`,
+    });
   }
 
   private record(

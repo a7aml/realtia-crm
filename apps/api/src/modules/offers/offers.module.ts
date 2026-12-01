@@ -1,3 +1,4 @@
+import { NotificationsCoreModule } from '../notifications/notifications-core.module.js';
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../../prisma/prisma.module.js';
 import { AuditModule } from '../audit/audit.module.js';
@@ -8,7 +9,13 @@ import { OffersRepository } from './offers.repository.js';
 import { OffersService } from './offers.service.js';
 
 @Module({
-  imports: [PrismaModule, AuditModule, DealsModule, PropertiesModule],
+  imports: [
+    PrismaModule,
+    AuditModule,
+    DealsModule,
+    PropertiesModule,
+    NotificationsCoreModule,
+  ],
   controllers: [OffersController],
   providers: [OffersService, OffersRepository],
 })

@@ -35,6 +35,13 @@ const nextConfig: NextConfig = {
   // its httpOnly cookies are first-party (they would not be sent cross-site).
   async rewrites() {
     return [
+      // The live notifications connection (ADR 0010). Next.js would redirect
+      // "/api/socket.io/" to drop the slash, so the client asks without it
+      // and the slash the API expects is put back here.
+      {
+        source: "/api/socket.io",
+        destination: `${serverEnv.API_ORIGIN}/api/socket.io/`,
+      },
       {
         source: "/api/:path*",
         destination: `${serverEnv.API_ORIGIN}/api/:path*`,

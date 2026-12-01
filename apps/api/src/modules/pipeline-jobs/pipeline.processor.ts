@@ -10,6 +10,7 @@ import {
   ContractLifecycleService,
 } from '../contracts/contract-lifecycle.service.js';
 import { AuditRetention } from '../audit-log/audit-retention.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { OfferExpiryService } from '../offers/offer-expiry.service.js';
 import { ReassignmentRunner } from '../reassignment/reassignment-runner.service.js';
 import { totalOf } from '../reassignment/reassignment.types.js';
@@ -25,6 +26,7 @@ export class PipelineProcessor extends WorkerHost {
     private readonly contracts: ContractLifecycleService,
     private readonly reassignment: ReassignmentRunner,
     private readonly auditRetention: AuditRetention,
+    private readonly notifications: NotificationsService,
   ) {
     super();
   }
@@ -48,6 +50,8 @@ export class PipelineProcessor extends WorkerHost {
       }
       case PipelineJobName.AUDIT_RETENTION:
         return this.auditRetention.run(new Date());
+      case PipelineJobName.NOTIFICATION_RETENTION:
+        return this.notifications.deleteExpired(new Date());
       default:
         throw new Error(`Unknown pipeline job: ${job.name}`);
     }

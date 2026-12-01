@@ -4,6 +4,7 @@ import type { Queue } from 'bullmq';
 import { AppConfigService } from '../../config/app-config.service.js';
 import {
   AUDIT_RETENTION_CRON,
+  NOTIFICATION_RETENTION_CRON,
   CONTRACT_LIFECYCLE_CRON,
   EXPIRE_OFFERS_EVERY_MS,
   PIPELINE_QUEUE,
@@ -37,6 +38,11 @@ export class PipelineScheduler implements OnApplicationBootstrap {
       PipelineJobName.AUDIT_RETENTION,
       { pattern: AUDIT_RETENTION_CRON, tz: this.config.agency.timeZone },
       { name: PipelineJobName.AUDIT_RETENTION, data: {} },
+    );
+    await this.queue.upsertJobScheduler(
+      PipelineJobName.NOTIFICATION_RETENTION,
+      { pattern: NOTIFICATION_RETENTION_CRON, tz: this.config.agency.timeZone },
+      { name: PipelineJobName.NOTIFICATION_RETENTION, data: {} },
     );
   }
 }
