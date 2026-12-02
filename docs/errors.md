@@ -333,3 +333,16 @@ Routes under `/api/tasks` (docs/business/tasks.md). Agents write their own tasks
 | `TASK_NOT_FOUND` | 404 | No task with this id that the user may change | Another agent's task, or it was deleted. |
 | `TASK_RECORD_NOT_FOUND` | 404 | The linked client, owner, property or deal does not exist, was deleted, or is not readable | A record the agent can read but does not own answers `AUTH_FORBIDDEN` instead. |
 | `TASK_INVALID_STATUS_TRANSITION` | 409 | The move is not in tasks.md §2 | E.g. done → cancelled: reopen it first. |
+
+## Activities (`apps/api/src/modules/activities/activities.errors.ts`)
+
+Routes under `/api/activities` (docs/business/activities.md). Agents see and log activities on records they own; admins read all and delete with a reason; every other admin write answers `AUTH_FORBIDDEN`. Changing someone else's activity answers `AUTH_FORBIDDEN`.
+
+| Code | Status | Meaning | Likely cause / fix |
+|---|---|---|---|
+| `ACTIVITY_NOT_FOUND` | 404 | No activity with this id on a record the user can see | Its record was reassigned away or deleted. |
+| `ACTIVITY_RECORD_NOT_FOUND` | 404 | The client, owner, property or deal does not exist, was deleted, or is not the agent's | Another agent's record, even a readable shared listing. |
+| `ACTIVITY_EDIT_WINDOW_CLOSED` | 409 | Logged more than 24 hours ago | It is history now; an admin can delete it with a reason. |
+| `ACTIVITY_IN_FUTURE` | 400 | "When it happened" is in the future | An activity records something that already happened; plan it as a task. |
+| `ACTIVITY_BODY_REQUIRED` | 400 | A Note without text | Write the note. |
+| `ACTIVITY_REASON_REQUIRED` | 400 | An admin delete without `reason` (3–500 characters) | Send `{ "reason": "…" }`. |
