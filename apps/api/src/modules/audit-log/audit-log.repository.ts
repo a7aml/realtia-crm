@@ -97,6 +97,10 @@ const NAME_QUERIES: Record<string, (ids: string[]) => Prisma.Sql> = {
   LeadSource: (ids) => Prisma.sql`
     SELECT id, name, true AS exists, NULL::uuid AS "dealId"
     FROM lead_sources WHERE id = ANY(${uuids(ids)})`,
+  Activity: (ids) => Prisma.sql`
+    SELECT id, COALESCE(subject, initcap(lower(type::text))) AS name,
+           true AS exists, "dealId"
+    FROM activities WHERE id = ANY(${uuids(ids)})`,
   Task: (ids) => Prisma.sql`
     SELECT id, title AS name, true AS exists, "dealId"
     FROM tasks WHERE id = ANY(${uuids(ids)})`,
