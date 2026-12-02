@@ -32,6 +32,7 @@ import { PropertyContacts, PropertyFacts } from "./property-sections";
 import { PropertyStatusActions } from "./property-status-actions";
 import { RecordDocuments } from "@/features/documents/components/record-documents";
 import { RecordTasks } from "@/features/tasks/components/record-tasks";
+import { RecordActivities } from "@/features/activities/components/record-activities";
 import { HistoryLink } from "@/features/audit-log/components/history-link";
 
 function BackLink({ mode }: { mode: PropertiesMode }) {
@@ -182,6 +183,11 @@ export function PropertyDetailView({
         mode={mode}
         filter={{ propertyId: data.id }}
         canBook={["AVAILABLE", "RESERVED", "UNDER_OFFER"].includes(data.status)}
+      />
+      <RecordActivities
+        recordType="PROPERTY"
+        recordId={data.id}
+        recordLabel={data.title}
       />
       <RecordTasks
         recordType="PROPERTY"

@@ -1,16 +1,6 @@
 "use client";
 
-import type { LucideIcon } from "lucide-react";
-import {
-  History,
-  Mail,
-  MessageCircle,
-  MessageSquare,
-  NotebookPen,
-  Phone,
-  Smartphone,
-  Users,
-} from "lucide-react";
+import { History } from "lucide-react";
 import { EmptyState, SectionError } from "@/components/data-states";
 import {
   Card,
@@ -21,18 +11,9 @@ import {
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatRelativeDateTime } from "@/lib/format";
+import { ACTIVITY_ICONS } from "@/features/activities/types";
 import { useRecentActivity } from "../hooks/use-dashboard-data";
-import type { ActivityItem, ActivityKind } from "../types";
-
-const ACTIVITY_ICONS: Record<ActivityKind, LucideIcon> = {
-  CALL: Phone,
-  EMAIL: Mail,
-  MEETING: Users,
-  NOTE: NotebookPen,
-  MESSAGE: MessageSquare,
-  WHATSAPP: MessageCircle,
-  SMS: Smartphone,
-};
+import type { ActivityItem } from "../types";
 
 function ActivityRow({ item }: { item: ActivityItem }) {
   const Icon = ACTIVITY_ICONS[item.kind];

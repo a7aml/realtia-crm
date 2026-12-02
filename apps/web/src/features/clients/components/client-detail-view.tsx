@@ -32,6 +32,7 @@ import { ClientStatusActions } from "./client-status-actions";
 import { RelatedViewings } from "@/features/viewings/components/related-viewings";
 import { RecordDocuments } from "@/features/documents/components/record-documents";
 import { RecordTasks } from "@/features/tasks/components/record-tasks";
+import { RecordActivities } from "@/features/activities/components/record-activities";
 import { HistoryLink } from "@/features/audit-log/components/history-link";
 
 function Section({
@@ -310,6 +311,11 @@ export function ClientDetailView({
         mode={mode}
         filter={{ clientId: data.id }}
         canBook={data.status === "LEAD" || data.status === "ACTIVE"}
+      />
+      <RecordActivities
+        recordType="CLIENT"
+        recordId={data.id}
+        recordLabel={clientName(data)}
       />
       <RecordTasks
         recordType="CLIENT"

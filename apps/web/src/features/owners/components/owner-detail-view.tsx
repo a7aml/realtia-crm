@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Building, History, Pencil, UserX } from "lucide-react";
+import { ArrowLeft, Building, Pencil, UserX } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
@@ -24,6 +24,7 @@ import { OwnerActionsMenu } from "./owner-actions-menu";
 import { OwnerFormSheet } from "./owner-form-sheet";
 import { RecordDocuments } from "@/features/documents/components/record-documents";
 import { RecordTasks } from "@/features/tasks/components/record-tasks";
+import { RecordActivities } from "@/features/activities/components/record-activities";
 import { HistoryLink } from "@/features/audit-log/components/history-link";
 
 function BackLink({ mode }: { mode: OwnersMode }) {
@@ -229,6 +230,11 @@ export function OwnerDetailView({ id, mode }: OwnerDetailViewProps) {
       </div>
       <ContactDetails owner={data} mode={mode} />
       <OwnerProperties owner={data} />
+      <RecordActivities
+        recordType="OWNER"
+        recordId={data.id}
+        recordLabel={ownerName(data)}
+      />
       <RecordTasks
         recordType="OWNER"
         recordId={data.id}
@@ -236,13 +242,6 @@ export function OwnerDetailView({ id, mode }: OwnerDetailViewProps) {
         mode={mode}
       />
       <RecordDocuments recordType="OWNER" recordId={data.id} mode={mode} />
-      <Section id="activity-heading" title="Activity">
-        <EmptyState
-          icon={History}
-          title="Activity is coming soon"
-          description="Calls, messages and notes with this owner will be listed here."
-        />
-      </Section>
       {mode === "agent" && (
         <OwnerFormSheet open={editing} onOpenChange={setEditing} owner={data} />
       )}
