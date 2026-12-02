@@ -43,9 +43,30 @@ async function createConversation(
   const sentAt = input.messages.map((_, index) =>
     daysFromNow(-input.messages.length + index, 3),
   );
+  // One conversation per client or owner: the record the portal login is
+  // linked to (messages.md §1).
+  const record =
+    input.type === ConversationType.AGENT_CLIENT
+      ? {
+          clientId: (
+            await db.client.findFirstOrThrow({
+              where: { userId: input.otherUserId },
+              select: { id: true },
+            })
+          ).id,
+        }
+      : {
+          ownerId: (
+            await db.owner.findFirstOrThrow({
+              where: { userId: input.otherUserId },
+              select: { id: true },
+            })
+          ).id,
+        };
   await db.conversation.create({
     data: {
       type: input.type,
+      ...record,
       propertyId: input.propertyId,
       lastMessageAt: sentAt[sentAt.length - 1] ?? null,
       participants: {
