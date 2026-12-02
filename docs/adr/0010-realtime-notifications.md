@@ -25,3 +25,8 @@ Postgres `LISTEN/NOTIFY` would make the signal transactional by itself, but need
 - Next.js redirects `/api/socket.io/` to drop the trailing slash, which the API needs. The client connects without it (`addTrailingSlash: false`) and a dedicated rewrite in `next.config.ts` puts it back.
 - If Redis is down, notifications are still stored; tabs see them on their next 60-second check.
 - e2e tests talk to the socket with the raw Engine.IO polling protocol, so the API needs no Socket.io client package.
+
+## Update (messages, 2026-12-02)
+
+- The same connection carries messages (docs/business/messages.md §4). The Redis signal is `<topic>:<userId>` with topic `notifications` or `messages`; the gateway emits `notifications:changed` or `messages:changed`. As before, no content travels over the socket.
+- Portal users (clients and owners) may connect too; like staff, each joins only their own room. Who may read a conversation is checked on every HTTP request, not by socket rooms.
