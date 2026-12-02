@@ -35,8 +35,9 @@ export class TestBrowser {
     return this.agent.patch(path).set(CSRF_HEADER, this.csrfToken).send(body);
   }
 
-  delete(path: string) {
-    return this.agent.delete(path).set(CSRF_HEADER, this.csrfToken);
+  delete(path: string, body?: object) {
+    const call = this.agent.delete(path).set(CSRF_HEADER, this.csrfToken);
+    return body ? call.send(body) : call;
   }
 
   /** A multipart upload of one file in the field `field`. */
