@@ -7,6 +7,7 @@ import {
   NOTIFICATION_RETENTION_CRON,
   DOCUMENT_PURGE_CRON,
   TASK_REMINDERS_CRON,
+  MESSAGE_REMINDERS_EVERY_MS,
   CONTRACT_LIFECYCLE_CRON,
   EXPIRE_OFFERS_EVERY_MS,
   PIPELINE_QUEUE,
@@ -55,6 +56,11 @@ export class PipelineScheduler implements OnApplicationBootstrap {
       PipelineJobName.TASK_REMINDERS,
       { pattern: TASK_REMINDERS_CRON, tz: this.config.agency.timeZone },
       { name: PipelineJobName.TASK_REMINDERS, data: {} },
+    );
+    await this.queue.upsertJobScheduler(
+      PipelineJobName.MESSAGE_REMINDERS,
+      { every: MESSAGE_REMINDERS_EVERY_MS },
+      { name: PipelineJobName.MESSAGE_REMINDERS, data: {} },
     );
   }
 }
