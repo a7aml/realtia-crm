@@ -30,6 +30,7 @@ export const AUDIT_ENTITY_TYPES = [
   'Document',
   'Task',
   'Activity',
+  'Conversation',
   'Reassignment',
   'AgencySettings',
   'export',

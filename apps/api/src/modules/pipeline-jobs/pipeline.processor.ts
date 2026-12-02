@@ -13,6 +13,7 @@ import { AuditRetention } from '../audit-log/audit-retention.service.js';
 import { DocumentPurge } from '../documents/document-purge.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { TaskReminders } from '../tasks/task-reminders.service.js';
+import { MessageReminders } from '../messages/message-reminders.service.js';
 import { OfferExpiryService } from '../offers/offer-expiry.service.js';
 import { ReassignmentRunner } from '../reassignment/reassignment-runner.service.js';
 import { totalOf } from '../reassignment/reassignment.types.js';
@@ -31,6 +32,7 @@ export class PipelineProcessor extends WorkerHost {
     private readonly notifications: NotificationsService,
     private readonly documentPurge: DocumentPurge,
     private readonly taskReminders: TaskReminders,
+    private readonly messageReminders: MessageReminders,
   ) {
     super();
   }
@@ -60,6 +62,8 @@ export class PipelineProcessor extends WorkerHost {
         return this.documentPurge.run(new Date());
       case PipelineJobName.TASK_REMINDERS:
         return this.taskReminders.run(new Date());
+      case PipelineJobName.MESSAGE_REMINDERS:
+        return this.messageReminders.run(new Date());
       default:
         throw new Error(`Unknown pipeline job: ${job.name}`);
     }

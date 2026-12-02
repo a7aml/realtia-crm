@@ -346,3 +346,29 @@ Routes under `/api/activities` (docs/business/activities.md). Agents see and log
 | `ACTIVITY_IN_FUTURE` | 400 | "When it happened" is in the future | An activity records something that already happened; plan it as a task. |
 | `ACTIVITY_BODY_REQUIRED` | 400 | A Note without text | Write the note. |
 | `ACTIVITY_REASON_REQUIRED` | 400 | An admin delete without `reason` (3–500 characters) | Send `{ "reason": "…" }`. |
+
+## Messages (`apps/api/src/modules/messages/messages.errors.ts`)
+
+Routes under `/api/conversations` and `/api/messages` (docs/business/messages.md), for agents, clients and owners. Admins get `AUTH_FORBIDDEN` (conversations are private). A conversation the user may not open answers `CONVERSATION_NOT_FOUND`; deleting someone else's message answers `AUTH_FORBIDDEN`. Message length is checked like any field (`COMMON_VALIDATION_FAILED`, 1–2,000 characters).
+
+| Code | Status | Meaning | Likely cause / fix |
+|---|---|---|---|
+| `CONVERSATION_NOT_FOUND` | 404 | No conversation the user may open | Reassigned away, unlinked, or the record was deleted. |
+| `CONVERSATION_CLOSED` | 409 | The other side can no longer read it | No linked login, no agent, or a suspended or deleted account. History stays readable. |
+| `CONVERSATION_NO_PORTAL_LOGIN` | 409 | The client or owner has no active portal login | Link one on their page first (Portal login). |
+| `CONVERSATION_NO_AGENT` | 409 | A portal user has no assigned agent | An admin assigns one (reassignment). |
+| `CONVERSATION_RECORD_NOT_FOUND` | 404 | The client or owner does not exist or is not the agent's | — |
+| `MESSAGE_NOT_FOUND` | 404 | No such message in a conversation the user may open | — |
+| `MESSAGE_DELETE_WINDOW_CLOSED` | 409 | Sent more than 15 minutes ago | Messages cannot be taken back after that. |
+| `MESSAGE_CURSOR_INVALID` | 400 | `before` is not a message of this conversation | Reload the conversation. |
+
+## Portal logins (`apps/api/src/modules/portal-links/portal-links.service.ts`)
+
+Routes `/api/clients/:id/portal-login` and `/api/owners/:id/portal-login` (messages.md §2). The record's agent links; only an admin unlinks (`AUTH_FORBIDDEN` otherwise).
+
+| Code | Status | Meaning | Likely cause / fix |
+|---|---|---|---|
+| `PORTAL_LINK_RECORD_NOT_FOUND` | 404 | The client or owner does not exist or is not the agent's | — |
+| `PORTAL_LINK_NO_ACCOUNT` | 409 | No portal account with the record's email, of the right role, linked to no other record | The person signs up with that email first. |
+| `PORTAL_LINK_ALREADY_LINKED` | 409 | A login is already linked | An admin unlinks it first. |
+| `PORTAL_LINK_NOT_LINKED` | 409 | Nothing to unlink | — |

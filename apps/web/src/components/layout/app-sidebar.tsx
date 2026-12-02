@@ -11,16 +11,31 @@ import {
   SidebarGroup,
   SidebarHeader,
   SidebarMenu,
+  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import type { CurrentUser } from "@/features/auth/types";
 import { ROLE_LABELS } from "@/features/auth/types";
+import { useUnreadMessages } from "@/features/messages/hooks/use-messages";
 import type { NavItem } from "./nav-items";
 import { CurrentUserAvatar } from "./user-avatar";
 
 // Active item: soft primary tint (design tokens), not the hover color.
 const ACTIVE_ITEM = "data-active:bg-primary-soft data-active:text-primary";
+
+/** Unread messages next to "Messages" (messages.md §3). */
+function MessagesBadge() {
+  const unread = useUnreadMessages();
+  const count = unread.data ?? 0;
+  if (count === 0) return null;
+  return (
+    <SidebarMenuBadge className="bg-primary text-primary-foreground">
+      {count > 99 ? "99+" : count}
+      <span className="sr-only"> unread</span>
+    </SidebarMenuBadge>
+  );
+}
 
 function NavLink({ item, isActive }: { item: NavItem; isActive: boolean }) {
   const content = (
@@ -89,6 +104,9 @@ export function AppSidebar({ user, nav, homeHref }: AppSidebarProps) {
                     item={item}
                     isActive={isActivePath(pathname, item.href)}
                   />
+                  {item.badge === "messages" && item.isAvailable && (
+                    <MessagesBadge />
+                  )}
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>

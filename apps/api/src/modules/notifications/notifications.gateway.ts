@@ -12,12 +12,16 @@ import { REDIS_CLIENT } from '../../common/redis/redis.constants.js';
 import { AppConfigService } from '../../config/app-config.service.js';
 import { AccessTokenService } from '../auth/services/access-token.service.js';
 import { UsersService } from '../users/users.service.js';
-import { NotificationSignals } from './notification-signals.js';
+import {
+  NotificationSignals,
+  SIGNAL_TOPICS,
+  type SignalTopic,
+} from './notification-signals.js';
 
-/** The event a tab hears; it then refetches over HTTP (no payload). */
+/** The events a tab hears; it then refetches over HTTP (no payload). */
 export const NOTIFICATIONS_CHANGED = 'notifications:changed';
+export const MESSAGES_CHANGED = 'messages:changed';
 
-const STAFF_ROLES = new Set(['ADMIN', 'AGENT']);
 const roomOf = (userId: string) => `user:${userId}`;
 
 /** One cookie from a raw Cookie header. */
@@ -35,8 +39,19 @@ function cookieFrom(header: string | undefined, name: string): string | null {
   return null;
 }
 
+/** "<topic>:<userId>", as NotificationSignals sends it. */
+function parseSignal(
+  message: string,
+): { topic: SignalTopic; userId: string } | null {
+  const [topic, userId] = message.split(':');
+  return userId && SIGNAL_TOPICS.includes(topic as SignalTopic)
+    ? { topic: topic as SignalTopic, userId }
+    : null;
+}
+
 /**
- * Live notification updates (notifications.md §3, security rules §10). The
+ * Live updates for notifications and messages (notifications.md §3,
+ * messages.md §4, security rules §10). Staff and portal users connect. The
  * socket is under /api so the web app's proxy and the sign-in cookie reach
  * it. The cookie is checked at the handshake; each user joins only their
  * own room; the server never accepts events from the browser.
@@ -73,7 +88,7 @@ export class NotificationsGateway
     );
     const payload = token ? await this.accessTokens.verify(token) : null;
     const user = payload ? await this.users.findActiveById(payload.sub) : null;
-    if (!user || !STAFF_ROLES.has(user.role) || user.mustChangePassword) {
+    if (!user || user.mustChangePassword) {
       socket.disconnect(true);
       return;
     }
@@ -94,17 +109,20 @@ export class NotificationsGateway
       });
       return;
     }
-    this.subscriber.on('message', (_channel: string, userId: string) => {
-      void this.push(userId);
+    this.subscriber.on('message', (_channel: string, message: string) => {
+      const signal = parseSignal(message);
+      if (signal) void this.push(signal.userId, signal.topic);
     });
   }
 
   /** Tells the user's tabs; a user who lost access is disconnected instead. */
-  private async push(userId: string): Promise<void> {
+  private async push(userId: string, topic: SignalTopic): Promise<void> {
     if (!this.server) return;
     const room = this.server.to(roomOf(userId));
     if (await this.users.findActiveById(userId)) {
-      room.emit(NOTIFICATIONS_CHANGED);
+      room.emit(
+        topic === 'messages' ? MESSAGES_CHANGED : NOTIFICATIONS_CHANGED,
+      );
     } else {
       room.disconnectSockets(true);
     }

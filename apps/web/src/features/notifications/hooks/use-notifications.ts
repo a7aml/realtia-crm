@@ -17,7 +17,7 @@ const BELL_SIZE = 10;
 const PAGE_SIZE = 20;
 
 /**
- * One live connection per tab (notifications.md §3). The server only says
+ * One live connection per tab (notifications.md §3, messages.md §4). The server only says
  * "something changed"; the lists are then refetched over HTTP. While the
  * connection is down, `live` is false and the queries poll instead.
  */
@@ -37,6 +37,10 @@ export function useNotificationsLive(enabled: boolean): boolean {
     socket.on("disconnect", () => setLive(false));
     socket.on("notifications:changed", () => {
       void queryClient.invalidateQueries({ queryKey: [KEY] });
+    });
+    // messages.md §4: the same connection says when a conversation changed.
+    socket.on("messages:changed", () => {
+      void queryClient.invalidateQueries({ queryKey: ["messages"] });
     });
     return () => {
       socket.disconnect();

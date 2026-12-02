@@ -382,6 +382,7 @@ model Client {
   activities      Activity[]
   tasks           Task[]
   documents       Document[]
+  conversation    Conversation?
 
   @@index([assignedAgentId, status])
   // Lead source reports: clients of a source created in a period.
@@ -441,6 +442,7 @@ model Owner {
   activities    Activity[]
   tasks         Task[]
   documents     Document[]
+  conversation  Conversation?
 
   @@index([assignedAgentId])
   // Duplicate guards, search and list indexes are custom SQL
@@ -811,11 +813,16 @@ model Task {
 model Conversation {
   id            String           @id @default(uuid(7)) @db.Uuid
   type          ConversationType
+  /// One conversation per client or owner (messages.md §1).
+  clientId      String?          @unique @db.Uuid
+  ownerId       String?          @unique @db.Uuid
   propertyId    String?          @db.Uuid
   lastMessageAt DateTime?        @db.Timestamptz(6)
   createdAt     DateTime         @default(now()) @db.Timestamptz(6)
   updatedAt     DateTime         @updatedAt @db.Timestamptz(6)
 
+  client       Client?                   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  owner        Owner?                    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   property     Property?                 @relation(fields: [propertyId], references: [id], onDelete: SetNull)
   participants ConversationParticipant[]
   messages     Message[]

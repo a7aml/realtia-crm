@@ -19,10 +19,12 @@ Movable roots are **clients** and **owners**. Deals and properties never move al
   - the client's **open** deals (offers and contracts stay attached to the deal);
   - the client's **upcoming** viewings (`REQUESTED` / `CONFIRMED`, `scheduledAt` in the future);
   - **open** tasks linked to the client or to its moved deals.
+  - the client's **conversation** (messages.md §2), with its history.
 - **With an owner:**
   - `owner.assignedAgentId`;
   - their properties (`property.agentId`);
   - **open** tasks linked to the owner or those properties.
+  - the owner's **conversation** (messages.md §2), with its history.
   - Deals on those properties do **not** move (they belong to the client's agent).
 - **Stays with the old agent** (history): won and lost deals, completed and cancelled viewings, activities, commissions.
 

@@ -35,6 +35,8 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { DocumentsModule } from './modules/documents/documents.module.js';
 import { TasksModule } from './modules/tasks/tasks.module.js';
 import { ActivitiesModule } from './modules/activities/activities.module.js';
+import { MessagesModule } from './modules/messages/messages.module.js';
+import { PortalLinksModule } from './modules/portal-links/portal-links.module.js';
 import { AgentDashboardModule } from './modules/agent-dashboard/agent-dashboard.module.js';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from './modules/auth/guards/roles.guard.js';
@@ -79,6 +81,8 @@ import { RolesGuard } from './modules/auth/guards/roles.guard.js';
     DocumentsModule,
     TasksModule,
     ActivitiesModule,
+    MessagesModule,
+    PortalLinksModule,
     AgentDashboardModule,
     // Feature APIs live under /api (the path the web app forwards); health
     // probes stay at the root. Add each new feature module here.
@@ -108,6 +112,8 @@ import { RolesGuard } from './modules/auth/guards/roles.guard.js';
           DocumentsModule,
           TasksModule,
           ActivitiesModule,
+          MessagesModule,
+          PortalLinksModule,
           AgentDashboardModule,
         ],
       },

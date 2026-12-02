@@ -3,8 +3,15 @@ import type { Redis } from 'ioredis';
 import { REDIS_CLIENT } from '../../common/redis/redis.constants.js';
 import { AppConfigService } from '../../config/app-config.service.js';
 
+/** What changed for the user: their notifications or their messages. */
+export type SignalTopic = 'notifications' | 'messages';
+export const SIGNAL_TOPICS: readonly SignalTopic[] = [
+  'notifications',
+  'messages',
+];
+
 /**
- * "This user has something new" (notifications.md §3), sent after commit
+ * "This user has something new" (notifications.md §3, messages.md §4), sent after commit
  * from the API or the worker over Redis pub/sub. Every API instance hears
  * it and tells that user's open tabs; the tabs then refetch over HTTP, so
  * nothing private travels this way.
@@ -23,9 +30,13 @@ export class NotificationSignals {
     return `realtia:${this.config.nodeEnv}:notifications`;
   }
 
-  async changed(userId: string): Promise<void> {
+  /** Sent as "<topic>:<userId>"; the gateway emits "<topic>:changed". */
+  async changed(
+    userId: string,
+    topic: SignalTopic = 'notifications',
+  ): Promise<void> {
     try {
-      await this.redis.publish(this.channel, userId);
+      await this.redis.publish(this.channel, `${topic}:${userId}`);
     } catch (error) {
       // The 60-second refresh in the app still picks it up (§3).
       this.logger.warn({

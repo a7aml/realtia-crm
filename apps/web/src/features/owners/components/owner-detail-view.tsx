@@ -25,6 +25,7 @@ import { OwnerFormSheet } from "./owner-form-sheet";
 import { RecordDocuments } from "@/features/documents/components/record-documents";
 import { RecordTasks } from "@/features/tasks/components/record-tasks";
 import { RecordActivities } from "@/features/activities/components/record-activities";
+import { PortalLoginPanel } from "@/features/messages/components/portal-login-panel";
 import { HistoryLink } from "@/features/audit-log/components/history-link";
 
 function BackLink({ mode }: { mode: OwnersMode }) {
@@ -229,6 +230,7 @@ export function OwnerDetailView({ id, mode }: OwnerDetailViewProps) {
         </div>
       </div>
       <ContactDetails owner={data} mode={mode} />
+      <PortalLoginPanel kind="owners" recordId={data.id} mode={mode} />
       <OwnerProperties owner={data} />
       <RecordActivities
         recordType="OWNER"

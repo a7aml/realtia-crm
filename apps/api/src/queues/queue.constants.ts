@@ -18,6 +18,7 @@ export const PipelineJobName = {
   NOTIFICATION_RETENTION: 'notification-retention',
   DOCUMENT_PURGE: 'document-purge',
   TASK_REMINDERS: 'task-reminders',
+  MESSAGE_REMINDERS: 'message-reminders',
 } as const;
 
 /** A queued reassignment (reassignment.md §3): the job row to run. */
@@ -57,6 +58,9 @@ export const DOCUMENT_PURGE_CRON = '0 5 * * *';
 
 /** tasks.md §5: the morning task reminder (08:00 agency time). */
 export const TASK_REMINDERS_CRON = '0 8 * * *';
+
+/** messages.md §4: unread messages are checked every 15 minutes. */
+export const MESSAGE_REMINDERS_EVERY_MS = 15 * 60_000;
 
 /** offers.md decisions: the expiry job runs every 15 minutes. */
 export const EXPIRE_OFFERS_EVERY_MS = 15 * 60_000;
