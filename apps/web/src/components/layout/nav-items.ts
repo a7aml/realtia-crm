@@ -24,6 +24,8 @@ export interface NavItem {
   icon: LucideIcon;
   /** False until the page is built; shown disabled with an explanation. */
   isAvailable: boolean;
+  /** A live count next to the label (unread messages). */
+  badge?: "messages";
 }
 
 export const AGENT_NAV: NavItem[] = [
@@ -65,7 +67,8 @@ export const AGENT_NAV: NavItem[] = [
     label: "Messages",
     href: "/messages",
     icon: MessageSquare,
-    isAvailable: false,
+    isAvailable: true,
+    badge: "messages",
   },
   {
     label: "Documents",

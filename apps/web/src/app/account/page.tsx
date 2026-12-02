@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { BrandLink } from "@/components/brand-link";
 import { AccountView } from "@/features/auth/components/account-view";
+import { PortalNav } from "@/features/messages/components/portal-frame";
 
 export const metadata: Metadata = {
   title: "Your account",
@@ -10,8 +11,9 @@ export const metadata: Metadata = {
 export default function AccountPage() {
   return (
     <div className="flex flex-1 flex-col">
-      <header className="border-b px-4 py-4 sm:px-8">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 sm:px-8">
         <BrandLink />
+        <PortalNav />
       </header>
       <main className="flex-1 px-4 py-8 sm:px-8">
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-8">
