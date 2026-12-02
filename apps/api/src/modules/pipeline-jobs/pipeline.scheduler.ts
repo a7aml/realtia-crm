@@ -6,6 +6,7 @@ import {
   AUDIT_RETENTION_CRON,
   NOTIFICATION_RETENTION_CRON,
   DOCUMENT_PURGE_CRON,
+  TASK_REMINDERS_CRON,
   CONTRACT_LIFECYCLE_CRON,
   EXPIRE_OFFERS_EVERY_MS,
   PIPELINE_QUEUE,
@@ -49,6 +50,11 @@ export class PipelineScheduler implements OnApplicationBootstrap {
       PipelineJobName.DOCUMENT_PURGE,
       { pattern: DOCUMENT_PURGE_CRON, tz: this.config.agency.timeZone },
       { name: PipelineJobName.DOCUMENT_PURGE, data: {} },
+    );
+    await this.queue.upsertJobScheduler(
+      PipelineJobName.TASK_REMINDERS,
+      { pattern: TASK_REMINDERS_CRON, tz: this.config.agency.timeZone },
+      { name: PipelineJobName.TASK_REMINDERS, data: {} },
     );
   }
 }

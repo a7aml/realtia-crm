@@ -7,6 +7,7 @@ import { AuditModule } from '../audit/audit.module.js';
 import { AuditLogCoreModule } from '../audit-log/audit-log-core.module.js';
 import { DocumentsCoreModule } from '../documents/documents-core.module.js';
 import { NotificationsCoreModule } from '../notifications/notifications-core.module.js';
+import { TasksCoreModule } from '../tasks/tasks-core.module.js';
 import { ContractLifecycleService } from '../contracts/contract-lifecycle.service.js';
 import { OfferExpiryService } from '../offers/offer-expiry.service.js';
 import { ReassignmentCoreModule } from '../reassignment/reassignment-core.module.js';
@@ -24,6 +25,7 @@ import { PipelineScheduler } from './pipeline.scheduler.js';
     AuditLogCoreModule,
     NotificationsCoreModule,
     DocumentsCoreModule,
+    TasksCoreModule,
   ],
   providers: [
     OfferExpiryService,

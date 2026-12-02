@@ -33,6 +33,7 @@ import { AuditLogModule } from './modules/audit-log/audit-log.module.js';
 import { SettingsModule } from './modules/settings/settings.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { DocumentsModule } from './modules/documents/documents.module.js';
+import { TasksModule } from './modules/tasks/tasks.module.js';
 import { AgentDashboardModule } from './modules/agent-dashboard/agent-dashboard.module.js';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from './modules/auth/guards/roles.guard.js';
@@ -75,6 +76,7 @@ import { RolesGuard } from './modules/auth/guards/roles.guard.js';
     SettingsModule,
     NotificationsModule,
     DocumentsModule,
+    TasksModule,
     AgentDashboardModule,
     // Feature APIs live under /api (the path the web app forwards); health
     // probes stay at the root. Add each new feature module here.
@@ -102,6 +104,7 @@ import { RolesGuard } from './modules/auth/guards/roles.guard.js';
           SettingsModule,
           NotificationsModule,
           DocumentsModule,
+          TasksModule,
           AgentDashboardModule,
         ],
       },

@@ -60,7 +60,7 @@ export const AGENT_NAV: NavItem[] = [
     icon: ChartColumn,
     isAvailable: true,
   },
-  { label: "Tasks", href: "/tasks", icon: ListChecks, isAvailable: false },
+  { label: "Tasks", href: "/tasks", icon: ListChecks, isAvailable: true },
   {
     label: "Messages",
     href: "/messages",
