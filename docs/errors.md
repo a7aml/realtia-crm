@@ -385,3 +385,7 @@ Routes under `/api/public/listings` (no sign-in) and `/api/portal` (clients only
 |---|---|---|---|
 | `PORTAL_NO_CLIENT_RECORD` | 404 | The client account has no client record | Accounts made before client-portal.md: an agent links it (Portal login on the client page). |
 | `PORTAL_LISTING_NOT_FOUND` | 404 | The listing is not public (not `AVAILABLE`, or deleted) | It was sold, rented or withdrawn. |
+| `PORTAL_DEAL_NOT_FOUND` | 404 | No deal of this client with this id | Someone else's deal, or deleted. |
+| `PORTAL_NO_CONTRACT_DOCUMENT` | 404 | The deal has no signed contract PDF yet | The agent uploads it once signed. |
+
+Client documents (`/api/portal/documents`) answer the document and storage codes (`DOCUMENT_NOT_FOUND`, `DOCUMENT_LIMIT_REACHED`, `STORAGE_FILE_TYPE_NOT_ALLOWED`, `STORAGE_FILE_TOO_LARGE`); a type other than Identity, Financial or Other is `COMMON_VALIDATION_FAILED`.
