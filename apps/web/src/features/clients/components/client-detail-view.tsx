@@ -34,6 +34,7 @@ import { RecordDocuments } from "@/features/documents/components/record-document
 import { RecordTasks } from "@/features/tasks/components/record-tasks";
 import { RecordActivities } from "@/features/activities/components/record-activities";
 import { PortalLoginPanel } from "@/features/messages/components/portal-login-panel";
+import { ClientSavedListings } from "@/features/portal/components/client-saved-listings";
 import { HistoryLink } from "@/features/audit-log/components/history-link";
 
 function Section({
@@ -309,6 +310,7 @@ export function ClientDetailView({
       </Section>
       <PortalLoginPanel kind="clients" recordId={data.id} mode={mode} />
       <Preferences client={data} canEdit={canEdit} />
+      <ClientSavedListings clientId={data.id} mode={mode} />
       <RelatedViewings
         mode={mode}
         filter={{ clientId: data.id }}

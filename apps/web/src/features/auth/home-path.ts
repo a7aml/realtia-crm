@@ -7,7 +7,7 @@ export const CHANGE_PASSWORD_PATH = "/change-password";
 const HOME_BY_ROLE: Record<UserRole, string> = {
   AGENT: "/dashboard",
   ADMIN: "/admin/dashboard",
-  CLIENT: "/account",
+  CLIENT: "/portal",
   OWNER: "/account",
 };
 

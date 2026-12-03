@@ -9,7 +9,7 @@ import { useCurrentUser } from "@/features/auth/hooks/use-current-user";
 import { useNotificationsLive } from "@/features/notifications/hooks/use-notifications";
 import { ApiError } from "@/lib/api-error";
 import { MessagesView } from "./messages-view";
-import { PortalFrame } from "./portal-frame";
+import { PortalFrame } from "@/features/portal/components/portal-frame";
 
 /** Portal users keep a live connection here (staff get it from the bell). */
 function PortalMessages() {
