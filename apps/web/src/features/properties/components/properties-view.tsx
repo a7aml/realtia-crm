@@ -3,6 +3,7 @@
 import { Building, LayoutGrid, Plus, Rows3, SearchX } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { useInitialSearch } from "@/hooks/use-initial-search";
 import { EmptyState, SectionError } from "@/components/data-states";
 import { ListPagination } from "@/components/list/list-pagination";
 import { TableSkeleton } from "@/components/list/table-skeleton";
@@ -94,7 +95,11 @@ function LayoutToggle({
 
 /** Listings (docs/business/properties.md §6). */
 export function PropertiesView({ mode }: { mode: PropertiesMode }) {
-  const [query, setQuery] = useState<PropertyListQuery>(INITIAL_QUERY);
+  const initialSearch = useInitialSearch();
+  const [query, setQuery] = useState<PropertyListQuery>(() => ({
+    ...INITIAL_QUERY,
+    search: initialSearch,
+  }));
   const [layout, setLayout] = useState<Layout>("grid");
   // Typed values (search, prices) wait until typing stops. Strings, so the
   // debounce settles (a new object each render never would).

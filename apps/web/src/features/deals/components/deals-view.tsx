@@ -2,6 +2,7 @@
 
 import { Handshake, KanbanSquare, List, Plus, SearchX } from "lucide-react";
 import { useState } from "react";
+import { useInitialSearch } from "@/hooks/use-initial-search";
 import { EmptyState, SectionError } from "@/components/data-states";
 import { ListPagination } from "@/components/list/list-pagination";
 import { TableSkeleton } from "@/components/list/table-skeleton";
@@ -97,7 +98,11 @@ function LayoutToggle({
 /** The pipeline: board and list (docs/business/deals.md §5). */
 export function DealsView({ mode }: { mode: DealsMode }) {
   const [layout, setLayout] = useState<Layout>("board");
-  const [filters, setFilters] = useState<DealFilters>(INITIAL_FILTERS);
+  const initialSearch = useInitialSearch();
+  const [filters, setFilters] = useState<DealFilters>(() => ({
+    ...INITIAL_FILTERS,
+    search: initialSearch,
+  }));
   const [stage, setStage] = useState<DealListQuery["stage"]>("ALL");
   const [page, setPage] = useState(1);
   const [creating, setCreating] = useState(false);
