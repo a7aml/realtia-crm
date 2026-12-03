@@ -11,7 +11,7 @@ Status: rules approved by the owner (2026-12-03). Open questions answered with t
 - One search box in the top bar finds **clients, owners, properties and deals** from anywhere in the app.
 - It is for **staff** (agents and admins). Portal users have no global search.
 - It never shows a record the user could not open from its list: the **same access rules** as the list pages (owners.md §1, properties.md §1, deals.md §1).
-- It searches as you type: at least **2 characters**, results after a short pause (about 0.3 s). Case and accents do not matter; a phone number matches with or without spaces, dashes or the +65 prefix (clients.md list search).
+- It searches as you type: at least **2 characters**, results after a short pause (about 0.3 s). Letter case does not matter (accented letters are matched as typed, like every list search); a phone number matches with or without spaces, dashes or the +65 prefix (clients.md list search).
 - Results come **grouped by type**, at most **5 per type**, best matches first. Each group ends with "View all" when there are more, opening that list page with the same search.
 - Opening a result goes to the record's page. Keyboard: ⌘K / Ctrl+K opens the search, arrows move, Enter opens, Esc closes.
 
@@ -50,3 +50,8 @@ Status: rules approved by the owner (2026-12-03). Open questions answered with t
 3. Fields **as in §2**.
 4. **60 searches per minute per user.**
 5. **No recent searches** are remembered.
+
+## Build decisions
+
+- The value of every `search` and `q` query parameter is replaced by `[REDACTED]` in the request logs, for all routes (the list pages' "View all" searches too).
+- The 60-a-minute limit is counted per signed-in user in Redis by a guard on the search route (the global rate limiter runs before sign-in and counts per IP).
