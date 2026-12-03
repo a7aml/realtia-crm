@@ -196,10 +196,14 @@ describe('Account (e2e)', () => {
       ).toBe(400);
     });
 
-    it('is closed to clients and signed-out visitors', async () => {
+    it('is open to portal users too (client-portal.md §2), not to visitors', async () => {
       await createTestUser(context.prisma, { email: 'client@example.com' });
       const client = await signIn('client@example.com');
-      expect((await client.get('/api/account')).status).toBe(403);
+      expect((await client.get('/api/account')).status).toBe(200);
+      // Avatars stay staff only.
+      expect((await client.post('/api/account/avatar/upload')).status).toBe(
+        403,
+      );
       const anonymous = await new TestBrowser(context.server).init();
       expect((await anonymous.get('/api/account')).status).toBe(401);
     });
