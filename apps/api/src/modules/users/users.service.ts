@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { DbClient } from '../../prisma/transaction-runner.js';
 import type { AuthUser } from '../../common/auth/auth-user.js';
 import { normalizeEmail } from '../../common/utils/normalize-email.js';
 import { UsersRepository } from './users.repository.js';
@@ -17,14 +18,17 @@ export class UsersService {
   }
 
   /** Null when the email is already registered. */
-  create(data: CreateUserData): Promise<AuthUser | null> {
-    return this.users.create({
-      email: normalizeEmail(data.email),
-      passwordHash: data.passwordHash,
-      role: data.role,
-      firstName: data.firstName,
-      lastName: data.lastName,
-    });
+  create(data: CreateUserData, db?: DbClient): Promise<AuthUser | null> {
+    return this.users.create(
+      {
+        email: normalizeEmail(data.email),
+        passwordHash: data.passwordHash,
+        role: data.role,
+        firstName: data.firstName,
+        lastName: data.lastName,
+      },
+      db,
+    );
   }
 
   findCredentialsById(id: string): Promise<UserCredentials | null> {

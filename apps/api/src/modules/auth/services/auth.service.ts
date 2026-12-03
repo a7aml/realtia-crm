@@ -1,3 +1,5 @@
+import { ClientSignUp } from '../../portal/client-sign-up.service.js';
+import { TransactionRunner } from '../../../prisma/transaction-runner.js';
 import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { UserRole, UserStatus } from '../../../generated/prisma/client.js';
 import type { AuthUser } from '../../../common/auth/auth-user.js';
@@ -61,6 +63,8 @@ export class AuthService implements OnModuleInit {
     private readonly accessTokens: AccessTokenService,
     private readonly loginAttempts: LoginAttemptsService,
     private readonly audit: AuditService,
+    private readonly transactions: TransactionRunner,
+    private readonly clientSignUp: ClientSignUp,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -78,17 +82,35 @@ export class AuthService implements OnModuleInit {
       throw authErrors.weakPassword(problem);
     }
     const passwordHash = await hashPassword(input.password);
-    // Map fields explicitly: never pass request input straight to the database.
-    const user = await this.users.create({
-      email: input.email,
-      passwordHash,
-      role: input.role,
-      firstName: input.firstName,
-      lastName: input.lastName,
+    const user = await this.transactions.run(async (tx) => {
+      // Map fields explicitly: never pass request input straight to the database.
+      const created = await this.users.create(
+        {
+          email: input.email,
+          passwordHash,
+          role: input.role,
+          firstName: input.firstName,
+          lastName: input.lastName,
+        },
+        tx,
+      );
+      if (!created) {
+        throw authErrors.emailTaken();
+      }
+      // client-portal.md §1: a client gets their client record at once.
+      if (created.role === UserRole.CLIENT) {
+        await this.clientSignUp.attach(
+          created,
+          {
+            actorId: created.id,
+            requestId: meta.requestId,
+            ipAddress: meta.ipAddress,
+          },
+          tx,
+        );
+      }
+      return created;
     });
-    if (!user) {
-      throw authErrors.emailTaken();
-    }
     await this.users.recordSignIn(user.id);
     return this.startSession(user, meta);
   }

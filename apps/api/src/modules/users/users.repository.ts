@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma, UserStatus } from '../../generated/prisma/client.js';
 import type { AuthUser } from '../../common/auth/auth-user.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import type { DbClient } from '../../prisma/transaction-runner.js';
 import type { CreateUserData, UserCredentials } from './users.types.js';
 
 const UNIQUE_VIOLATION = 'P2002';
@@ -43,9 +44,12 @@ export class UsersRepository {
   }
 
   /** Null when the email is already taken (also under a concurrent sign-up). */
-  async create(data: CreateUserData): Promise<AuthUser | null> {
+  async create(
+    data: CreateUserData,
+    db: DbClient = this.prisma,
+  ): Promise<AuthUser | null> {
     try {
-      return await this.prisma.user.create({
+      return await db.user.create({
         data: {
           email: data.email,
           passwordHash: data.passwordHash,

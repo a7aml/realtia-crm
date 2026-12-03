@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { PrismaModule } from '../../prisma/prisma.module.js';
+import { PortalAccountsModule } from '../portal/portal-accounts.module.js';
 import { AuditModule } from '../audit/audit.module.js';
 import { UsersModule } from '../users/users.module.js';
 import { AuthCookieWriter } from './auth-cookie.writer.js';
@@ -17,7 +18,13 @@ import { SessionsService } from './services/sessions.service.js';
 
 /** Guards are exported and registered globally, in order, by AppModule. */
 @Module({
-  imports: [PrismaModule, UsersModule, AuditModule, JwtModule.register({})],
+  imports: [
+    PrismaModule,
+    UsersModule,
+    AuditModule,
+    PortalAccountsModule,
+    JwtModule.register({}),
+  ],
   controllers: [AuthController, SessionsController],
   providers: [
     AuthService,

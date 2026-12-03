@@ -4,6 +4,8 @@ import type { AuditService } from '../../audit/audit.service.js';
 import type { UsersService } from '../../users/users.service.js';
 import type { UserCredentials } from '../../users/users.types.js';
 import type { AccessTokenService } from './access-token.service.js';
+import type { TransactionRunner } from '../../../prisma/transaction-runner.js';
+import type { ClientSignUp } from '../../portal/client-sign-up.service.js';
 import { AuthService } from './auth.service.js';
 import type { LoginAttemptsService } from './login-attempts.service.js';
 import type { SessionsService } from './sessions.service.js';
@@ -43,6 +45,11 @@ async function setup(found: UserCredentials | null, passwordMatches: boolean) {
     clear: vi.fn(),
   };
   const sessions = { start: vi.fn().mockResolvedValue({}) };
+  const clientSignUp = { attach: vi.fn() };
+  // Runs the work at once with a stand-in transaction.
+  const transactions = {
+    run: vi.fn((work: (tx: unknown) => unknown) => work({})),
+  };
   const service = new AuthService(
     users as unknown as UsersService,
     sessions as unknown as SessionsService,
@@ -51,9 +58,11 @@ async function setup(found: UserCredentials | null, passwordMatches: boolean) {
     } as unknown as AccessTokenService,
     attempts as unknown as LoginAttemptsService,
     { record: vi.fn() } as unknown as AuditService,
+    transactions as unknown as TransactionRunner,
+    clientSignUp as unknown as ClientSignUp,
   );
   await service.onModuleInit();
-  return { service, users, attempts, sessions };
+  return { service, users, attempts, sessions, clientSignUp };
 }
 
 describe('AuthService.signIn', () => {
@@ -118,6 +127,7 @@ describe('AuthService.signUp', () => {
 
     expect(users.create).toHaveBeenCalledWith(
       expect.not.objectContaining({ password: expect.anything() }),
+      expect.anything(),
     );
   });
 
@@ -129,6 +139,30 @@ describe('AuthService.signUp', () => {
 
     expect(sessions.start).toHaveBeenCalledWith('user-2', META);
     expect(session.user.id).toBe('user-2');
+  });
+
+  it('gives a new client their client record in the same transaction', async () => {
+    const { service, users, clientSignUp } = await setup(null, false);
+    users.create.mockResolvedValue(account({ id: 'user-2' }));
+
+    await service.signUp(input, META);
+
+    expect(clientSignUp.attach).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'user-2' }),
+      expect.objectContaining({ actorId: 'user-2' }),
+      expect.anything(),
+    );
+  });
+
+  it('makes no client record for an owner', async () => {
+    const { service, users, clientSignUp } = await setup(null, false);
+    users.create.mockResolvedValue(
+      account({ id: 'user-3', role: UserRole.OWNER }),
+    );
+
+    await service.signUp({ ...input, role: UserRole.OWNER }, META);
+
+    expect(clientSignUp.attach).not.toHaveBeenCalled();
   });
 
   it('answers "email taken" for a registered email and starts no session', async () => {
