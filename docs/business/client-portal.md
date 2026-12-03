@@ -20,13 +20,13 @@ Already built: sign-up and sign-in (ADR 0005), messages with their agent (messag
 | Page | What it does |
 |---|---|
 | **Listings** (`/listings`, `/listings/:id`) | Browse `AVAILABLE` listings: photos, price, facts, area; filter by sale or rent, type, price, bedrooms, district; sort by newest or price. Save a listing. Request a viewing. Public: no sign-in needed to browse; the owner's details and the exact unit number are never shown; saving and requesting a viewing ask the visitor to sign in or sign up. |
-| **Home** (`/home`) | Next viewings, open deals with their stage, unread messages, saved listings, and new listings matching their preferences. |
-| **Preferences** (`/preferences`) | The client edits their own search preferences (the same fields agents edit, clients.md). The agent sees changes at once. |
-| **Saved** (`/saved`) | Saved listings; a listing that is no longer available stays, marked "No longer available". |
-| **Viewings** (`/viewings`) | Upcoming and past viewings: property, time, status, agent. Request a viewing (a day and a time); cancel an upcoming one with a reason. No rescheduling by the client: cancel and request again, or ask the agent. |
-| **My deals** (`/deals`, `/deals/:id`) | Their deals: property, stage, offers (amounts, status, who made them) and the contract's status. Read only: the client asks their agent to make or answer an offer (offers.md). |
+| **Home** (`/portal`) | Next viewings, open deals with their stage, unread messages, saved listings, and new listings matching their preferences. |
+| **Preferences** (`/portal/preferences`) | The client edits their own search preferences (the same fields agents edit, clients.md). The agent sees changes at once. |
+| **Saved** (`/portal/saved`) | Saved listings; a listing that is no longer available stays, marked "No longer available". |
+| **Viewings** (`/portal/viewings`) | Upcoming and past viewings: property, time, status, agent. Request a viewing (a day and a time); cancel an upcoming one with a reason. No rescheduling by the client: cancel and request again, or ask the agent. |
+| **My deals** (`/portal/deals`, `/portal/deals/:id`) | Their deals: property, stage, offers (amounts, status, who made them) and the contract's status. Read only: the client asks their agent to make or answer an offer (offers.md). |
 | **Contracts** | On the deal page: status, dates, price; download the signed PDF (5-minute link, contracts.md §4). |
-| **Documents** (`/documents`) | Documents on their own client record and the signed contracts of their deals. Upload their own files: Identity, Financial or Other, same file rules (documents.md §1). |
+| **Documents** (`/portal/documents`) | Documents on their own client record and the signed contracts of their deals. Upload their own files: Identity, Financial or Other, same file rules (documents.md §1). |
 | **Messages** (`/messages`) | Already built. |
 | **Notifications** | A bell like the staff one, with the client's events (§4). |
 | **Account** (`/account`) | Edit name and phone, change password, sign out other sessions (as account.md for staff). |
@@ -59,6 +59,11 @@ And for the agent (staff bell): a client **requested** or **cancelled** a viewin
 - Every client write (viewing request or cancel, preferences, saved listings, document upload, account changes) writes an `AuditLog` row with the client as the actor. Saving and unsaving a listing are not audited; the agent sees the client's saved listings on the client page.
 
 ---
+
+## Build decisions
+
+- The client's own pages live under `/portal` (the agent app already uses `/viewings`, `/deals` and `/documents`). `/listings`, `/messages` and `/account` are shared addresses.
+- A client signs in to `/portal`; sign-in and sign-up both return to the page that asked (e.g. a listing).
 
 ## Answered questions
 
