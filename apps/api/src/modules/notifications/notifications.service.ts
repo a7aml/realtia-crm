@@ -89,6 +89,67 @@ export class NotificationsService {
     }
   }
 
+  /**
+   * client-portal.md §4: a client hears of their viewings through their
+   * linked portal login (none: nobody to tell).
+   */
+  async notifyClient(
+    db: DbClient,
+    input: {
+      clientId: string;
+      actorId: string | null;
+      type: NotificationType;
+      title: string;
+      link: string;
+    },
+  ): Promise<void> {
+    const client = await db.client.findUnique({
+      where: { id: input.clientId },
+      select: { userId: true },
+    });
+    if (!client?.userId) return;
+    await this.notify(db, {
+      userId: client.userId,
+      actorId: input.actorId,
+      type: input.type,
+      title: input.title,
+      link: input.link,
+    });
+  }
+
+  /**
+   * client-portal.md §4: the deal's client hears of offers and the
+   * contract, through their linked portal login (none: nobody to tell).
+   */
+  async notifyDealClient(
+    db: DbClient,
+    input: {
+      dealId: string;
+      actorId: string | null;
+      type: NotificationType;
+      title: (propertyTitle: string) => string;
+      dedupeKey?: string;
+    },
+  ): Promise<void> {
+    const [deal] = await db.$queryRaw<
+      { userId: string | null; propertyTitle: string }[]
+    >`
+      SELECT c."userId", p.title AS "propertyTitle"
+      FROM deals d
+      JOIN clients c ON c.id = d."clientId"
+      JOIN properties p ON p.id = d."propertyId"
+      WHERE d.id = ${input.dealId}::uuid`;
+    if (!deal?.userId) return;
+    await this.notify(db, {
+      userId: deal.userId,
+      actorId: input.actorId,
+      type: input.type,
+      title: input.title(deal.propertyTitle),
+      link: `/portal/deals/${input.dealId}`,
+      dedupeKey: input.dedupeKey ?? null,
+    });
+  }
+
   /** The agent of a deal, with the listing title, for deal notifications. */
   async dealAgent(db: DbClient, dealId: string): Promise<DealAgent | null> {
     const [row] = await db.$queryRaw<DealAgent[]>`

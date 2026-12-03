@@ -25,7 +25,8 @@ import { NotificationsService } from './notifications.service.js';
 
 /** The signed-in staff member's own notifications (notifications.md §4). */
 @ApiTags('notifications')
-@Roles(UserRole.AGENT, UserRole.ADMIN)
+// Clients have a bell too (client-portal.md §4).
+@Roles(UserRole.AGENT, UserRole.ADMIN, UserRole.CLIENT)
 @Controller('notifications')
 export class NotificationsController {
   constructor(private readonly notifications: NotificationsService) {}

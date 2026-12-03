@@ -62,6 +62,7 @@ export class ContractLifecycleService {
             WHERE type = 'RENTAL' AND status = 'SIGNED' AND "startDate" <= ${now}
             FOR UPDATE SKIP LOCKED)
           RETURNING id, "dealId", "endDate"`,
+        (row, tx) => this.notifyClient(row, tx, 'activated'),
       ),
       expired: await this.step(
         correlationId,
@@ -75,13 +76,15 @@ export class ContractLifecycleService {
             WHERE type = 'RENTAL' AND status = 'ACTIVE' AND "endDate" < ${now}
             FOR UPDATE SKIP LOCKED)
           RETURNING id, "dealId", "endDate"`,
-        (row, tx) =>
-          this.notifyAgent(
+        async (row, tx) => {
+          await this.notifyAgent(
             row,
             tx,
             'expired',
             (title) => `The rental contract for ${title} has expired`,
-          ),
+          );
+          await this.notifyClient(row, tx, 'ended');
+        },
       ),
       // 60 days: only while more than 30 remain, so a short notice gets the
       // 30-day reminder alone, never two at once.
@@ -169,6 +172,21 @@ export class ContractLifecycleService {
         if (notify) await notify(row, tx);
       }
       return rows.length;
+    });
+  }
+
+  /** client-portal.md §4: the deal's client, once per contract and event. */
+  private notifyClient(
+    row: ChangedRow,
+    tx: DbClient,
+    words: 'activated' | 'ended',
+  ): Promise<void> {
+    return this.notifications.notifyDealClient(tx, {
+      dealId: row.dealId,
+      actorId: null,
+      type: NotificationType.CONTRACT_UPDATED,
+      title: (title) => `Your contract for ${title} was ${words}`,
+      dedupeKey: `contract-client-${words}:${row.id}`,
     });
   }
 

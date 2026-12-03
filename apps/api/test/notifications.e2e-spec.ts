@@ -361,10 +361,16 @@ describe('Notifications (e2e)', () => {
       expect((await notesOf(listingAgent.userId))[0]?.readAt).toBeNull();
     });
 
-    it('is for signed-in staff only', async () => {
+    it('is for staff and clients (client-portal.md §4), not owners or visitors', async () => {
       await createTestUser(context.prisma, { email: 'client@example.com' });
-      const portal = await signIn('client@example.com');
-      expect((await portal.get('/api/notifications')).status).toBe(403);
+      const client = await signIn('client@example.com');
+      expect((await client.get('/api/notifications')).status).toBe(200);
+      await createTestUser(context.prisma, {
+        email: 'owner@example.com',
+        role: UserRole.OWNER,
+      });
+      const owner = await signIn('owner@example.com');
+      expect((await owner.get('/api/notifications')).status).toBe(403);
       const anonymous = await new TestBrowser(context.server).init();
       expect((await anonymous.get('/api/notifications')).status).toBe(401);
     });
