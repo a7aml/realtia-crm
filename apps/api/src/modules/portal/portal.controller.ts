@@ -10,8 +10,12 @@ import {
   Post,
   Put,
   Query,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
+  ApiConsumes,
   ApiCreatedResponse,
   ApiNoContentResponse,
   ApiOkResponse,
@@ -28,9 +32,18 @@ import {
   ReqContext,
   type RequestContext,
 } from '../../common/auth/request-context.decorator.js';
+import { UploadRateLimit } from '../../common/rate-limit/upload-rate-limit.decorator.js';
+import { DocumentTooLargeInterceptor } from '../../common/storage/document-too-large.interceptor.js';
+import { MAX_DOCUMENT_BYTES } from '../../common/storage/storage.constants.js';
 import { ClientPreferencesDto } from '../clients/dto/client-preferences.dto.js';
+import type { UploadedFile as DocumentFile } from '../documents/documents.service.js';
 import {
   CancelViewingDto,
+  ClientDealDto,
+  ClientDealItemDto,
+  ClientDocumentResponseDto,
+  ClientUploadDto,
+  DocumentLinkResponseDto,
   ClientViewingDto,
   ListingDetailDto,
   ListingPageDto,
@@ -137,6 +150,68 @@ export class PortalController {
     @ReqContext() context: RequestContext,
   ) {
     return this.portal.savePreferences(user, body, context);
+  }
+
+  @Get('deals')
+  @ApiOkResponse({ type: ClientDealItemDto, isArray: true })
+  deals(@CurrentUser() user: AuthUser): Promise<ClientDealItemDto[]> {
+    return this.portal.deals(user);
+  }
+
+  @Get('deals/:id')
+  @ApiOkResponse({ type: ClientDealDto })
+  deal(
+    @CurrentUser() user: AuthUser,
+    @Id('id') id: string,
+  ): Promise<ClientDealDto> {
+    return this.portal.deal(user, id);
+  }
+
+  @Get('deals/:id/contract-document')
+  @ApiOkResponse({ type: DocumentLinkResponseDto })
+  contractDocument(
+    @CurrentUser() user: AuthUser,
+    @Id('id') id: string,
+    @ReqContext() context: RequestContext,
+  ): Promise<DocumentLinkResponseDto> {
+    return this.portal.contractDocument(user, id, context);
+  }
+
+  @Get('documents')
+  @ApiOkResponse({ type: ClientDocumentResponseDto, isArray: true })
+  documents(@CurrentUser() user: AuthUser) {
+    return this.portal.documents(user);
+  }
+
+  @Get('documents/:id/download')
+  @ApiOkResponse({ type: DocumentLinkResponseDto })
+  downloadDocument(
+    @CurrentUser() user: AuthUser,
+    @Id('id') id: string,
+    @ReqContext() context: RequestContext,
+  ): Promise<DocumentLinkResponseDto> {
+    return this.portal.downloadDocument(user, id, context);
+  }
+
+  /** The file (multipart field "file") and its type, checked from its bytes. */
+  @Post('documents')
+  @UploadRateLimit()
+  @ApiConsumes('multipart/form-data')
+  @ApiCreatedResponse({ type: ClientDocumentResponseDto })
+  @UseInterceptors(
+    DocumentTooLargeInterceptor,
+    // No storage option: the file stays in memory (never on disk).
+    FileInterceptor('file', {
+      limits: { fileSize: MAX_DOCUMENT_BYTES + 1, files: 1 },
+    }),
+  )
+  uploadDocument(
+    @CurrentUser() user: AuthUser,
+    @Body() body: ClientUploadDto,
+    @UploadedFile() file: DocumentFile | undefined,
+    @ReqContext() context: RequestContext,
+  ) {
+    return this.portal.uploadDocument(user, body.type, file, context);
   }
 
   @Get('viewings')

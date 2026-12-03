@@ -215,3 +215,78 @@ export class SavedOfClientDto {
   @ApiProperty() status!: string;
   @ApiProperty({ format: 'date-time' }) savedAt!: string;
 }
+
+export class ClientDealItemDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() stage!: string;
+  @ApiProperty() dealType!: string;
+  @ApiProperty({ format: 'date-time' }) updatedAt!: string;
+  @ApiProperty({ format: 'uuid' }) propertyId!: string;
+  @ApiProperty() propertyTitle!: string;
+  @ApiProperty({ nullable: true }) propertyDistrict!: string | null;
+}
+
+export class ClientOfferDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ enum: ['CLIENT', 'OWNER'] }) madeBy!: string;
+  @ApiProperty({ type: MoneyDto }) amount!: MoneyDto;
+  @ApiProperty() status!: string;
+  @ApiProperty({ nullable: true }) conditions!: string | null;
+  @ApiProperty({ format: 'date-time', nullable: true })
+  expiresAt!: string | null;
+  @ApiProperty({ format: 'date-time', nullable: true })
+  respondedAt!: string | null;
+  @ApiProperty({ format: 'date-time' }) createdAt!: string;
+}
+
+export class ClientContractDto {
+  @ApiProperty() type!: string;
+  @ApiProperty() status!: string;
+  @ApiProperty({ type: MoneyDto }) price!: MoneyDto;
+  @ApiProperty({ type: MoneyDto, nullable: true }) deposit!: MoneyDto | null;
+  @ApiProperty({ format: 'date-time' }) startDate!: string;
+  @ApiProperty({ format: 'date-time', nullable: true }) endDate!: string | null;
+  @ApiProperty({ format: 'date-time', nullable: true }) signedAt!:
+    string | null;
+  @ApiProperty({ description: 'A signed PDF can be downloaded' })
+  hasDocument!: boolean;
+}
+
+export class ClientDealDto extends ClientDealItemDto {
+  @ApiProperty({ type: MoneyDto }) listingPrice!: MoneyDto;
+  @ApiProperty() agentName!: string;
+  @ApiProperty({ type: [ClientOfferDto] }) offers!: ClientOfferDto[];
+  @ApiProperty({ type: ClientContractDto, nullable: true })
+  contract!: ClientContractDto | null;
+}
+
+export class DocumentLinkResponseDto {
+  @ApiProperty({ description: 'Works for 5 minutes' }) url!: string;
+  @ApiProperty({ format: 'date-time' }) expiresAt!: string;
+}
+
+/** Client uploads: Identity, Financial or Other (client-portal.md §3). */
+export const CLIENT_DOCUMENT_TYPES = [
+  'IDENTITY',
+  'FINANCIAL',
+  'OTHER',
+] as const;
+
+export class ClientUploadDto {
+  @ApiProperty({ enum: CLIENT_DOCUMENT_TYPES })
+  @IsIn(CLIENT_DOCUMENT_TYPES)
+  type!: (typeof CLIENT_DOCUMENT_TYPES)[number];
+}
+
+export class ClientDocumentResponseDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() type!: string;
+  @ApiProperty() fileName!: string;
+  @ApiProperty() format!: string;
+  @ApiProperty() sizeBytes!: number;
+  @ApiProperty({ format: 'date-time' }) createdAt!: string;
+  @ApiProperty() uploadedBy!: string;
+  @ApiProperty() byYou!: boolean;
+  @ApiProperty() contractFile!: boolean;
+  @ApiProperty({ nullable: true }) about!: string | null;
+}

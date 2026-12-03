@@ -52,6 +52,16 @@ export interface ListingDetailRow extends ListingCardRow {
   yearBuilt: number | null;
 }
 
+export interface ClientDealRow {
+  id: string;
+  stage: string;
+  dealType: string;
+  updatedAt: Date;
+  propertyId: string;
+  propertyTitle: string;
+  propertyDistrict: string | null;
+}
+
 export interface PortalClientRow {
   id: string;
   firstName: string;
@@ -317,6 +327,80 @@ export class PortalRepository {
     return this.prisma.$queryRaw<ListingCardRow[]>`
       SELECT ${CARD} ${CARD_FROM} WHERE ${Prisma.join(list, ' AND ')}
       ORDER BY p."publishedAt" DESC NULLS LAST, p.id DESC LIMIT ${limit}`;
+  }
+
+  /** Part 2 (§2): the client's deals, open first, then latest. */
+  clientDeals(clientId: string) {
+    return this.prisma.$queryRaw<ClientDealRow[]>`
+      SELECT d.id, d.stage::text AS stage, d."dealType"::text AS "dealType",
+             d."updatedAt", p.id AS "propertyId", p.title AS "propertyTitle",
+             p.district AS "propertyDistrict"
+      FROM deals d JOIN properties p ON p.id = d."propertyId"
+      WHERE d."clientId" = ${clientId}::uuid AND d."deletedAt" IS NULL
+      ORDER BY (d.stage::text IN ${OPEN_STAGES}) DESC, d."updatedAt" DESC`;
+  }
+
+  /** One of the client's deals with its agent; never commission or notes. */
+  async clientDeal(clientId: string, dealId: string) {
+    const rows = await this.prisma.$queryRaw<
+      (ClientDealRow & {
+        agentFirstName: string;
+        agentLastName: string;
+        propertyPrice: string;
+        currency: string;
+      })[]
+    >`
+      SELECT d.id, d.stage::text AS stage, d."dealType"::text AS "dealType",
+             d."updatedAt", p.id AS "propertyId", p.title AS "propertyTitle",
+             p.district AS "propertyDistrict", p.price::text AS "propertyPrice",
+             d.currency, u."firstName" AS "agentFirstName", u."lastName" AS "agentLastName"
+      FROM deals d
+      JOIN properties p ON p.id = d."propertyId"
+      JOIN agent_profiles a ON a.id = d."agentId"
+      JOIN users u ON u.id = a."userId"
+      WHERE d.id = ${dealId}::uuid AND d."clientId" = ${clientId}::uuid
+        AND d."deletedAt" IS NULL`;
+    return rows[0] ?? null;
+  }
+
+  /** The offers of a deal, oldest first (never who typed them, or notes). */
+  dealOffers(dealId: string) {
+    return this.prisma.offer.findMany({
+      where: { dealId },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        madeBy: true,
+        amount: true,
+        currency: true,
+        status: true,
+        conditions: true,
+        expiresAt: true,
+        respondedAt: true,
+        createdAt: true,
+      },
+    });
+  }
+
+  /** The deal's contract and its signed PDF, if any. */
+  dealContract(dealId: string) {
+    return this.prisma.contract.findUnique({
+      where: { dealId },
+      select: {
+        id: true,
+        type: true,
+        status: true,
+        price: true,
+        currency: true,
+        deposit: true,
+        startDate: true,
+        endDate: true,
+        signedAt: true,
+        document: {
+          select: { id: true, storageKey: true, deletedAt: true },
+        },
+      },
+    });
   }
 
   /** The agent's view (§5 decisions): a client's saved listings. */
