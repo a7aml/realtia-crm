@@ -2,6 +2,7 @@
 
 import { Plus, SearchX, Users } from "lucide-react";
 import { useState } from "react";
+import { useInitialSearch } from "@/hooks/use-initial-search";
 import { EmptyState, SectionError } from "@/components/data-states";
 import { ListPagination } from "@/components/list/list-pagination";
 import { toggleSelection } from "@/components/list/selection-column";
@@ -42,7 +43,11 @@ const COPY: Record<ClientsMode, { description: string; empty: string }> = {
 
 /** The clients list (docs/business/clients.md §7). */
 export function ClientsView({ mode }: { mode: ClientsMode }) {
-  const [query, setQuery] = useState<ClientListQuery>(INITIAL_QUERY);
+  const initialSearch = useInitialSearch();
+  const [query, setQuery] = useState<ClientListQuery>(() => ({
+    ...INITIAL_QUERY,
+    search: initialSearch,
+  }));
   const search = useDebounced(query.search, SEARCH_DELAY_MS);
   const [sheet, setSheet] = useState<{
     open: boolean;

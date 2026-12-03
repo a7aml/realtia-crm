@@ -2,6 +2,7 @@
 
 import { KeyRound, Plus, SearchX } from "lucide-react";
 import { useState } from "react";
+import { useInitialSearch } from "@/hooks/use-initial-search";
 import { EmptyState, SectionError } from "@/components/data-states";
 import { ListPagination } from "@/components/list/list-pagination";
 import { toggleSelection } from "@/components/list/selection-column";
@@ -40,7 +41,11 @@ const COPY: Record<OwnersMode, { description: string; empty: string }> = {
 
 /** The owners list (docs/business/owners.md §5). */
 export function OwnersView({ mode }: { mode: OwnersMode }) {
-  const [query, setQuery] = useState<OwnerListQuery>(INITIAL_QUERY);
+  const initialSearch = useInitialSearch();
+  const [query, setQuery] = useState<OwnerListQuery>(() => ({
+    ...INITIAL_QUERY,
+    search: initialSearch,
+  }));
   const [searchInput, setSearchInput] = useState("");
   const search = useDebounced(searchInput, SEARCH_DELAY_MS);
   const [sheet, setSheet] = useState<{ open: boolean; owner?: OwnerListItem }>({

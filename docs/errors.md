@@ -372,3 +372,7 @@ Routes `/api/clients/:id/portal-login` and `/api/owners/:id/portal-login` (messa
 | `PORTAL_LINK_NO_ACCOUNT` | 409 | No portal account with the record's email, of the right role, linked to no other record | The person signs up with that email first. |
 | `PORTAL_LINK_ALREADY_LINKED` | 409 | A login is already linked | An admin unlinks it first. |
 | `PORTAL_LINK_NOT_LINKED` | 409 | Nothing to unlink | — |
+
+## Global search
+
+`GET /api/search?q=` (docs/business/global-search.md), staff only. A query shorter than 2 or longer than 100 characters is `COMMON_VALIDATION_FAILED`. More than 60 searches a minute by one user answers `COMMON_TOO_MANY_REQUESTS` (429) with `Retry-After` in seconds.
