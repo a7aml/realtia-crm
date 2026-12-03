@@ -3,6 +3,7 @@ import {
   resetState,
   type TestContext,
 } from './support/test-app.js';
+import { testLeadSourceId } from './support/lead-source.js';
 import { setCookieLine, TestBrowser } from './support/test-browser.js';
 import { createTestUser, TEST_PASSWORD } from './support/test-users.js';
 
@@ -24,6 +25,8 @@ describe('Sign-up (e2e)', () => {
 
   beforeEach(async () => {
     await resetState(context);
+    // A migration always creates "Other"; the reset removes it.
+    await testLeadSourceId(context.prisma);
     browser = await new TestBrowser(context.server).init();
   });
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -104,19 +105,35 @@ type TextName = Exclude<
   "listingType" | "propertyTypes"
 >;
 
-/** Edits the client's whole preference set (clients.md §5). */
+/**
+ * Edits the client's whole preference set (clients.md §5). The client
+ * edits their own in the portal (client-portal.md §2) with `saveWith`.
+ */
 export function ClientPreferencesSheet({
   clientId,
   preferences,
   open,
   onOpenChange,
+  saveWith,
+  forClient = false,
 }: {
   clientId: string;
   preferences: ClientPreferences | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Saves elsewhere than the agent's client endpoint (the portal). */
+  saveWith?: (input: Partial<ClientPreferences>) => Promise<unknown>;
+  /** Wording for the client themselves. */
+  forClient?: boolean;
 }) {
-  const save = useSavePreferences(clientId);
+  const queryClient = useQueryClient();
+  const agentSave = useSavePreferences(clientId);
+  const portalSave = useMutation({
+    mutationFn: (input: Partial<ClientPreferences>) =>
+      saveWith ? saveWith(input) : Promise.resolve(undefined),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["portal"] }),
+  });
+  const save = saveWith ? portalSave : agentSave;
   const form = useForm<PreferencesFormValues>({
     resolver: zodResolver(preferencesFormSchema),
     defaultValues: toValues(preferences),
@@ -174,8 +191,9 @@ export function ClientPreferencesSheet({
         <SheetHeader>
           <SheetTitle>Preferences</SheetTitle>
           <SheetDescription>
-            What the client is looking for. Leave a field empty if it does not
-            matter.
+            {forClient
+              ? "What you are looking for. Leave a field empty if it does not matter."
+              : "What the client is looking for. Leave a field empty if it does not matter."}
           </SheetDescription>
         </SheetHeader>
         <form noValidate onSubmit={submit} className="flex flex-col gap-6 px-4">

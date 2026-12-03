@@ -229,6 +229,109 @@ export class ViewingsService {
     });
   }
 
+  /**
+   * client-portal.md §3: a client asks to view a listing. It is a
+   * REQUESTED viewing for their agent, with the agent's own checks (future
+   * time, bookable listing, free calendar). A client with no agent yet gets
+   * the listing's agent at that moment.
+   */
+  async requestByClient(
+    clientId: string,
+    input: { propertyId: string; scheduledAt: Date },
+    context: RequestContext,
+  ): Promise<ViewingRow> {
+    viewingsPolicy.assertFuture(input.scheduledAt, new Date());
+    return this.transactions.run(async (tx) => {
+      const agentId = await this.agentForClient(
+        clientId,
+        input.propertyId,
+        context,
+        tx,
+      );
+      await this.holdSlot(agentId, input.propertyId, tx);
+      await mapNotFound(
+        this.clients.holdForViewing(clientId, agentId, context, tx),
+        'CLIENT_NOT_FOUND',
+        viewingErrors.clientInvalid,
+      );
+      await this.assertFree(agentId, input, DEFAULT_DURATION, null, tx);
+      const id = await this.viewings.create(
+        {
+          agentId,
+          clientId,
+          propertyId: input.propertyId,
+          scheduledAt: input.scheduledAt,
+          durationMinutes: DEFAULT_DURATION,
+          notes: null,
+        },
+        tx,
+      );
+      await this.dealEvents.viewingCreated(
+        { id, clientId, propertyId: input.propertyId },
+        context,
+        tx,
+      );
+      const created = await this.viewings.findById(id, tx);
+      await this.record(context, 'viewing.created', id, { after: created }, tx);
+      await this.notifyAgents(
+        created,
+        context,
+        NotificationType.VIEWING_REQUESTED,
+        `${created.clientFirstName} ${created.clientLastName} requested a viewing of ${created.propertyTitle}`,
+        tx,
+      );
+      return created;
+    });
+  }
+
+  /**
+   * client-portal.md §3: a client cancels their own requested or confirmed
+   * viewing, before it starts, with a reason.
+   */
+  async cancelByClient(
+    clientId: string,
+    id: string,
+    reason: string,
+    context: RequestContext,
+  ): Promise<ViewingRow> {
+    return this.transactions.run(async (tx) => {
+      const found = await this.viewings.findReadable(id, { kind: 'agency' });
+      if (!found || found.clientId !== clientId) throw viewingErrors.notFound();
+      const before = await this.lockOwn(id, found.agentProfileId, tx);
+      const now = new Date();
+      // Clients cancel only before it starts (client-portal.md §3).
+      if (before.scheduledAt.getTime() <= now.getTime()) {
+        throw viewingErrors.invalidTransition(
+          before.status,
+          ViewingStatus.CANCELLED,
+        );
+      }
+      viewingsPolicy.assertTransition(
+        before,
+        ViewingStatus.CANCELLED,
+        reason,
+        now,
+      );
+      await this.viewings.setStatus(id, ViewingStatus.CANCELLED, reason, tx);
+      const after = await this.viewings.findById(id, tx);
+      await this.record(
+        context,
+        'viewing.status_changed',
+        id,
+        { before, after },
+        tx,
+      );
+      await this.notifyAgents(
+        after,
+        context,
+        NotificationType.VIEWING_UPDATED,
+        `${after.clientFirstName} ${after.clientLastName} cancelled the viewing of ${after.propertyTitle}`,
+        tx,
+      );
+      return after;
+    });
+  }
+
   /** §4: feedback and a 1–5 rating, once completed. */
   async saveFeedback(
     user: AuthUser,
@@ -251,6 +354,70 @@ export class ViewingsService {
       );
       return after;
     });
+  }
+
+  /**
+   * The client's agent; a client with none takes the listing's agent
+   * (client-portal.md decisions), audited as an assignment.
+   */
+  private async agentForClient(
+    clientId: string,
+    propertyId: string,
+    context: RequestContext,
+    tx: DbClient,
+  ): Promise<string> {
+    const [client] = await tx.$queryRaw<
+      { assignedAgentId: string | null }[]
+    >`SELECT "assignedAgentId" FROM clients
+      WHERE id = ${clientId}::uuid AND "deletedAt" IS NULL FOR UPDATE`;
+    if (!client) throw viewingErrors.clientInvalid();
+    if (client.assignedAgentId) return client.assignedAgentId;
+    const [listing] = await tx.$queryRaw<{ agentId: string | null }[]>`
+      SELECT "agentId" FROM properties
+      WHERE id = ${propertyId}::uuid AND "deletedAt" IS NULL`;
+    if (!listing?.agentId) throw viewingErrors.propertyUnavailable();
+    await tx.client.update({
+      where: { id: clientId },
+      data: { assignedAgentId: listing.agentId },
+    });
+    await this.audit.record(
+      context,
+      {
+        action: 'client.assigned',
+        entityType: 'Client',
+        entityId: clientId,
+        before: { assignedAgentId: null },
+        after: { assignedAgentId: listing.agentId, by: 'viewing request' },
+      },
+      tx,
+    );
+    return listing.agentId;
+  }
+
+  /**
+   * The booking agent and, when someone else, the listing agent hear what
+   * the client did (client-portal.md §4).
+   */
+  private async notifyAgents(
+    viewing: ViewingRow,
+    context: RequestContext,
+    type: NotificationType,
+    title: string,
+    tx: DbClient,
+  ): Promise<void> {
+    const agents = await tx.$queryRaw<{ userId: string }[]>`
+      SELECT DISTINCT a."userId" FROM agent_profiles a
+      WHERE a.id IN (${viewing.agentProfileId}::uuid,
+                     ${viewing.propertyAgentProfileId ?? viewing.agentProfileId}::uuid)`;
+    for (const agent of agents) {
+      await this.notifications.notify(tx, {
+        userId: agent.userId,
+        actorId: context.actorId,
+        type,
+        title,
+        link: `/viewings`,
+      });
+    }
   }
 
   /** Locks the agent's calendar, then the listing (open for viewings). */

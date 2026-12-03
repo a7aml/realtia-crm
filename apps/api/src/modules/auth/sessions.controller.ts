@@ -46,7 +46,7 @@ class RevokedDto {
  * session cookie is only sent there: it tells which session is this one.
  */
 @ApiTags('auth')
-@Roles(UserRole.AGENT, UserRole.ADMIN)
+@Roles(UserRole.AGENT, UserRole.ADMIN, UserRole.CLIENT, UserRole.OWNER)
 @Controller('auth/sessions')
 export class SessionsController {
   constructor(

@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
 import {
   Field,
@@ -26,9 +26,8 @@ import {
 import { FormError } from "./form-error";
 import { PasswordInput } from "./password-input";
 import { RolePicker } from "./role-picker";
+import { landingPathFor } from "../home-path";
 import { SubmitButton } from "./submit-button";
-
-const AFTER_SIGN_UP_PATH = "/account";
 
 type TextField = "firstName" | "lastName" | "email";
 type FormField = keyof SignUpValues;
@@ -52,13 +51,15 @@ export function SignUpForm() {
     defaultValues: { firstName: "", lastName: "", email: "", password: "" },
   });
   const router = useRouter();
+  const next = useSearchParams().get("next");
   const queryClient = useQueryClient();
   const signUp = useMutation({
     mutationFn: authApi.signUp,
     // The account is signed in straight away (no email verification).
     onSuccess: (user) => {
       queryClient.setQueryData(CURRENT_USER_KEY, user);
-      router.replace(AFTER_SIGN_UP_PATH);
+      // Back to where they were (e.g. a listing), else their home.
+      router.replace(landingPathFor(user, next));
     },
     // Show the API's field errors (e.g. a common password) under their fields.
     onError: (error) =>

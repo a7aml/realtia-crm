@@ -1,5 +1,10 @@
+import { NotificationsService } from '../notifications/notifications.service.js';
+import { PrismaService } from '../../prisma/prisma.service.js';
 import { Injectable } from '@nestjs/common';
-import { ClientStatus } from '../../generated/prisma/client.js';
+import {
+  ClientStatus,
+  NotificationType,
+} from '../../generated/prisma/client.js';
 import type { AuthUser } from '../../common/auth/auth-user.js';
 import type {
   AuditContext,
@@ -39,6 +44,25 @@ import type {
 
 const ENTITY = 'Client';
 
+/** The preference set as stored, from the form (§5). */
+function toPreferenceValues(input: ClientPreferencesDto): PreferenceValues {
+  return {
+    listingType: input.listingType ?? null,
+    minBudget: input.minBudget ?? null,
+    maxBudget: input.maxBudget ?? null,
+    currency: input.currency ?? 'SGD',
+    propertyTypes: [...new Set(input.propertyTypes ?? [])],
+    areas: input.areas ?? [],
+    minBedrooms: input.minBedrooms ?? null,
+    maxBedrooms: input.maxBedrooms ?? null,
+    minBathrooms: input.minBathrooms ?? null,
+    minSizeSqm: input.minSizeSqm ?? null,
+    maxSizeSqm: input.maxSizeSqm ?? null,
+    mustHaves: input.mustHaves ?? [],
+    moveInDate: input.moveInDate ?? null,
+  };
+}
+
 type OwnClientWork = (client: ClientRecord, tx: DbClient) => Promise<void>;
 
 /** Clients (docs/business/clients.md). Agents write their own; admins read. */
@@ -51,6 +75,8 @@ export class ClientsService {
     private readonly audit: AuditService,
     private readonly leadSources: LeadSourcesService,
     private readonly transactions: TransactionRunner,
+    private readonly notifications: NotificationsService,
+    private readonly prisma: PrismaService,
   ) {}
 
   async list(
@@ -166,21 +192,7 @@ export class ClientsService {
     input: ClientPreferencesDto,
     context: RequestContext,
   ): Promise<ClientDetailDto> {
-    const values: PreferenceValues = {
-      listingType: input.listingType ?? null,
-      minBudget: input.minBudget ?? null,
-      maxBudget: input.maxBudget ?? null,
-      currency: input.currency ?? 'SGD',
-      propertyTypes: [...new Set(input.propertyTypes ?? [])],
-      areas: input.areas ?? [],
-      minBedrooms: input.minBedrooms ?? null,
-      maxBedrooms: input.maxBedrooms ?? null,
-      minBathrooms: input.minBathrooms ?? null,
-      minSizeSqm: input.minSizeSqm ?? null,
-      maxSizeSqm: input.maxSizeSqm ?? null,
-      mustHaves: input.mustHaves ?? [],
-      moveInDate: input.moveInDate ?? null,
-    };
+    const values = toPreferenceValues(input);
     clientsPolicy.assertPreferenceRanges(values);
     return this.writeOwn(
       user,
@@ -189,6 +201,55 @@ export class ClientsService {
       'client.preferences_saved',
       (_before, tx) => this.clients.savePreferences(id, values, tx),
     );
+  }
+
+  /** The client's own preferences (client-portal.md §2). */
+  async preferencesOf(clientId: string): Promise<PreferenceValues | null> {
+    const client = await this.clients.findById(clientId, this.prisma);
+    return client.preferences;
+  }
+
+  /**
+   * client-portal.md §2: the client edits their own preferences, with the
+   * agent's checks; the agent hears of it (§4).
+   */
+  async savePreferencesForClient(
+    clientId: string,
+    input: ClientPreferencesDto,
+    context: RequestContext,
+  ): Promise<PreferenceValues | null> {
+    const values = toPreferenceValues(input);
+    clientsPolicy.assertPreferenceRanges(values);
+    return this.transactions.run(async (tx) => {
+      const [locked] = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM clients
+        WHERE id = ${clientId}::uuid AND "deletedAt" IS NULL FOR UPDATE`;
+      if (!locked) throw clientErrors.notFound();
+      const before = await this.clients.findById(clientId, tx);
+      await this.clients.savePreferences(clientId, values, tx);
+      const after = await this.clients.findById(clientId, tx);
+      await this.record(
+        context,
+        'client.preferences_saved',
+        clientId,
+        { before, after },
+        tx,
+      );
+      const [agent] = await tx.$queryRaw<{ userId: string }[]>`
+        SELECT a."userId" FROM clients c
+        JOIN agent_profiles a ON a.id = c."assignedAgentId"
+        WHERE c.id = ${clientId}::uuid`;
+      if (agent) {
+        await this.notifications.notify(tx, {
+          userId: agent.userId,
+          actorId: context.actorId,
+          type: NotificationType.SYSTEM,
+          title: `${after.firstName} ${after.lastName} updated their preferences`,
+          link: `/clients/${clientId}`,
+        });
+      }
+      return after.preferences;
+    });
   }
 
   /** §6: soft delete, only without viewings or deals. */

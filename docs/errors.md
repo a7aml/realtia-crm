@@ -376,3 +376,12 @@ Routes `/api/clients/:id/portal-login` and `/api/owners/:id/portal-login` (messa
 ## Global search
 
 `GET /api/search?q=` (docs/business/global-search.md), staff only. A query shorter than 2 or longer than 100 characters is `COMMON_VALIDATION_FAILED`. More than 60 searches a minute by one user answers `COMMON_TOO_MANY_REQUESTS` (429) with `Retry-After` in seconds.
+
+## Client portal (`apps/api/src/modules/portal/portal.service.ts`)
+
+Routes under `/api/public/listings` (no sign-in) and `/api/portal` (clients only; staff get `AUTH_FORBIDDEN`), docs/business/client-portal.md. Viewing requests and cancellations answer the viewing codes (`VIEWING_TIME_CONFLICT`, `VIEWING_IN_PAST`, `VIEWING_INVALID_STATUS_TRANSITION`, …) as for agents. Preferences answer the client codes (`CLIENT_PREFERENCES_INVALID`).
+
+| Code | Status | Meaning | Likely cause / fix |
+|---|---|---|---|
+| `PORTAL_NO_CLIENT_RECORD` | 404 | The client account has no client record | Accounts made before client-portal.md: an agent links it (Portal login on the client page). |
+| `PORTAL_LISTING_NOT_FOUND` | 404 | The listing is not public (not `AVAILABLE`, or deleted) | It was sold, rented or withdrawn. |

@@ -23,9 +23,12 @@ import {
   UpdateAccountDto,
 } from './dto/account.dto.js';
 
-/** The signed-in staff member's own account (account.md). */
+/**
+ * The signed-in user's own account (account.md; client-portal.md §2 for
+ * portal users). Avatars stay staff only.
+ */
 @ApiTags('account')
-@Roles(UserRole.AGENT, UserRole.ADMIN)
+@Roles(UserRole.AGENT, UserRole.ADMIN, UserRole.CLIENT, UserRole.OWNER)
 @Controller('account')
 export class AccountController {
   constructor(private readonly account: AccountService) {}
@@ -46,6 +49,7 @@ export class AccountController {
   }
 
   @Post('avatar/upload')
+  @Roles(UserRole.AGENT, UserRole.ADMIN)
   @UploadRateLimit()
   @ApiOkResponse({ type: UploadTicketDto })
   avatarUpload(@ReqContext() context: RequestContext): UploadTicketDto {
@@ -53,6 +57,7 @@ export class AccountController {
   }
 
   @Put('avatar')
+  @Roles(UserRole.AGENT, UserRole.ADMIN)
   @UploadRateLimit()
   @ApiOkResponse({ type: AccountDto })
   confirmAvatar(
@@ -63,6 +68,7 @@ export class AccountController {
   }
 
   @Delete('avatar')
+  @Roles(UserRole.AGENT, UserRole.ADMIN)
   @ApiOkResponse({ type: AccountDto })
   removeAvatar(@ReqContext() context: RequestContext): Promise<AccountDto> {
     return this.account.removeAvatar(context);

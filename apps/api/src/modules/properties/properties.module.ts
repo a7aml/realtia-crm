@@ -26,6 +26,6 @@ import { PropertyPhotosService } from './property-photos.service.js';
     PropertyPhotosRepository,
   ],
   // Viewings holds the listing it books on, in its own transaction.
-  exports: [PropertiesService],
+  exports: [PropertiesService, PropertyImageUrls],
 })
 export class PropertiesModule {}

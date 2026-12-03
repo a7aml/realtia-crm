@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
+import { FormSkeleton } from "@/features/auth/components/form-skeleton";
 import { AuthPage } from "@/features/auth/components/auth-page";
 import { SignUpForm } from "@/features/auth/components/sign-up-form";
 
@@ -21,7 +23,10 @@ export default function SignUpPage() {
         </>
       }
     >
-      <SignUpForm />
+      {/* The form reads ?next= (back to a listing after signing up). */}
+      <Suspense fallback={<FormSkeleton />}>
+        <SignUpForm />
+      </Suspense>
     </AuthPage>
   );
 }

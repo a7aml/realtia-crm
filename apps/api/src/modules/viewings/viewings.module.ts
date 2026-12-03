@@ -22,5 +22,7 @@ import { ViewingsService } from './viewings.service.js';
   ],
   controllers: [ViewingsController],
   providers: [ViewingsService, ViewingsRepository],
+  // The client portal requests and cancels viewings (client-portal.md §3).
+  exports: [ViewingsService],
 })
 export class ViewingsModule {}

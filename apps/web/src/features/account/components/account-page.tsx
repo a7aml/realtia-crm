@@ -501,7 +501,10 @@ function SessionsList() {
   );
 }
 
-/** "Your account" for admins and agents (docs/business/account.md). */
+/**
+ * "Your account" (docs/business/account.md), also for clients and owners
+ * on /account (client-portal.md §2).
+ */
 export function AccountPage() {
   const account = useAccount();
 
@@ -518,7 +521,10 @@ export function AccountPage() {
   } else {
     profile = (
       <div className="flex flex-col gap-8">
-        <AvatarEditor account={account.data} />
+        {/* Avatars are for staff (client-portal.md §2). */}
+        {(account.data.role === "AGENT" || account.data.role === "ADMIN") && (
+          <AvatarEditor account={account.data} />
+        )}
         <ProfileForm account={account.data} />
         <AccountDetails account={account.data} />
       </div>
