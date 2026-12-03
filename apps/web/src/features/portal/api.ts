@@ -9,6 +9,10 @@ import {
 import type { ClientPreferences } from "@/features/clients/types";
 import { apiRequest } from "@/lib/api-client";
 import type {
+  ClientDeal,
+  ClientDealItem,
+  ClientDocument,
+  ClientUploadType,
   ClientViewing,
   ListingDetail,
   ListingPage,
@@ -163,3 +167,48 @@ export function useClientSavedListings(clientId: string) {
       >(`/clients/${clientId}/saved-listings`),
   });
 }
+
+// ── Part 2: deals, contracts, documents ───────────────────────────────
+
+export function useClientDeals() {
+  return useQuery({
+    queryKey: [KEY, "deals"],
+    queryFn: () => apiRequest<ClientDealItem[]>("/portal/deals"),
+  });
+}
+
+export function useClientDeal(id: string) {
+  return useQuery({
+    queryKey: [KEY, "deals", id],
+    queryFn: () => apiRequest<ClientDeal>(`/portal/deals/${id}`),
+    retry: false,
+  });
+}
+
+export const contractDocumentLink = (dealId: string) =>
+  apiRequest<{ url: string; expiresAt: string }>(
+    `/portal/deals/${dealId}/contract-document`,
+  );
+
+export function useClientDocuments() {
+  return useQuery({
+    queryKey: [KEY, "documents"],
+    queryFn: () => apiRequest<ClientDocument[]>("/portal/documents"),
+  });
+}
+
+export const clientDocumentLink = (id: string) =>
+  apiRequest<{ url: string; expiresAt: string }>(
+    `/portal/documents/${id}/download`,
+  );
+
+export const useUploadClientDocument = () =>
+  usePortalWrite((input: { file: File; type: ClientUploadType }) => {
+    const form = new FormData();
+    form.append("type", input.type);
+    form.append("file", input.file);
+    return apiRequest<ClientDocument>("/portal/documents", {
+      method: "POST",
+      body: form,
+    });
+  });
