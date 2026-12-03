@@ -28,6 +28,7 @@ function doc(overrides: Partial<DocumentRow> = {}): DocumentRow {
     uploadedById: 'user-a',
     uploaderFirstName: 'A',
     uploaderLastName: 'Agent',
+    uploaderIsClient: false,
     recordType: 'PROPERTY',
     recordId: 'p',
     recordLabel: 'A listing',

@@ -1,5 +1,9 @@
 import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
-import type { DocumentType } from '../../generated/prisma/client.js';
+import {
+  type DocumentType,
+  NotificationType,
+} from '../../generated/prisma/client.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import type { AuthUser } from '../../common/auth/auth-user.js';
 import type { RequestContext } from '../../common/auth/request-context.decorator.js';
 import {
@@ -38,7 +42,42 @@ import {
   type RecordType,
 } from './documents.types.js';
 
+/** A document as its client sees it in the portal (client-portal.md §2). */
+export interface ClientDocumentDto {
+  id: string;
+  type: DocumentType;
+  fileName: string;
+  format: DocumentFormat;
+  sizeBytes: number;
+  createdAt: string;
+  uploadedBy: string;
+  /** Uploaded by the client themselves. */
+  byYou: boolean;
+  /** A signed contract of one of their deals. */
+  contractFile: boolean;
+  /** For a contract: the deal's property. */
+  about: string | null;
+}
+
 const ENTITY = 'Document';
+
+function toClientDto(row: DocumentRow, clientId: string): ClientDocumentDto {
+  return {
+    id: row.id,
+    type: row.type,
+    fileName: row.fileName,
+    format: formatOf(row.storageKey),
+    sizeBytes: row.sizeBytes,
+    createdAt: row.createdAt.toISOString(),
+    uploadedBy: nameOf(row.uploaderFirstName, row.uploaderLastName),
+    byYou:
+      row.recordType === 'CLIENT' &&
+      row.recordId === clientId &&
+      row.uploaderIsClient,
+    contractFile: row.contractFile,
+    about: row.contractFile ? row.recordLabel : null,
+  };
+}
 
 export interface UploadedFile {
   buffer: Buffer;
@@ -100,6 +139,7 @@ export class DocumentsService {
     private readonly transactions: TransactionRunner,
     private readonly config: AppConfigService,
     private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /** §3: one record's documents, or the documents pages. */
@@ -172,6 +212,84 @@ export class DocumentsService {
       input.recordId,
     );
     if (!canUpload) throw new ForbiddenException();
+    const id = await this.store(input, file, format, context);
+    return this.toDto(viewer, await this.mustFind(id), new Date());
+  }
+
+  // ── The client portal (client-portal.md §2–3) ──────────────────────
+
+  /**
+   * A client's documents: everything on their own record (all types, they
+   * are theirs) and the signed contracts of their deals; never documents
+   * on properties or owners.
+   */
+  async listForClient(clientId: string): Promise<ClientDocumentDto[]> {
+    const rows = await this.documents.forClient(clientId);
+    return rows.map((row) => toClientDto(row, clientId));
+  }
+
+  /** A 5-minute link to one of the client's documents. */
+  async downloadForClient(
+    clientId: string,
+    id: string,
+    context: RequestContext,
+  ): Promise<DocumentLinkDto> {
+    const rows = await this.documents.forClient(clientId);
+    const doc = rows.find((row) => row.id === id);
+    if (!doc) throw documentErrors.notFound();
+    return this.linkFor(doc, context);
+  }
+
+  /**
+   * The client uploads to their own record: Identity, Financial or Other,
+   * same file rules (client-portal.md §3); their agent is told.
+   */
+  async uploadForClient(
+    clientId: string,
+    type: DocumentType,
+    file: UploadedFile | undefined,
+    context: RequestContext,
+  ): Promise<ClientDocumentDto> {
+    if (!file) throw documentErrors.fileMissing();
+    const format = assertRecordDocument(file);
+    const id = await this.store(
+      { type, recordType: 'CLIENT', recordId: clientId },
+      file,
+      format,
+      context,
+      async (fileName, tx) => {
+        const [client] = await tx.$queryRaw<
+          { name: string; agentUserId: string | null }[]
+        >`
+          SELECT c."firstName" || ' ' || c."lastName" AS name, a."userId" AS "agentUserId"
+          FROM clients c LEFT JOIN agent_profiles a ON a.id = c."assignedAgentId"
+          WHERE c.id = ${clientId}::uuid`;
+        if (client?.agentUserId) {
+          await this.notifications.notify(tx, {
+            userId: client.agentUserId,
+            actorId: context.actorId,
+            type: NotificationType.SYSTEM,
+            title: `${client.name} uploaded ${fileName}`,
+            link: `/clients/${clientId}`,
+          });
+        }
+      },
+    );
+    return toClientDto(await this.mustFind(id), clientId);
+  }
+
+  /**
+   * §1: stores the file privately, then saves it in one transaction with
+   * the record locked (the 50-file limit holds). If the save fails, the
+   * stored file is removed.
+   */
+  private async store(
+    input: { type: DocumentType; recordType: RecordType; recordId: string },
+    file: UploadedFile,
+    format: DocumentFormat,
+    context: RequestContext,
+    afterSave?: (fileName: string, tx: DbClient) => Promise<void>,
+  ): Promise<string> {
     const live = await this.documents.countLive(
       input.recordType,
       input.recordId,
@@ -185,7 +303,7 @@ export class DocumentsService {
       format,
     );
     try {
-      const id = await this.transactions.run(async (tx) => {
+      return await this.transactions.run(async (tx) => {
         await this.lockLiveRecord(input.recordType, input.recordId, tx);
         const count = await this.documents.countLive(
           input.recordType,
@@ -224,9 +342,9 @@ export class DocumentsService {
           },
           tx,
         );
+        if (afterSave) await afterSave(fileName, tx);
         return documentId;
       });
-      return this.toDto(viewer, await this.mustFind(id), new Date());
     } catch (error) {
       await this.forget(stored.storageKey);
       throw error;
@@ -240,6 +358,14 @@ export class DocumentsService {
     context: RequestContext,
   ): Promise<DocumentLinkDto> {
     const { doc } = await this.visibleLive(user, id);
+    return this.linkFor(doc, context);
+  }
+
+  /** The 5-minute link; sensitive and contract downloads are audited. */
+  private async linkFor(
+    doc: DocumentRow,
+    context: RequestContext,
+  ): Promise<DocumentLinkDto> {
     const url = this.storage.privateDocumentUrl(
       doc.storageKey,
       DOCUMENT_URL_TTL_SECONDS,
