@@ -389,3 +389,16 @@ Routes under `/api/public/listings` (no sign-in) and `/api/portal` (clients only
 | `PORTAL_NO_CONTRACT_DOCUMENT` | 404 | The deal has no signed contract PDF yet | The agent uploads it once signed. |
 
 Client documents (`/api/portal/documents`) answer the document and storage codes (`DOCUMENT_NOT_FOUND`, `DOCUMENT_LIMIT_REACHED`, `STORAGE_FILE_TYPE_NOT_ALLOWED`, `STORAGE_FILE_TOO_LARGE`); a type other than Identity, Financial or Other is `COMMON_VALIDATION_FAILED`.
+
+## Owner portal (`apps/api/src/modules/owner-portal/owner-portal.service.ts`)
+
+Routes under `/api/owner` (owners only; others get `AUTH_FORBIDDEN`), docs/business/owner-portal.md.
+
+| Code | Status | Meaning | Likely cause / fix |
+|---|---|---|---|
+| `OWNER_PORTAL_NOT_LINKED` | 404 | The owner account is not linked to a live owner record | The agent links it (Portal login on the owner page). |
+| `OWNER_PORTAL_PROPERTY_NOT_FOUND` | 404 | No live property of this owner with this id (also on upload) | Someone else's property, or deleted. |
+| `OWNER_PORTAL_DEAL_NOT_FOUND` | 404 | No live deal on this owner's properties with this id | — |
+| `OWNER_PORTAL_NO_CONTRACT_DOCUMENT` | 404 | The deal has no signed contract PDF yet | The agent uploads it once signed. |
+
+Owner documents (`/api/owner/documents`) answer the same document and storage codes as client documents; a type other than Identity, Title deed, Floor plan, Financial or Other is `COMMON_VALIDATION_FAILED`.
