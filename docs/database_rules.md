@@ -169,7 +169,7 @@ Deal 1─* DealStageHistory
 Activity / Task ─▶ optional links to Client, Owner, Property, Deal
 Conversation *─* User (ConversationParticipant) 1─* Message
 Document ─▶ optional links to Property, Deal, Client, Owner, Contract
-User 1─* Notification / RefreshToken / VerificationToken
+User 1─* Notification / RefreshToken
 AuditLog ─▶ actor (User) + entityType/entityId
 ```
 
@@ -352,11 +352,6 @@ enum NotificationType {
   SYSTEM
 }
 
-enum VerificationTokenType {
-  EMAIL_VERIFICATION
-  PASSWORD_RESET
-}
-
 // ─────────────────────── USERS & AUTH ───────────────────────
 
 model User {
@@ -379,7 +374,6 @@ model User {
   client             Client?
   owner              Owner?
   refreshTokens      RefreshToken[]
-  verificationTokens VerificationToken[]
   notifications      Notification[]
   conversations      ConversationParticipant[]
   sentMessages       Message[]
@@ -412,21 +406,6 @@ model RefreshToken {
   @@index([userId])
   @@index([familyId])
   @@map("refresh_tokens")
-}
-
-model VerificationToken {
-  id        String                @id @default(uuid(7)) @db.Uuid
-  userId    String                @db.Uuid
-  type      VerificationTokenType
-  tokenHash String                @unique
-  expiresAt DateTime              @db.Timestamptz(6)
-  usedAt    DateTime?             @db.Timestamptz(6)
-  createdAt DateTime              @default(now()) @db.Timestamptz(6)
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId, type])
-  @@map("verification_tokens")
 }
 
 // ───────────────────────── PEOPLE ─────────────────────────
