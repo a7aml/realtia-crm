@@ -22,4 +22,4 @@ Without a confirmation email, sign-up cannot keep the rule "never reveal whether
 
 - Anyone can create an account with an email address they do not own. That account cannot reach anything sensitive today; when sensitive actions are defined, decide whether they require a verified email.
 - **Rule for Google sign-in (later):** never link a Google identity automatically to an existing account whose email is unverified. Otherwise someone could create a password account with another person's email first, and keep access through that password after the real owner signs in with Google ("account pre-hijacking"). Options when building it: refuse and ask the user to sign in with the password first, or take over the account only after revoking its sessions and removing the unverified password.
-- Password reset will need an email provider again; build it then.
+- No email provider is needed: password reset by email was dropped by the owner (2026-12-04).

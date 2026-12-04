@@ -87,4 +87,4 @@ Auth design and the production client-IP requirement: [adr/0005-authentication.m
 
 ## Not built yet (added when a feature needs them)
 
-Business-feature repositories, email provider, password reset by email, Google sign-in, Socket.io gateway with Redis adapter, Sentry, R2 adapter for private documents, a performance seed (10k+ rows for `EXPLAIN ANALYZE`, §5.6).
+Business-feature repositories, Google sign-in, Socket.io gateway with Redis adapter, Sentry, R2 adapter for private documents, a performance seed (10k+ rows for `EXPLAIN ANALYZE`, §5.6).

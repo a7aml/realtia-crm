@@ -40,4 +40,4 @@ Next.js rewrites forward a client's `X-Forwarded-For` unchanged and do not add t
 ## Consequences
 
 - Google sign-in (later) needs `User.passwordHash` to become optional (one migration) and an OAuth flow that issues the same session cookies.
-- Password reset is not built yet; it needs an email provider, should reuse the verification-token table (`PASSWORD_RESET`) and revoke all sessions on success.
+- No password reset by email: the owner dropped it (2026-12-04), and the unused verification-token table was removed. A staff member who forgets their password asks an admin, who sets a temporary one (admin.md).
