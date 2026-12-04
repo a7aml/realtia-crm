@@ -54,7 +54,8 @@ const SELECT = Prisma.sql`
          au."lastName" AS "recordAgentLastName",
          COALESCE(c."deletedAt", o."deletedAt", p."deletedAt", d."deletedAt") IS NOT NULL AS "recordDeleted",
          (p.id IS NOT NULL AND p."deletedAt" IS NULL AND p.status IN (${SHARED})) AS "sharedListing",
-         dp."agentId" AS "listingAgentId"`;
+         dp."agentId" AS "listingAgentId",
+         COALESCE(p.title, dp.title) AS "propertyTitle"`;
 
 const FROM = Prisma.sql`
   FROM documents doc
@@ -131,6 +132,22 @@ export class DocumentsRepository {
       WHERE doc."deletedAt" IS NULL AND (
         doc."clientId" = ${clientId}::uuid
         OR (doc."contractFile" AND d."clientId" = ${clientId}::uuid AND d."deletedAt" IS NULL))
+      ORDER BY doc."createdAt" DESC, doc.id DESC`;
+  }
+
+  /**
+   * An owner's documents (owner-portal.md §2): live ones on their record
+   * and on their live properties, and the live signed contracts of deals on
+   * those properties. Newest first.
+   */
+  forOwner(ownerId: string): Promise<DocumentRow[]> {
+    return this.prisma.$queryRaw<DocumentRow[]>`
+      ${SELECT} ${FROM}
+      WHERE doc."deletedAt" IS NULL AND (
+        doc."ownerId" = ${ownerId}::uuid
+        OR (p."ownerId" = ${ownerId}::uuid AND p."deletedAt" IS NULL)
+        OR (doc."contractFile" AND dp."ownerId" = ${ownerId}::uuid
+            AND d."deletedAt" IS NULL AND dp."deletedAt" IS NULL))
       ORDER BY doc."createdAt" DESC, doc.id DESC`;
   }
 

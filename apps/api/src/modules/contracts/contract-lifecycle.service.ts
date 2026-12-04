@@ -62,7 +62,7 @@ export class ContractLifecycleService {
             WHERE type = 'RENTAL' AND status = 'SIGNED' AND "startDate" <= ${now}
             FOR UPDATE SKIP LOCKED)
           RETURNING id, "dealId", "endDate"`,
-        (row, tx) => this.notifyClient(row, tx, 'activated'),
+        (row, tx) => this.notifyParties(row, tx, 'activated'),
       ),
       expired: await this.step(
         correlationId,
@@ -83,7 +83,7 @@ export class ContractLifecycleService {
             'expired',
             (title) => `The rental contract for ${title} has expired`,
           );
-          await this.notifyClient(row, tx, 'ended');
+          await this.notifyParties(row, tx, 'ended');
         },
       ),
       // 60 days: only while more than 30 remain, so a short notice gets the
@@ -175,18 +175,29 @@ export class ContractLifecycleService {
     });
   }
 
-  /** client-portal.md §4: the deal's client, once per contract and event. */
-  private notifyClient(
+  /**
+   * client-portal.md and owner-portal.md §4: the deal's client and the
+   * listing's owner, once per contract and event.
+   */
+  private async notifyParties(
     row: ChangedRow,
     tx: DbClient,
     words: 'activated' | 'ended',
   ): Promise<void> {
-    return this.notifications.notifyDealClient(tx, {
+    await this.notifications.notifyDealClient(tx, {
       dealId: row.dealId,
       actorId: null,
       type: NotificationType.CONTRACT_UPDATED,
       title: (title) => `Your contract for ${title} was ${words}`,
       dedupeKey: `contract-client-${words}:${row.id}`,
+    });
+    // owner-portal.md §4: and the listing's owner.
+    await this.notifications.notifyDealOwner(tx, {
+      dealId: row.dealId,
+      actorId: null,
+      type: NotificationType.CONTRACT_UPDATED,
+      title: (title) => `The contract for ${title} was ${words}`,
+      dedupeKey: `contract-owner-${words}:${row.id}`,
     });
   }
 

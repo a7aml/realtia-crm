@@ -30,7 +30,9 @@ export const notificationsHref = (user: CurrentUser) =>
     ? "/admin/notifications"
     : user.role === "CLIENT"
       ? "/portal/notifications"
-      : "/notifications";
+      : user.role === "OWNER"
+        ? "/owner/notifications"
+        : "/notifications";
 
 /** "9+" above nine (notifications.md §3). */
 const badge = (count: number) => (count > 9 ? "9+" : String(count));
@@ -47,15 +49,12 @@ export function useOpenNotification() {
 
 /** The bell in the top bar: unread count, the latest 10, mark all read. */
 export function NotificationBell({ user }: { user: CurrentUser }) {
-  // Staff, and clients in the portal (client-portal.md §4).
-  const hasBell =
-    user.role === "ADMIN" || user.role === "AGENT" || user.role === "CLIENT";
-  const live = useNotificationsLive(hasBell);
-  const unread = useUnreadCount(hasBell, live);
-  const latest = useLatestNotifications(hasBell, live);
+  // Every role has one: staff, and clients and owners in their portals.
+  const live = useNotificationsLive(true);
+  const unread = useUnreadCount(true, live);
+  const latest = useLatestNotifications(true, live);
   const markAll = useMarkAllRead();
   const open = useOpenNotification();
-  if (!hasBell) return null;
   const count = unread.data ?? 0;
   const items = latest.data?.items ?? [];
 

@@ -50,6 +50,8 @@ export interface DocumentRow {
   recordDeleted: boolean;
   sharedListing: boolean;
   listingAgentId: string | null;
+  /** The property the file is on, or the deal's property. */
+  propertyTitle: string | null;
 }
 
 /** The documents filters (§3), after validation. */

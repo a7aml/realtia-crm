@@ -21,7 +21,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -41,65 +40,9 @@ import {
   usePortalPreferences,
   useSaved,
 } from "../api";
-import { type ClientViewing, PORTAL_PATHS, type PortalAgent } from "../types";
+import { type ClientViewing, PORTAL_PATHS } from "../types";
 import { ListingCard } from "./listing-card";
-
-const LINK =
-  "rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50";
-
-function Heading({ title, text }: { title: string; text: string }) {
-  return (
-    <div className="flex flex-col gap-1">
-      <h1 className="text-2xl font-semibold">{title}</h1>
-      <p className="text-sm text-muted-foreground">{text}</p>
-    </div>
-  );
-}
-
-function AgentCard({ agent }: { agent: PortalAgent | null }) {
-  if (!agent) {
-    return (
-      <div className="rounded-lg border bg-card p-4 text-sm text-muted-foreground">
-        An agent will be assigned to you soon. Requesting a viewing connects you
-        with that listing&apos;s agent.
-      </div>
-    );
-  }
-  return (
-    <div className="flex items-center gap-3 rounded-lg border bg-card p-4">
-      <Avatar className="size-12">
-        {agent.avatarUrl && <AvatarImage src={agent.avatarUrl} alt="" />}
-        <AvatarFallback>
-          {agent.name
-            .split(" ")
-            .map((part) => part[0])
-            .join("")
-            .slice(0, 2)}
-        </AvatarFallback>
-      </Avatar>
-      <div className="flex min-w-0 flex-col text-sm">
-        <span className="text-xs text-muted-foreground">Your agent</span>
-        <span className="font-medium">{agent.name}</span>
-        <a href={`mailto:${agent.email}`} className={`truncate ${LINK}`}>
-          {agent.email}
-        </a>
-        {agent.phone && (
-          <a href={`tel:${agent.phone}`} className={LINK}>
-            {agent.phone}
-          </a>
-        )}
-      </div>
-      <Button
-        variant="outline"
-        className="ml-auto"
-        render={<Link href={PORTAL_PATHS.messages} />}
-      >
-        <MessageSquare aria-hidden="true" />
-        Message
-      </Button>
-    </div>
-  );
-}
+import { AgentCard, Heading, LINK } from "./portal-parts";
 
 function ViewingLine({ viewing }: { viewing: ClientViewing }) {
   const status = VIEWING_STATUS[viewing.status];
@@ -145,7 +88,11 @@ export function PortalHomeView() {
         title={`Welcome, ${data.me.firstName}`}
         text="Your viewings, deals and homes picked for you."
       />
-      <AgentCard agent={data.me.agent} />
+      <AgentCard
+        agent={data.me.agent}
+        messagesHref={PORTAL_PATHS.messages}
+        missing="An agent will be assigned to you soon. Requesting a viewing connects you with that listing's agent."
+      />
       <div className="grid gap-4 sm:grid-cols-3">
         {[
           {

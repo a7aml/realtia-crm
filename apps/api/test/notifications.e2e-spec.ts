@@ -361,7 +361,7 @@ describe('Notifications (e2e)', () => {
       expect((await notesOf(listingAgent.userId))[0]?.readAt).toBeNull();
     });
 
-    it('is for staff and clients (client-portal.md §4), not owners or visitors', async () => {
+    it('is for staff, clients and owners (portal §4), not visitors', async () => {
       await createTestUser(context.prisma, { email: 'client@example.com' });
       const client = await signIn('client@example.com');
       expect((await client.get('/api/notifications')).status).toBe(200);
@@ -370,7 +370,7 @@ describe('Notifications (e2e)', () => {
         role: UserRole.OWNER,
       });
       const owner = await signIn('owner@example.com');
-      expect((await owner.get('/api/notifications')).status).toBe(403);
+      expect((await owner.get('/api/notifications')).status).toBe(200);
       const anonymous = await new TestBrowser(context.server).init();
       expect((await anonymous.get('/api/notifications')).status).toBe(401);
     });

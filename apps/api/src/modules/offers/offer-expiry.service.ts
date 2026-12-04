@@ -81,6 +81,14 @@ export class OfferExpiryService {
             title: (title) => `An offer on ${title} expired`,
             dedupeKey: `offer-expired-client:${row.id}`,
           });
+          // owner-portal.md §4: and the listing's owner.
+          await this.notifications.notifyDealOwner(tx, {
+            dealId: row.dealId,
+            actorId: null,
+            type: NotificationType.OFFER_UPDATED,
+            title: (title) => `An offer on ${title} expired`,
+            dedupeKey: `offer-expired-owner:${row.id}`,
+          });
         }
         return rows.length;
       });

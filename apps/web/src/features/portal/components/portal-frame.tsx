@@ -20,6 +20,7 @@ import { useSignOut } from "@/features/auth/hooks/use-sign-out";
 import type { CurrentUser } from "@/features/auth/types";
 import { useUnreadMessages } from "@/features/messages/hooks/use-messages";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
+import { OWNER_PATHS } from "@/features/owner-portal/types";
 import { PORTAL_PATHS } from "../types";
 
 interface NavLink {
@@ -28,7 +29,7 @@ interface NavLink {
   badge?: "messages";
 }
 
-/** client-portal.md §2: the client's pages; owners have messages for now. */
+/** The pages of each portal (client-portal.md, owner-portal.md §2). */
 function linksFor(user: CurrentUser | undefined): NavLink[] {
   if (user?.role === "CLIENT") {
     return [
@@ -43,14 +44,20 @@ function linksFor(user: CurrentUser | undefined): NavLink[] {
   }
   if (user?.role === "OWNER") {
     return [
-      { href: PORTAL_PATHS.messages, label: "Messages", badge: "messages" },
+      { href: OWNER_PATHS.home, label: "Home" },
+      { href: OWNER_PATHS.properties, label: "Properties" },
+      { href: OWNER_PATHS.viewings, label: "Viewings" },
+      { href: OWNER_PATHS.documents, label: "Documents" },
+      { href: OWNER_PATHS.messages, label: "Messages", badge: "messages" },
     ];
   }
   return [{ href: PORTAL_PATHS.listings, label: "Listings" }];
 }
 
 function isActive(pathname: string, href: string): boolean {
-  if (href === PORTAL_PATHS.home) return pathname === href;
+  if (href === PORTAL_PATHS.home || href === OWNER_PATHS.home) {
+    return pathname === href;
+  }
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 

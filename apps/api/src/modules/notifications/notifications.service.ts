@@ -150,6 +150,62 @@ export class NotificationsService {
     });
   }
 
+  /**
+   * owner-portal.md §4: the property's owner hears through their linked
+   * portal login (none, or a deleted owner or property: nobody to tell).
+   */
+  async notifyPropertyOwner(
+    db: DbClient,
+    input: {
+      propertyId: string;
+      actorId: string | null;
+      type: NotificationType;
+      title: (propertyTitle: string) => string;
+      link?: string;
+      dedupeKey?: string;
+    },
+  ): Promise<void> {
+    const [row] = await db.$queryRaw<
+      { userId: string | null; propertyTitle: string }[]
+    >`
+      SELECT o."userId", p.title AS "propertyTitle"
+      FROM properties p JOIN owners o ON o.id = p."ownerId"
+      WHERE p.id = ${input.propertyId}::uuid
+        AND p."deletedAt" IS NULL AND o."deletedAt" IS NULL`;
+    if (!row?.userId) return;
+    await this.notify(db, {
+      userId: row.userId,
+      actorId: input.actorId,
+      type: input.type,
+      title: input.title(row.propertyTitle),
+      link: input.link ?? `/owner/properties/${input.propertyId}`,
+      dedupeKey: input.dedupeKey ?? null,
+    });
+  }
+
+  /** owner-portal.md §4: offers and contracts on the owner's property. */
+  async notifyDealOwner(
+    db: DbClient,
+    input: {
+      dealId: string;
+      actorId: string | null;
+      type: NotificationType;
+      title: (propertyTitle: string) => string;
+      dedupeKey?: string;
+    },
+  ): Promise<void> {
+    const [deal] = await db.$queryRaw<{ propertyId: string }[]>`
+      SELECT "propertyId" FROM deals WHERE id = ${input.dealId}::uuid`;
+    if (!deal) return;
+    await this.notifyPropertyOwner(db, {
+      propertyId: deal.propertyId,
+      actorId: input.actorId,
+      type: input.type,
+      title: input.title,
+      dedupeKey: input.dedupeKey,
+    });
+  }
+
   /** The agent of a deal, with the listing title, for deal notifications. */
   async dealAgent(db: DbClient, dealId: string): Promise<DealAgent | null> {
     const [row] = await db.$queryRaw<DealAgent[]>`

@@ -8,7 +8,7 @@ const HOME_BY_ROLE: Record<UserRole, string> = {
   AGENT: "/dashboard",
   ADMIN: "/admin/dashboard",
   CLIENT: "/portal",
-  OWNER: "/account",
+  OWNER: "/owner",
 };
 
 export function homePathFor(role: UserRole): string {

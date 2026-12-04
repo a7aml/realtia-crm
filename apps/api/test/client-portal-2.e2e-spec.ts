@@ -355,7 +355,7 @@ describe('Client portal, part 2 (e2e)', () => {
   });
 
   describe('notifications', () => {
-    it('tells the client of offers, viewings and the contract; not of their own acts', async () => {
+    it('tells the client of offers and viewings, with links', async () => {
       const a = await new TestBrowser(context.server).init();
       await a.signIn(A_EMAIL, TEST_PASSWORD).expect(200);
       await context.prisma.offer.updateMany({
@@ -397,14 +397,6 @@ describe('Client portal, part 2 (e2e)', () => {
       expect(
         (await clara.get('/api/notifications/unread-count').expect(200)).body,
       ).toEqual({ count: 2 });
-
-      // An owner login has no bell yet.
-      await createTestUser(context.prisma, {
-        email: 'owen@example.com',
-        role: UserRole.OWNER,
-      });
-      const owen = await signIn('owen@example.com');
-      await owen.get('/api/notifications').expect(403);
     });
   });
 });
