@@ -69,6 +69,13 @@ const CLIENT_HEARS: ViewingStatus[] = [
   ViewingStatus.COMPLETED,
 ];
 
+/** "12 Dec 2026, 2:30 pm" in agency time (viewings.md §6). */
+const OWNER_TIME = new Intl.DateTimeFormat('en-SG', {
+  timeZone: 'Asia/Singapore',
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
+
 /** Viewings (docs/business/viewings.md). Agents book their own; admins read. */
 @Injectable()
 export class ViewingsService {
@@ -152,6 +159,7 @@ export class ViewingsService {
         (title) => `Viewing booked on ${title}`,
         tx,
       );
+      await this.notifyOwner(created, context, 'booked', tx);
       return created;
     });
   }
@@ -204,6 +212,7 @@ export class ViewingsService {
         `Your viewing of ${after.propertyTitle} moved to a new time`,
         tx,
       );
+      await this.notifyOwner(after, context, 'rescheduled', tx);
       return after;
     });
   }
@@ -246,6 +255,8 @@ export class ViewingsService {
           `Your viewing of ${after.propertyTitle} was ${STATUS_WORDS[input.status]}`,
           tx,
         );
+        // owner-portal.md §4: the same changes reach the owner.
+        await this.notifyOwner(after, context, STATUS_WORDS[input.status], tx);
       }
       return after;
     });
@@ -302,6 +313,7 @@ export class ViewingsService {
         `${created.clientFirstName} ${created.clientLastName} requested a viewing of ${created.propertyTitle}`,
         tx,
       );
+      await this.notifyOwner(created, context, 'booked', tx);
       return created;
     });
   }
@@ -350,6 +362,7 @@ export class ViewingsService {
         `${after.clientFirstName} ${after.clientLastName} cancelled the viewing of ${after.propertyTitle}`,
         tx,
       );
+      await this.notifyOwner(after, context, 'cancelled', tx);
       return after;
     });
   }
@@ -440,6 +453,29 @@ export class ViewingsService {
         link: `/viewings`,
       });
     }
+  }
+
+  /**
+   * owner-portal.md §4: the listing's owner hears of viewings on it, with
+   * the time but never the client.
+   */
+  private notifyOwner(
+    viewing: ViewingRow,
+    context: RequestContext,
+    words: string,
+    tx: DbClient,
+  ): Promise<void> {
+    const when = OWNER_TIME.format(viewing.scheduledAt);
+    return this.notifications.notifyPropertyOwner(tx, {
+      propertyId: viewing.propertyId,
+      actorId: context.actorId,
+      type: NotificationType.VIEWING_UPDATED,
+      title: (title) =>
+        words === 'booked' || words === 'rescheduled'
+          ? `A viewing of ${title} is ${words} for ${when}`
+          : `The viewing of ${title} on ${when} was ${words}`,
+      link: '/owner/viewings',
+    });
   }
 
   private notifyClient(

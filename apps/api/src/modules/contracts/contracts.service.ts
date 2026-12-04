@@ -245,6 +245,12 @@ export class ContractsService {
           type: NotificationType.CONTRACT_UPDATED,
           title: (title) => `Your contract for ${title} was ${words}`,
         });
+        await this.notifications.notifyDealOwner(tx, {
+          dealId,
+          actorId: context.actorId,
+          type: NotificationType.CONTRACT_UPDATED,
+          title: (title) => `The contract for ${title} was ${words}`,
+        });
       }
       if (input.status === ContractStatus.SIGNED) {
         await this.closing.win(deal, property, before.price, context, tx);
