@@ -73,6 +73,14 @@ export class OfferExpiryService {
               dedupeKey: `offer-expired:${row.id}`,
             });
           }
+          // client-portal.md §4: and the deal's client.
+          await this.notifications.notifyDealClient(tx, {
+            dealId: row.dealId,
+            actorId: null,
+            type: NotificationType.OFFER_UPDATED,
+            title: (title) => `An offer on ${title} expired`,
+            dedupeKey: `offer-expired-client:${row.id}`,
+          });
         }
         return rows.length;
       });

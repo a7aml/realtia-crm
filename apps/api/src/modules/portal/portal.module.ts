@@ -4,6 +4,8 @@ import { AccessModule } from '../access/access.module.js';
 import { ClientsModule } from '../clients/clients.module.js';
 import { PropertiesModule } from '../properties/properties.module.js';
 import { ViewingsModule } from '../viewings/viewings.module.js';
+import { AuditModule } from '../audit/audit.module.js';
+import { DocumentsModule } from '../documents/documents.module.js';
 import {
   ClientSavedListingsController,
   PortalController,
@@ -20,6 +22,8 @@ import { PortalService } from './portal.service.js';
     ClientsModule,
     PropertiesModule,
     ViewingsModule,
+    DocumentsModule,
+    AuditModule,
   ],
   controllers: [
     PublicListingsController,

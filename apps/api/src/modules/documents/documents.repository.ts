@@ -34,6 +34,7 @@ const SELECT = Prisma.sql`
          doc."storageKey", doc."contractFile", doc."createdAt", doc."deletedAt",
          doc."uploadedById",
          u."firstName" AS "uploaderFirstName", u."lastName" AS "uploaderLastName",
+         (u.role = 'CLIENT'::"UserRole") AS "uploaderIsClient",
          CASE
            WHEN doc."clientId" IS NOT NULL THEN 'CLIENT'
            WHEN doc."ownerId" IS NOT NULL THEN 'OWNER'
@@ -119,6 +120,19 @@ function conditions(filter: DocumentFilter, scope: RecordScope): Prisma.Sql {
 @Injectable()
 export class DocumentsRepository {
   constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * A client's documents (client-portal.md §3): live ones on their record,
+   * and the live signed contracts of their deals. Newest first.
+   */
+  forClient(clientId: string): Promise<DocumentRow[]> {
+    return this.prisma.$queryRaw<DocumentRow[]>`
+      ${SELECT} ${FROM}
+      WHERE doc."deletedAt" IS NULL AND (
+        doc."clientId" = ${clientId}::uuid
+        OR (doc."contractFile" AND d."clientId" = ${clientId}::uuid AND d."deletedAt" IS NULL))
+      ORDER BY doc."createdAt" DESC, doc.id DESC`;
+  }
 
   countLive(type: RecordType, id: string, db: DbClient): Promise<number> {
     return db.document.count({

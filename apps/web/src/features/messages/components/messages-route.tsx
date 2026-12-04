@@ -11,9 +11,12 @@ import { ApiError } from "@/lib/api-error";
 import { MessagesView } from "./messages-view";
 import { PortalFrame } from "@/features/portal/components/portal-frame";
 
-/** Portal users keep a live connection here (staff get it from the bell). */
-function PortalMessages() {
-  useNotificationsLive(true);
+/**
+ * Owners keep a live connection here; staff and clients get it from the
+ * bell in their header.
+ */
+function PortalMessages({ isOwner }: { isOwner: boolean }) {
+  useNotificationsLive(isOwner);
   return (
     <PortalFrame>
       <MessagesView mode="portal" />
@@ -44,7 +47,7 @@ export function MessagesRoute() {
     );
   }
   if (user?.role === "CLIENT" || user?.role === "OWNER") {
-    return <PortalMessages />;
+    return <PortalMessages isOwner={user.role === "OWNER"} />;
   }
   return (
     <div className="p-8" aria-busy="true" aria-label="Loading">

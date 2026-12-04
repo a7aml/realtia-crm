@@ -38,6 +38,8 @@ export interface DocumentRow {
   uploadedById: string;
   uploaderFirstName: string;
   uploaderLastName: string;
+  /** Uploaded by a portal client (client-portal.md §3). */
+  uploaderIsClient: boolean;
   recordType: RecordType | null;
   recordId: string | null;
   recordLabel: string | null;

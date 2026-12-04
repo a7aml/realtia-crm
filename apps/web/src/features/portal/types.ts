@@ -105,9 +105,74 @@ export interface PortalPreferences {
 export const PORTAL_PATHS = {
   home: "/portal",
   saved: "/portal/saved",
+  deals: "/portal/deals",
+  documents: "/portal/documents",
+  notifications: "/portal/notifications",
   viewings: "/portal/viewings",
   preferences: "/portal/preferences",
   listings: "/listings",
   messages: "/messages",
   account: "/account",
 } as const;
+
+export interface ClientDealItem {
+  id: string;
+  stage: string;
+  dealType: string;
+  updatedAt: string;
+  propertyId: string;
+  propertyTitle: string;
+  propertyDistrict: string | null;
+}
+
+export interface ClientOffer {
+  id: string;
+  madeBy: "CLIENT" | "OWNER";
+  amount: Money;
+  status: string;
+  conditions: string | null;
+  expiresAt: string | null;
+  respondedAt: string | null;
+  createdAt: string;
+}
+
+export interface ClientContract {
+  type: string;
+  status: string;
+  price: Money;
+  deposit: Money | null;
+  startDate: string;
+  endDate: string | null;
+  signedAt: string | null;
+  hasDocument: boolean;
+}
+
+export interface ClientDeal extends ClientDealItem {
+  listingPrice: Money;
+  agentName: string;
+  offers: ClientOffer[];
+  contract: ClientContract | null;
+}
+
+export interface ClientDocument {
+  id: string;
+  type:
+    | "IDENTITY"
+    | "CONTRACT"
+    | "FLOOR_PLAN"
+    | "TITLE_DEED"
+    | "FINANCIAL"
+    | "OTHER";
+  fileName: string;
+  format: string;
+  sizeBytes: number;
+  createdAt: string;
+  uploadedBy: string;
+  byYou: boolean;
+  contractFile: boolean;
+  about: string | null;
+}
+
+/** What a client may upload (client-portal.md §3). */
+export const CLIENT_UPLOAD_TYPES = ["IDENTITY", "FINANCIAL", "OTHER"] as const;
+export type ClientUploadType = (typeof CLIENT_UPLOAD_TYPES)[number];

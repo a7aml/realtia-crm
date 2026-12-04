@@ -19,6 +19,7 @@ import { useCurrentUser } from "@/features/auth/hooks/use-current-user";
 import { useSignOut } from "@/features/auth/hooks/use-sign-out";
 import type { CurrentUser } from "@/features/auth/types";
 import { useUnreadMessages } from "@/features/messages/hooks/use-messages";
+import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { PORTAL_PATHS } from "../types";
 
 interface NavLink {
@@ -35,6 +36,8 @@ function linksFor(user: CurrentUser | undefined): NavLink[] {
       { href: PORTAL_PATHS.listings, label: "Listings" },
       { href: PORTAL_PATHS.saved, label: "Saved" },
       { href: PORTAL_PATHS.viewings, label: "Viewings" },
+      { href: PORTAL_PATHS.deals, label: "Deals" },
+      { href: PORTAL_PATHS.documents, label: "Documents" },
       { href: PORTAL_PATHS.messages, label: "Messages", badge: "messages" },
     ];
   }
@@ -139,7 +142,10 @@ export function PortalNav() {
       </nav>
       <div className="ml-auto flex shrink-0 items-center gap-2 md:ml-0">
         {isPortalUser ? (
-          <UserMenu user={user} />
+          <>
+            <NotificationBell user={user} />
+            <UserMenu user={user} />
+          </>
         ) : user ? (
           // Staff looking at the public listings: back to their app.
           <Button

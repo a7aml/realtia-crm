@@ -108,6 +108,11 @@ export class OffersService {
       if (input.madeBy === OfferParty.CLIENT) {
         await this.notifyListingAgent(deal, property, context, tx);
       }
+      await this.notifyClient(deal.id, context, tx, (title) =>
+        input.madeBy === OfferParty.CLIENT
+          ? `Your offer on ${title} was recorded`
+          : `The owner made an offer on ${title}`,
+      );
       await this.events.apply(deal, 'OFFER_MADE', context, tx);
     });
   }
@@ -153,6 +158,11 @@ export class OffersService {
       if (OTHER_PARTY[before.madeBy] === OfferParty.CLIENT) {
         await this.notifyListingAgent(deal, property, context, tx);
       }
+      await this.notifyClient(deal.id, context, tx, (title) =>
+        OTHER_PARTY[before.madeBy] === OfferParty.CLIENT
+          ? `Your counter-offer on ${title} was recorded`
+          : `The owner countered your offer on ${title}`,
+      );
       await this.events.apply(deal, 'COUNTER_OFFER_MADE', context, tx);
     });
   }
@@ -171,6 +181,12 @@ export class OffersService {
         offerErrors.alreadyAccepted,
       );
       await this.record(context, 'offer.accepted', before, offerId, tx);
+      await this.notifyClient(
+        deal.id,
+        context,
+        tx,
+        (title) => `An offer on ${title} was accepted`,
+      );
       await this.properties.applyDealStatus(
         property,
         PropertyStatus.UNDER_OFFER,
@@ -215,6 +231,30 @@ export class OffersService {
         offerId,
         tx,
       );
+      // client-portal.md §4: rejections reach the client; withdrawals are
+      // the agent's housekeeping.
+      if (status === OfferStatus.REJECTED) {
+        await this.notifyClient(
+          deal.id,
+          context,
+          tx,
+          (title) => `An offer on ${title} was rejected`,
+        );
+      }
+    });
+  }
+
+  private notifyClient(
+    dealId: string,
+    context: RequestContext,
+    tx: DbClient,
+    title: (propertyTitle: string) => string,
+  ): Promise<void> {
+    return this.notifications.notifyDealClient(tx, {
+      dealId,
+      actorId: context.actorId,
+      type: NotificationType.OFFER_UPDATED,
+      title,
     });
   }
 

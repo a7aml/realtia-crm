@@ -62,6 +62,13 @@ const STATUS_WORDS: Record<ViewingStatus, string> = {
   NO_SHOW: 'marked as no-show',
 };
 
+/** The status changes a client is told of (client-portal.md §4). */
+const CLIENT_HEARS: ViewingStatus[] = [
+  ViewingStatus.CONFIRMED,
+  ViewingStatus.CANCELLED,
+  ViewingStatus.COMPLETED,
+];
+
 /** Viewings (docs/business/viewings.md). Agents book their own; admins read. */
 @Injectable()
 export class ViewingsService {
@@ -191,6 +198,12 @@ export class ViewingsService {
         { before, after },
         tx,
       );
+      await this.notifyClient(
+        after,
+        context,
+        `Your viewing of ${after.propertyTitle} moved to a new time`,
+        tx,
+      );
       return after;
     });
   }
@@ -225,6 +238,15 @@ export class ViewingsService {
         (title) => `Viewing ${STATUS_WORDS[input.status]} on ${title}`,
         tx,
       );
+      // client-portal.md §4: confirmed, cancelled or completed.
+      if (CLIENT_HEARS.includes(input.status)) {
+        await this.notifyClient(
+          after,
+          context,
+          `Your viewing of ${after.propertyTitle} was ${STATUS_WORDS[input.status]}`,
+          tx,
+        );
+      }
       return after;
     });
   }
@@ -418,6 +440,21 @@ export class ViewingsService {
         link: `/viewings`,
       });
     }
+  }
+
+  private notifyClient(
+    viewing: ViewingRow,
+    context: RequestContext,
+    title: string,
+    tx: DbClient,
+  ): Promise<void> {
+    return this.notifications.notifyClient(tx, {
+      clientId: viewing.clientId,
+      actorId: context.actorId,
+      type: NotificationType.VIEWING_UPDATED,
+      title,
+      link: '/portal/viewings',
+    });
   }
 
   /** Locks the agent's calendar, then the listing (open for viewings). */

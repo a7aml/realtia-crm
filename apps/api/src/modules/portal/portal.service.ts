@@ -1,5 +1,14 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { ViewingStatus } from '../../generated/prisma/client.js';
+import {
+  type DocumentType,
+  ViewingStatus,
+} from '../../generated/prisma/client.js';
+import { DOCUMENT_URL_TTL_SECONDS } from '../../common/storage/storage.constants.js';
+import { AuditService } from '../audit/audit.service.js';
+import {
+  DocumentsService,
+  type UploadedFile,
+} from '../documents/documents.service.js';
 import type { AuthUser } from '../../common/auth/auth-user.js';
 import type { RequestContext } from '../../common/auth/request-context.decorator.js';
 import { AppException } from '../../common/exceptions/app.exception.js';
@@ -11,6 +20,8 @@ import type { ClientPreferencesDto } from '../clients/dto/client-preferences.dto
 import { PropertyImageUrls } from '../properties/property-image-urls.js';
 import { ViewingsService } from '../viewings/viewings.service.js';
 import type {
+  ClientDealDto,
+  ClientDealItemDto,
   ClientViewingDto,
   ListingCardDto,
   ListingDetailDto,
@@ -40,6 +51,8 @@ const OPEN_VIEWINGS: string[] = [
 export enum PortalErrorCode {
   NO_RECORD = 'PORTAL_NO_CLIENT_RECORD',
   LISTING_NOT_FOUND = 'PORTAL_LISTING_NOT_FOUND',
+  DEAL_NOT_FOUND = 'PORTAL_DEAL_NOT_FOUND',
+  NO_CONTRACT_DOCUMENT = 'PORTAL_NO_CONTRACT_DOCUMENT',
 }
 
 export const portalErrors = {
@@ -48,6 +61,18 @@ export const portalErrors = {
       code: PortalErrorCode.NO_RECORD,
       status: HttpStatus.NOT_FOUND,
       message: 'Your account is not set up yet. Contact the agency.',
+    }),
+  dealNotFound: () =>
+    new AppException({
+      code: PortalErrorCode.DEAL_NOT_FOUND,
+      status: HttpStatus.NOT_FOUND,
+      message: 'Deal not found.',
+    }),
+  noContractDocument: () =>
+    new AppException({
+      code: PortalErrorCode.NO_CONTRACT_DOCUMENT,
+      status: HttpStatus.NOT_FOUND,
+      message: 'There is no signed contract to download yet.',
     }),
   listingNotFound: () =>
     new AppException({
@@ -81,6 +106,8 @@ export class PortalService {
     private readonly clients: ClientsService,
     private readonly access: AccessService,
     private readonly records: LinkedRecords,
+    private readonly documentsService: DocumentsService,
+    private readonly audit: AuditService,
   ) {}
 
   // ── Public listings (§2) ────────────────────────────────────────────
@@ -246,6 +273,127 @@ export class PortalService {
     const client = await this.clientOf(user);
     await this.viewings.cancelByClient(client.id, id, reason, context);
     return this.viewingById(client.id, id);
+  }
+
+  // ── Part 2: deals, contracts, documents (§2–3) ──────────────────────
+
+  async deals(user: AuthUser): Promise<ClientDealItemDto[]> {
+    const client = await this.clientOf(user);
+    return (await this.portal.clientDeals(client.id)).map((row) => ({
+      ...row,
+      updatedAt: row.updatedAt.toISOString(),
+    }));
+  }
+
+  /** Read only: offers and the contract; never commission or notes. */
+  async deal(user: AuthUser, dealId: string): Promise<ClientDealDto> {
+    const client = await this.clientOf(user);
+    const row = await this.portal.clientDeal(client.id, dealId);
+    if (!row) throw portalErrors.dealNotFound();
+    const [offers, contract] = await Promise.all([
+      this.portal.dealOffers(dealId),
+      this.portal.dealContract(dealId),
+    ]);
+    const money = (amount: { toString(): string }, currency: string) => ({
+      amount: amount.toString(),
+      currency,
+    });
+    return {
+      id: row.id,
+      stage: row.stage,
+      dealType: row.dealType,
+      updatedAt: row.updatedAt.toISOString(),
+      propertyId: row.propertyId,
+      propertyTitle: row.propertyTitle,
+      propertyDistrict: row.propertyDistrict,
+      listingPrice: { amount: row.propertyPrice, currency: row.currency },
+      agentName: `${row.agentFirstName} ${row.agentLastName}`,
+      offers: offers.map((offer) => ({
+        id: offer.id,
+        madeBy: offer.madeBy,
+        amount: money(offer.amount, offer.currency),
+        status: offer.status,
+        conditions: offer.conditions,
+        expiresAt: offer.expiresAt?.toISOString() ?? null,
+        respondedAt: offer.respondedAt?.toISOString() ?? null,
+        createdAt: offer.createdAt.toISOString(),
+      })),
+      contract: contract
+        ? {
+            type: contract.type,
+            status: contract.status,
+            price: money(contract.price, contract.currency),
+            deposit: contract.deposit
+              ? money(contract.deposit, contract.currency)
+              : null,
+            startDate: contract.startDate.toISOString(),
+            endDate: contract.endDate?.toISOString() ?? null,
+            signedAt: contract.signedAt?.toISOString() ?? null,
+            hasDocument: Boolean(
+              contract.document && !contract.document.deletedAt,
+            ),
+          }
+        : null,
+    };
+  }
+
+  /** The signed contract PDF: a 5-minute link, audited (contracts.md §4). */
+  async contractDocument(
+    user: AuthUser,
+    dealId: string,
+    context: RequestContext,
+  ): Promise<{ url: string; expiresAt: string }> {
+    const client = await this.clientOf(user);
+    if (!(await this.portal.clientDeal(client.id, dealId))) {
+      throw portalErrors.dealNotFound();
+    }
+    const contract = await this.portal.dealContract(dealId);
+    const document = contract?.document;
+    if (!contract || !document || document.deletedAt) {
+      throw portalErrors.noContractDocument();
+    }
+    const url = this.storage.privateDocumentUrl(
+      document.storageKey,
+      DOCUMENT_URL_TTL_SECONDS,
+    );
+    await this.audit.record(context, {
+      action: 'contract.document_link_issued',
+      entityType: 'Document',
+      entityId: document.id,
+      after: { dealId, contractId: contract.id, by: 'client' },
+    });
+    return {
+      url,
+      expiresAt: new Date(
+        Date.now() + DOCUMENT_URL_TTL_SECONDS * 1000,
+      ).toISOString(),
+    };
+  }
+
+  async documents(user: AuthUser) {
+    return this.documentsService.listForClient((await this.clientOf(user)).id);
+  }
+
+  async downloadDocument(user: AuthUser, id: string, context: RequestContext) {
+    return this.documentsService.downloadForClient(
+      (await this.clientOf(user)).id,
+      id,
+      context,
+    );
+  }
+
+  async uploadDocument(
+    user: AuthUser,
+    type: DocumentType,
+    file: UploadedFile | undefined,
+    context: RequestContext,
+  ) {
+    return this.documentsService.uploadForClient(
+      (await this.clientOf(user)).id,
+      type,
+      file,
+      context,
+    );
   }
 
   // ── The agent's side ────────────────────────────────────────────────

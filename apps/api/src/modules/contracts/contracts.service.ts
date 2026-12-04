@@ -1,5 +1,9 @@
 import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
-import { ContractStatus } from '../../generated/prisma/client.js';
+import {
+  ContractStatus,
+  NotificationType,
+} from '../../generated/prisma/client.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import type { AuthUser } from '../../common/auth/auth-user.js';
 import type { RequestContext } from '../../common/auth/request-context.decorator.js';
 import { DOCUMENT_URL_TTL_SECONDS } from '../../common/storage/storage.constants.js';
@@ -29,6 +33,15 @@ import {
 import type { ContractRow } from './contracts.types.js';
 
 const ENTITY = 'Contract';
+
+/** client-portal.md §4: the contract moves the client hears of. */
+const CLIENT_CONTRACT_WORDS: Partial<Record<ContractStatus, string>> = {
+  SIGNED: 'signed',
+  ACTIVE: 'activated',
+  COMPLETED: 'completed',
+  TERMINATED: 'terminated',
+  EXPIRED: 'ended',
+};
 
 export interface UploadedFile {
   buffer: Buffer;
@@ -85,6 +98,7 @@ export class ContractsService {
     private readonly storage: StorageService,
     private readonly audit: AuditService,
     private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /** §2: needs an accepted offer and no contract; the deal moves to CONTRACT. */
@@ -223,6 +237,15 @@ export class ContractsService {
         tx,
       );
       await this.record(context, 'contract.status_changed', dealId, before, tx);
+      const words = CLIENT_CONTRACT_WORDS[input.status];
+      if (words) {
+        await this.notifications.notifyDealClient(tx, {
+          dealId,
+          actorId: context.actorId,
+          type: NotificationType.CONTRACT_UPDATED,
+          title: (title) => `Your contract for ${title} was ${words}`,
+        });
+      }
       if (input.status === ContractStatus.SIGNED) {
         await this.closing.win(deal, property, before.price, context, tx);
       }
