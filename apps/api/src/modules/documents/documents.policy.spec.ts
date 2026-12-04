@@ -39,6 +39,7 @@ function doc(overrides: Partial<DocumentRow> = {}): DocumentRow {
     recordDeleted: false,
     sharedListing: true,
     listingAgentId: null,
+    propertyTitle: null,
     ...overrides,
   };
 }

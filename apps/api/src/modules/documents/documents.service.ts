@@ -79,6 +79,44 @@ function toClientDto(row: DocumentRow, clientId: string): ClientDocumentDto {
   };
 }
 
+/** A document as its owner sees it in the portal (owner-portal.md §2). */
+export interface OwnerDocumentDto {
+  id: string;
+  type: DocumentType;
+  fileName: string;
+  format: DocumentFormat;
+  sizeBytes: number;
+  createdAt: string;
+  uploadedBy: string;
+  /** Uploaded by the owner themselves. */
+  byYou: boolean;
+  /** A signed contract of a deal on one of their properties. */
+  contractFile: boolean;
+  /** The property it is on (or the contract's property); null: their record. */
+  propertyId: string | null;
+  propertyTitle: string | null;
+}
+
+export function toOwnerDto(
+  row: DocumentRow,
+  ownerUserId: string,
+): OwnerDocumentDto {
+  return {
+    id: row.id,
+    type: row.type,
+    fileName: row.fileName,
+    format: formatOf(row.storageKey),
+    sizeBytes: row.sizeBytes,
+    createdAt: row.createdAt.toISOString(),
+    uploadedBy: nameOf(row.uploaderFirstName, row.uploaderLastName),
+    byYou: row.uploadedById === ownerUserId,
+    contractFile: row.contractFile,
+    propertyId: row.recordType === 'PROPERTY' ? row.recordId : null,
+    // Never the deal's label: it names the buyer or tenant (§1).
+    propertyTitle: row.recordType === 'OWNER' ? null : row.propertyTitle,
+  };
+}
+
 export interface UploadedFile {
   buffer: Buffer;
   size: number;
@@ -276,6 +314,73 @@ export class DocumentsService {
       },
     );
     return toClientDto(await this.mustFind(id), clientId);
+  }
+
+  async listForOwner(
+    ownerId: string,
+    ownerUserId: string,
+  ): Promise<OwnerDocumentDto[]> {
+    const rows = await this.documents.forOwner(ownerId);
+    return rows.map((row) => toOwnerDto(row, ownerUserId));
+  }
+
+  /** A 5-minute link to one of the owner's documents. */
+  async downloadForOwner(
+    ownerId: string,
+    id: string,
+    context: RequestContext,
+  ): Promise<DocumentLinkDto> {
+    const rows = await this.documents.forOwner(ownerId);
+    const doc = rows.find((row) => row.id === id);
+    if (!doc) throw documentErrors.notFound();
+    return this.linkFor(doc, context);
+  }
+
+  /**
+   * owner-portal.md §3: the owner uploads to their own record or to one of
+   * their properties (the caller checks it is theirs); the record's agent
+   * is told.
+   */
+  async uploadForOwner(
+    owner: { id: string; userId: string; name: string },
+    target: { recordType: 'OWNER' | 'PROPERTY'; recordId: string },
+    type: DocumentType,
+    file: UploadedFile | undefined,
+    context: RequestContext,
+  ): Promise<OwnerDocumentDto> {
+    if (!file) throw documentErrors.fileMissing();
+    const format = assertRecordDocument(file);
+    const id = await this.store(
+      { type, ...target },
+      file,
+      format,
+      context,
+      async (fileName, tx) => {
+        const [agent] =
+          target.recordType === 'OWNER'
+            ? await tx.$queryRaw<{ userId: string }[]>`
+                SELECT a."userId" FROM owners o
+                JOIN agent_profiles a ON a.id = o."assignedAgentId"
+                WHERE o.id = ${target.recordId}::uuid`
+            : await tx.$queryRaw<{ userId: string }[]>`
+                SELECT a."userId" FROM properties p
+                JOIN agent_profiles a ON a.id = p."agentId"
+                WHERE p.id = ${target.recordId}::uuid`;
+        if (agent) {
+          await this.notifications.notify(tx, {
+            userId: agent.userId,
+            actorId: context.actorId,
+            type: NotificationType.SYSTEM,
+            title: `${owner.name} uploaded ${fileName}`,
+            link:
+              target.recordType === 'OWNER'
+                ? `/owners/${target.recordId}`
+                : `/properties/${target.recordId}`,
+          });
+        }
+      },
+    );
+    return toOwnerDto(await this.mustFind(id), owner.userId);
   }
 
   /**

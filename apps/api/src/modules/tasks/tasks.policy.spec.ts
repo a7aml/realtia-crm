@@ -80,6 +80,7 @@ describe('tasksPolicy', () => {
       recordDeleted: false,
       sharedListing: false,
       listingAgentId: null,
+      propertyTitle: null,
     };
     expect(tasksPolicy.canOpenRecord(agentA, link)).toBe(true);
     expect(
