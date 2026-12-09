@@ -9,6 +9,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { cn } from "cn";
+import { CountUp } from "@/components/motion/count-up";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatCount, formatMoney } from "@/lib/format";
 import type { ChangeDirection, Kpi } from "../types";
@@ -31,11 +32,15 @@ const CHANGE_STYLE: Record<
 
 function KpiValue({ value }: { value: Kpi["value"] }) {
   if (value.kind === "money") {
-    return <span>{formatMoney(value.money)}</span>;
+    return (
+      <span>
+        <CountUp value={formatMoney(value.money)} />
+      </span>
+    );
   }
   return (
     <span>
-      {formatCount(value.count)}{" "}
+      <CountUp value={formatCount(value.count)} />{" "}
       <span className="text-sm font-normal text-muted-foreground">
         {value.unit}
       </span>

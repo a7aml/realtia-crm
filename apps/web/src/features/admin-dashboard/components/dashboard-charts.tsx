@@ -1,5 +1,8 @@
 "use client";
 
+import { m, useReducedMotion } from "motion/react";
+import { DURATION, enter, staggerDelay } from "@/lib/motion";
+import { useChartMotion } from "@/lib/use-chart-motion";
 import { ChartColumn, Handshake } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import {
@@ -21,6 +24,7 @@ interface SectionProps {
 
 /** Open deals per stage: bar length is the value, count beside it. */
 function StageBars({ data }: { data: PipelineByStage }) {
+  const reduced = useReducedMotion();
   const max = Math.max(
     ...data.stages.map((stage) => Number(stage.value.amount)),
     1,
@@ -28,7 +32,7 @@ function StageBars({ data }: { data: PipelineByStage }) {
   return (
     <div className="flex flex-col gap-4">
       <ul className="flex flex-col gap-3">
-        {data.stages.map((stage) => {
+        {data.stages.map((stage, index) => {
           const meta = DEAL_STAGE[stage.stage];
           const width = (Number(stage.value.amount) / max) * 100;
           return (
@@ -44,9 +48,16 @@ function StageBars({ data }: { data: PipelineByStage }) {
                 {meta.label}
               </span>
               <div className="h-3 rounded-sm bg-muted" aria-hidden="true">
-                <div
+                {/* Grows from the left once, then glides to new values. */}
+                <m.div
                   className="h-3 rounded-sm bg-primary"
-                  style={{ width: `${width}%` }}
+                  initial={reduced ? false : { width: 0 }}
+                  animate={{ width: `${width}%` }}
+                  transition={
+                    reduced
+                      ? { duration: 0 }
+                      : { ...enter(DURATION.slow), delay: staggerDelay(index) }
+                  }
                 />
               </div>
               <span className="col-start-2 text-sm text-muted-foreground tabular-nums sm:col-start-auto sm:text-right">
@@ -110,6 +121,7 @@ function describeTrend(data: RevenueTrend): string {
 }
 
 function TrendChart({ data }: { data: RevenueTrend }) {
+  const chartMotion = useChartMotion();
   const currency = data.months[0]?.value.currency ?? "SGD";
   const rows = data.months.map((month) => ({
     month: month.month,
@@ -166,7 +178,7 @@ function TrendChart({ data }: { data: RevenueTrend }) {
           fill="var(--color-revenue)"
           radius={[4, 4, 0, 0]}
           maxBarSize={40}
-          isAnimationActive={false}
+          {...chartMotion}
         />
       </BarChart>
     </ChartContainer>

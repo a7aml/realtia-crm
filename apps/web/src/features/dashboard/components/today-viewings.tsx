@@ -4,6 +4,7 @@ import { BedDouble, CalendarX, Plus, Ruler, Tag } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { EmptyState, SectionError } from "@/components/data-states";
+import { MotionList, MotionListItem } from "@/components/motion/reveal";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,53 +24,55 @@ import type { TodayViewing } from "../types";
 function ViewingRow({ viewing }: { viewing: TodayViewing }) {
   const status = VIEWING_STATUS[viewing.status];
   return (
-    <li className="grid gap-3 border-t py-4 first:border-t-0 sm:grid-cols-[6rem_1fr_auto]">
-      <div className="flex gap-2 sm:flex-col sm:gap-0">
-        <span className="text-sm font-medium tabular-nums">
-          {formatTime(viewing.startsAt)}
-        </span>
-        {viewing.district && (
-          <span className="text-xs text-muted-foreground">
-            {viewing.district}
+    <MotionListItem className="border-t first:border-t-0">
+      <div className="grid gap-3 py-4 sm:grid-cols-[6rem_1fr_auto]">
+        <div className="flex gap-2 sm:flex-col sm:gap-0">
+          <span className="text-sm font-medium tabular-nums">
+            {formatTime(viewing.startsAt)}
           </span>
-        )}
-      </div>
-      <div className="flex min-w-0 flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium">{viewing.propertyTitle}</span>
-          <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
+          {viewing.district && (
+            <span className="text-xs text-muted-foreground">
+              {viewing.district}
+            </span>
+          )}
         </div>
-        <span className="text-sm text-muted-foreground">
-          {viewing.clientName}
-          {viewing.clientNote && ` · ${viewing.clientNote}`}
-        </span>
-        <span className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground tabular-nums">
-          {viewing.bedrooms !== null && (
-            <span className="inline-flex items-center gap-1">
-              <BedDouble className="size-3.5" aria-hidden="true" />
-              {viewing.bedrooms} beds
-            </span>
-          )}
-          {viewing.sizeSqm !== null && (
-            <span className="inline-flex items-center gap-1">
-              <Ruler className="size-3.5" aria-hidden="true" />
-              {formatAreaSqft(viewing.sizeSqm)}
-            </span>
-          )}
-          <span className="inline-flex items-center gap-1">
-            <Tag className="size-3.5" aria-hidden="true" />
-            {formatMoney(viewing.price)}
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-medium">{viewing.propertyTitle}</span>
+            <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
+          </div>
+          <span className="text-sm text-muted-foreground">
+            {viewing.clientName}
+            {viewing.clientNote && ` · ${viewing.clientNote}`}
           </span>
-        </span>
+          <span className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground tabular-nums">
+            {viewing.bedrooms !== null && (
+              <span className="inline-flex items-center gap-1">
+                <BedDouble className="size-3.5" aria-hidden="true" />
+                {viewing.bedrooms} beds
+              </span>
+            )}
+            {viewing.sizeSqm !== null && (
+              <span className="inline-flex items-center gap-1">
+                <Ruler className="size-3.5" aria-hidden="true" />
+                {formatAreaSqft(viewing.sizeSqm)}
+              </span>
+            )}
+            <span className="inline-flex items-center gap-1">
+              <Tag className="size-3.5" aria-hidden="true" />
+              {formatMoney(viewing.price)}
+            </span>
+          </span>
+        </div>
+        <Button
+          variant="ghost"
+          className="justify-self-start text-primary sm:justify-self-end"
+          render={<Link href={`/properties/${viewing.propertyId}`} />}
+        >
+          View listing
+        </Button>
       </div>
-      <Button
-        variant="ghost"
-        className="justify-self-start text-primary sm:justify-self-end"
-        render={<Link href={`/properties/${viewing.propertyId}`} />}
-      >
-        View listing
-      </Button>
-    </li>
+    </MotionListItem>
   );
 }
 
@@ -100,11 +103,11 @@ function ViewingsBody() {
     );
   }
   return (
-    <ul>
+    <MotionList>
       {data.map((viewing) => (
         <ViewingRow key={viewing.id} viewing={viewing} />
       ))}
-    </ul>
+    </MotionList>
   );
 }
 

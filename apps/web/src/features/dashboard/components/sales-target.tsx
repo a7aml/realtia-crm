@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { CartesianGrid, Line, LineChart, XAxis } from "recharts";
 import { SectionError } from "@/components/data-states";
+import { CountUp } from "@/components/motion/count-up";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   type ChartConfig,
@@ -12,6 +13,7 @@ import {
 } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatCount, formatMoney } from "@/lib/format";
+import { useChartMotion } from "@/lib/use-chart-motion";
 import { useSales } from "../hooks/use-dashboard-data";
 import type { SalesSummary } from "../types";
 
@@ -31,11 +33,12 @@ function describeTrend(data: SalesSummary): string {
 }
 
 function SalesBody({ data }: { data: SalesSummary }) {
+  const chartMotion = useChartMotion();
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
         <span className="text-2xl font-semibold tabular-nums">
-          {formatMoney(data.closed)}
+          <CountUp value={formatMoney(data.closed)} />
         </span>
         <span className="text-xs text-muted-foreground tabular-nums">
           {formatCount(data.dealsWon)} {data.dealsWon === 1 ? "deal" : "deals"}{" "}
@@ -85,7 +88,7 @@ function SalesBody({ data }: { data: SalesSummary }) {
               stroke="var(--color-volume)"
               strokeWidth={2}
               dot={false}
-              isAnimationActive={false}
+              {...chartMotion}
             />
           </LineChart>
         </ChartContainer>
