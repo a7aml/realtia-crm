@@ -10,6 +10,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "cn";
 import { isPlainRowClick } from "@/components/list/row-click";
+import { renderHeader } from "@/components/list/render-header";
 import { SortHeader, type TableSort } from "@/components/list/sort-header";
 import { StatusBadge } from "@/components/status-badge";
 import {
@@ -189,12 +190,7 @@ export function PropertiesTable({
             <TableRow key={group.id}>
               {group.headers.map((header) => (
                 <TableHead key={header.id} className="px-4">
-                  {header.isPlaceholder
-                    ? null
-                    : flexRender(
-                        header.column.columnDef.header,
-                        header.getContext(),
-                      )}
+                  {renderHeader(header)}
                 </TableHead>
               ))}
             </TableRow>

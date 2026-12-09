@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { cn } from "cn";
 import { StatusBadge } from "@/components/status-badge";
 import { isPlainRowClick } from "@/components/list/row-click";
+import { renderHeader } from "@/components/list/render-header";
 import {
   SortHeader,
   type TableSort as SharedTableSort,
@@ -203,12 +204,7 @@ export function AgentsTable({
             <TableRow key={group.id}>
               {group.headers.map((header) => (
                 <TableHead key={header.id} className="px-4">
-                  {header.isPlaceholder
-                    ? null
-                    : flexRender(
-                        header.column.columnDef.header,
-                        header.getContext(),
-                      )}
+                  {renderHeader(header)}
                 </TableHead>
               ))}
             </TableRow>
