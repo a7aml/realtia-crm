@@ -1,4 +1,7 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
+import { mergeProps } from "@base-ui/react/merge-props";
+import { useRender } from "@base-ui/react/use-render";
+import { isValidElement } from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 
@@ -33,16 +36,55 @@ const buttonVariants = cva(
   },
 );
 
+/**
+ * A button rendered as something else, usually a link
+ * (`render={<Link href=… />}`): only the button look is applied, so the
+ * element keeps its own semantics (a link stays a link, without
+ * role="button") and Base UI's native-button check does not apply.
+ */
+function RenderedAsButton({
+  render,
+  className,
+  ...props
+}: Omit<useRender.ComponentProps<"button">, "render" | "className"> & {
+  render: React.ReactElement;
+  className: string;
+}) {
+  return useRender({
+    render,
+    props: mergeProps<"button">({ className }, props),
+  });
+}
+
+const isNativeButtonElement = (render: ButtonPrimitive.Props["render"]) =>
+  isValidElement(render) && render.type === "button";
+
 function Button({
   className,
   variant = "default",
   size = "default",
+  render,
   ...props
 }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+  const classes = cn(buttonVariants({ variant, size, className }));
+  if (isValidElement(render) && !isNativeButtonElement(render)) {
+    return (
+      <RenderedAsButton
+        data-slot="button"
+        className={classes}
+        render={render}
+        {...(props as Omit<
+          useRender.ComponentProps<"button">,
+          "render" | "className"
+        >)}
+      />
+    );
+  }
   return (
     <ButtonPrimitive
       data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={classes}
+      render={render}
       {...props}
     />
   );
