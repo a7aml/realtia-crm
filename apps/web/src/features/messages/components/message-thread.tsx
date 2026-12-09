@@ -1,5 +1,7 @@
 "use client";
 
+import { AnimatePresence, m } from "motion/react";
+import { fadeUp } from "@/lib/motion";
 import { ArrowLeft, Loader2, Send, Trash2 } from "lucide-react";
 import Link from "next/link";
 import {
@@ -98,7 +100,10 @@ function Composer({
 function Bubble({ message, seen }: { message: Message; seen: boolean }) {
   const remove = useDeleteMessage();
   return (
-    <li
+    <m.li
+      variants={fadeUp}
+      initial="hidden"
+      animate="shown"
       className={cn(
         "group flex flex-col gap-1",
         message.sentByMe ? "items-end" : "items-start",
@@ -109,7 +114,7 @@ function Bubble({ message, seen }: { message: Message; seen: boolean }) {
           <Button
             variant="ghost"
             size="icon"
-            className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+            className="opacity-0 transition-opacity duration-(--motion-fast) group-hover:opacity-100 focus-visible:opacity-100"
             aria-label="Delete this message"
             disabled={remove.isPending}
             onClick={() =>
@@ -139,7 +144,7 @@ function Bubble({ message, seen }: { message: Message; seen: boolean }) {
         {formatTime(message.sentAt)}
         {seen && " · Seen"}
       </span>
-    </li>
+    </m.li>
   );
 }
 
@@ -261,21 +266,23 @@ export function MessageThread({
           </p>
         ) : (
           <ol className="flex flex-col gap-3">
-            {messages.map((message, index) => {
-              const day = dayLabel(message.sentAt);
-              const showDay =
-                index === 0 || dayLabel(messages[index - 1]!.sentAt) !== day;
-              return (
-                <Fragment key={message.id}>
-                  {showDay && (
-                    <li className="py-2 text-center text-xs text-muted-foreground">
-                      {day}
-                    </li>
-                  )}
-                  <Bubble message={message} seen={message.id === seenId} />
-                </Fragment>
-              );
-            })}
+            <AnimatePresence initial={false}>
+              {messages.map((message, index) => {
+                const day = dayLabel(message.sentAt);
+                const showDay =
+                  index === 0 || dayLabel(messages[index - 1]!.sentAt) !== day;
+                return (
+                  <Fragment key={message.id}>
+                    {showDay && (
+                      <li className="py-2 text-center text-xs text-muted-foreground">
+                        {day}
+                      </li>
+                    )}
+                    <Bubble message={message} seen={message.id === seenId} />
+                  </Fragment>
+                );
+              })}
+            </AnimatePresence>
           </ol>
         )}
         <div ref={bottom} />

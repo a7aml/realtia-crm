@@ -1,5 +1,6 @@
 "use client";
 
+import { Reveal } from "@/components/motion/reveal";
 import { Building, SearchX } from "lucide-react";
 import { useState } from "react";
 import { EmptyState, SectionError } from "@/components/data-states";
@@ -106,9 +107,11 @@ export function ListingsView() {
     body = (
       <div className="flex flex-col gap-6">
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {list.data.items.map((listing) => (
+          {list.data.items.map((listing, index) => (
             <li key={listing.id}>
-              <ListingCard listing={listing} />
+              <Reveal index={index} className="grid h-full">
+                <ListingCard listing={listing} />
+              </Reveal>
             </li>
           ))}
         </ul>

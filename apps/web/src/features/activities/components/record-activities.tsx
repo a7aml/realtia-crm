@@ -1,5 +1,6 @@
 "use client";
 
+import { MotionList } from "@/components/motion/reveal";
 import { History, Plus } from "lucide-react";
 import { useId, useState } from "react";
 import { EmptyState, SectionError } from "@/components/data-states";
@@ -70,11 +71,11 @@ export function RecordActivities({
   } else {
     body = (
       <div className="flex flex-col gap-3">
-        <ul className="divide-y rounded-lg border bg-card">
+        <MotionList className="divide-y rounded-lg border bg-card">
           {items.map((activity) => (
             <ActivityItem key={activity.id} activity={activity} />
           ))}
-        </ul>
+        </MotionList>
         {list.hasNextPage && (
           <div>
             <Button

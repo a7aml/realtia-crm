@@ -1,5 +1,8 @@
 "use client";
 
+import { CountUp } from "@/components/motion/count-up";
+import { Reveal } from "@/components/motion/reveal";
+import { useChartMotion } from "@/lib/use-chart-motion";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -37,18 +40,22 @@ interface Tile {
 function Tiles({ tiles }: { tiles: Tile[] }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {tiles.map((tile) => (
-        <Card key={tile.label}>
-          <CardContent className="flex flex-col gap-2">
-            <h2 className="text-sm text-muted-foreground">{tile.label}</h2>
-            <p className="text-2xl font-semibold tabular-nums">{tile.value}</p>
-            {tile.detail && (
-              <p className="text-xs text-muted-foreground tabular-nums">
-                {tile.detail}
+      {tiles.map((tile, index) => (
+        <Reveal key={tile.label} index={index} className="grid">
+          <Card>
+            <CardContent className="flex flex-col gap-2">
+              <h2 className="text-sm text-muted-foreground">{tile.label}</h2>
+              <p className="text-2xl font-semibold tabular-nums">
+                <CountUp value={tile.value} />
               </p>
-            )}
-          </CardContent>
-        </Card>
+              {tile.detail && (
+                <p className="text-xs text-muted-foreground tabular-nums">
+                  {tile.detail}
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        </Reveal>
       ))}
     </div>
   );
@@ -132,6 +139,7 @@ function SalesChart({
   data: SalesCharts;
   currency: string;
 }) {
+  const chartMotion = useChartMotion();
   const money = (amount: number, compact = false) =>
     formatMoney({ amount: String(amount), currency } satisfies Money, {
       compact,
@@ -189,7 +197,7 @@ function SalesChart({
           stroke="var(--card)"
           strokeWidth={2}
           maxBarSize={40}
-          isAnimationActive={false}
+          {...chartMotion}
         />
         <Bar
           dataKey="rent"
@@ -199,7 +207,7 @@ function SalesChart({
           strokeWidth={2}
           radius={[4, 4, 0, 0]}
           maxBarSize={40}
-          isAnimationActive={false}
+          {...chartMotion}
         />
       </BarChart>
     </ChartContainer>
@@ -221,6 +229,7 @@ function CountChart({
   label: string;
   format: (value: string | number) => string;
 }) {
+  const chartMotion = useChartMotion();
   const busiest = rows.reduce(
     (top, row) => (row.count > top.count ? row : top),
     rows[0] ?? { count: 0 },
@@ -266,7 +275,7 @@ function CountChart({
           fill="var(--color-count)"
           radius={[4, 4, 0, 0]}
           maxBarSize={32}
-          isAnimationActive={false}
+          {...chartMotion}
         />
       </BarChart>
     </ChartContainer>

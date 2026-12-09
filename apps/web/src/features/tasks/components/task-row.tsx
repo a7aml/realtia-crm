@@ -1,5 +1,6 @@
 "use client";
 
+import { MotionListItem } from "@/components/motion/reveal";
 import { Ellipsis, Loader2, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -115,14 +116,21 @@ export function TaskRow({
   const canTick =
     task.canEdit && task.status !== "CANCELLED" && !move.isPending;
 
+  // A promise rather than mutate()'s callbacks: a ticked task usually leaves
+  // the list when it refreshes, and callbacks of an unmounted row never run,
+  // so the toast (and its Undo) would be lost.
   const moveTo = (status: TaskStatus) =>
-    move.mutate(
-      { id: task.id, status },
-      {
-        onSuccess: (saved) => {
-          if (saved.status === "DONE") toast.success(`Done: ${saved.title}`);
-        },
-        onError: (error) => toast.error(describeTaskError(error).message),
+    move.mutateAsync({ id: task.id, status }).then(
+      (saved) => {
+        // Undo reopens it, the same as unticking (no new endpoint).
+        if (saved.status === "DONE") {
+          toast.success(`Done: ${saved.title}`, {
+            action: { label: "Undo", onClick: () => void moveTo("TODO") },
+          });
+        }
+      },
+      (error: unknown) => {
+        toast.error(describeTaskError(error).message);
       },
     );
 
@@ -166,104 +174,113 @@ export function TaskRow({
   );
 
   return (
-    <li className="flex items-start gap-3 p-4">
-      <Checkbox
-        id={checkboxId}
-        checked={task.status === "DONE"}
-        disabled={!canTick}
-        aria-label={
-          task.status === "DONE"
-            ? `Reopen ${task.title}`
-            : `Mark ${task.title} done`
-        }
-        onCheckedChange={(checked) => moveTo(checked ? "DONE" : "TODO")}
-        className="mt-0.5"
-      />
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <label
-            htmlFor={checkboxId}
-            className={cn(
-              "text-sm font-medium break-words",
-              isClosed && "text-muted-foreground line-through",
+    <MotionListItem>
+      <div className="flex items-start gap-3 p-4">
+        <Checkbox
+          id={checkboxId}
+          checked={task.status === "DONE"}
+          disabled={!canTick}
+          aria-label={
+            task.status === "DONE"
+              ? `Reopen ${task.title}`
+              : `Mark ${task.title} done`
+          }
+          onCheckedChange={(checked) => void moveTo(checked ? "DONE" : "TODO")}
+          className="mt-0.5"
+        />
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <label
+              htmlFor={checkboxId}
+              className={cn(
+                "text-sm font-medium break-words",
+                isClosed && "text-muted-foreground line-through",
+              )}
+            >
+              {task.title}
+            </label>
+            {task.priority === "HIGH" && !isClosed && (
+              <StatusBadge tone="danger">{PRIORITY_LABELS.HIGH}</StatusBadge>
             )}
-          >
-            {task.title}
-          </label>
-          {task.priority === "HIGH" && !isClosed && (
-            <StatusBadge tone="danger">{PRIORITY_LABELS.HIGH}</StatusBadge>
+            {task.status === "IN_PROGRESS" && (
+              <StatusBadge tone="info">In progress</StatusBadge>
+            )}
+            {task.status === "CANCELLED" && (
+              <StatusBadge tone="neutral">Cancelled</StatusBadge>
+            )}
+          </div>
+          {task.description && (
+            <p className="text-sm whitespace-pre-line text-muted-foreground">
+              {task.description}
+            </p>
           )}
-          {task.status === "IN_PROGRESS" && (
-            <StatusBadge tone="info">In progress</StatusBadge>
-          )}
-          {task.status === "CANCELLED" && (
-            <StatusBadge tone="neutral">Cancelled</StatusBadge>
+          {facts.length > 0 && (
+            <p className="flex flex-wrap gap-x-1 text-sm text-muted-foreground">
+              {facts.map((fact, index) => (
+                <span key={index} className="flex gap-x-1">
+                  {index > 0 && <span aria-hidden="true">·</span>}
+                  {fact}
+                </span>
+              ))}
+            </p>
           )}
         </div>
-        {task.description && (
-          <p className="text-sm whitespace-pre-line text-muted-foreground">
-            {task.description}
-          </p>
-        )}
-        {facts.length > 0 && (
-          <p className="flex flex-wrap gap-x-1 text-sm text-muted-foreground">
-            {facts.map((fact, index) => (
-              <span key={index} className="flex gap-x-1">
-                {index > 0 && <span aria-hidden="true">·</span>}
-                {fact}
-              </span>
-            ))}
-          </p>
+        {task.canEdit && (
+          <>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Actions for ${task.title}`}
+                  />
+                }
+              >
+                <Ellipsis aria-hidden="true" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-44">
+                <DropdownMenuItem onClick={() => setEditing(true)}>
+                  <Pencil aria-hidden="true" />
+                  Edit
+                </DropdownMenuItem>
+                {moves.map((status) => (
+                  <DropdownMenuItem
+                    key={status}
+                    onClick={() => void moveTo(status)}
+                  >
+                    {task.status === "CANCELLED" && status === "TODO"
+                      ? "Reopen"
+                      : MOVE_LABELS[status]}
+                  </DropdownMenuItem>
+                ))}
+                {task.canDelete && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      variant="destructive"
+                      onClick={() => setDeleting(true)}
+                    >
+                      <Trash2 aria-hidden="true" />
+                      Delete
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <TaskFormSheet
+              open={editing}
+              onOpenChange={setEditing}
+              task={task}
+            />
+            <DeleteDialog
+              task={task}
+              open={deleting}
+              onOpenChange={setDeleting}
+            />
+          </>
         )}
       </div>
-      {task.canEdit && (
-        <>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Actions for ${task.title}`}
-                />
-              }
-            >
-              <Ellipsis aria-hidden="true" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44">
-              <DropdownMenuItem onClick={() => setEditing(true)}>
-                <Pencil aria-hidden="true" />
-                Edit
-              </DropdownMenuItem>
-              {moves.map((status) => (
-                <DropdownMenuItem key={status} onClick={() => moveTo(status)}>
-                  {task.status === "CANCELLED" && status === "TODO"
-                    ? "Reopen"
-                    : MOVE_LABELS[status]}
-                </DropdownMenuItem>
-              ))}
-              {task.canDelete && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    variant="destructive"
-                    onClick={() => setDeleting(true)}
-                  >
-                    <Trash2 aria-hidden="true" />
-                    Delete
-                  </DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <TaskFormSheet open={editing} onOpenChange={setEditing} task={task} />
-          <DeleteDialog
-            task={task}
-            open={deleting}
-            onOpenChange={setDeleting}
-          />
-        </>
-      )}
-    </li>
+    </MotionListItem>
   );
 }

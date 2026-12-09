@@ -1,5 +1,6 @@
 "use client";
 
+import { MotionList, MotionListItem } from "@/components/motion/reveal";
 import { BellOff } from "lucide-react";
 import { useState } from "react";
 import { cn } from "cn";
@@ -39,9 +40,9 @@ export function NotificationsPage() {
   } else {
     body = (
       <div className="flex flex-col gap-4">
-        <ul className="divide-y rounded-lg border bg-card">
+        <MotionList className="divide-y rounded-lg border bg-card">
           {items.map((item) => (
-            <li key={item.id}>
+            <MotionListItem key={item.id}>
               <button
                 type="button"
                 className="flex w-full items-start gap-3 p-4 text-left outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
@@ -49,7 +50,7 @@ export function NotificationsPage() {
               >
                 <span
                   className={cn(
-                    "mt-1.5 size-2 shrink-0 rounded-full",
+                    "mt-1.5 size-2 shrink-0 rounded-full transition-colors duration-(--motion-base)",
                     item.readAt ? "bg-transparent" : "bg-primary",
                   )}
                   aria-hidden="true"
@@ -71,9 +72,9 @@ export function NotificationsPage() {
                   </span>
                 </span>
               </button>
-            </li>
+            </MotionListItem>
           ))}
-        </ul>
+        </MotionList>
         {list.hasNextPage && (
           <div>
             <Button
