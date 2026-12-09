@@ -71,7 +71,7 @@ export class FakeStorage implements StorageService {
   async uploadPrivateFile(
     folder: string,
     filePath: string,
-    extension: 'csv',
+    extension: 'csv' | 'json',
   ): Promise<StoredDocument> {
     const file = await readFile(filePath);
     const storageKey = `${ROOT}/${folder}/${randomUUID()}.${extension}`;
