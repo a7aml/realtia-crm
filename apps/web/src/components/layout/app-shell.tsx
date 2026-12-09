@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, Suspense, useState } from "react";
+import { MotionPage } from "@/components/motion/motion-page";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { RequireRole } from "@/features/auth/components/require-role";
@@ -51,9 +52,9 @@ function AppShell({ role, nav, homeHref, children }: AppShellProps) {
             <SidebarInset className="min-w-0">
               <TopBar user={user} />
               {/* SidebarInset is the page's <main>; this only pads it. */}
-              <div className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
+              <MotionPage className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
                 {children}
-              </div>
+              </MotionPage>
             </SidebarInset>
           </SidebarProvider>
         )}

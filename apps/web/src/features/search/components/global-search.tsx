@@ -2,6 +2,7 @@
 
 import {
   Building,
+  Compass,
   Handshake,
   KeyRound,
   Loader2,
@@ -9,9 +10,15 @@ import {
   Search,
   Users,
 } from "lucide-react";
+import { m } from "motion/react";
 import { useRouter } from "next/navigation";
 import { type KeyboardEvent, useEffect, useId, useState } from "react";
 import { cn } from "cn";
+import {
+  ADMIN_NAV,
+  AGENT_NAV,
+  type NavItem,
+} from "@/components/layout/nav-items";
 import { StatusBadge } from "@/components/status-badge";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import type { CurrentUser } from "@/features/auth/types";
@@ -19,6 +26,7 @@ import { describeError } from "@/features/auth/error-messages";
 import { formatListingPrice } from "@/features/properties/format";
 import { useDebounced } from "@/hooks/use-debounced";
 import { ApiError } from "@/lib/api-error";
+import { DURATION, EASE, staggerDelay } from "@/lib/motion";
 import {
   CLIENT_STATUS,
   DEAL_STAGE,
@@ -41,6 +49,8 @@ interface Option {
   badge?: { label: string; tone: StatusTone };
   /** A "View all" row ends each group. */
   isViewAll?: boolean;
+  /** Overrides the section's icon (pages). */
+  icon?: LucideIcon;
 }
 
 interface Section {
@@ -150,6 +160,24 @@ function sectionsOf(
   return sections.filter((section) => section.options.length > 0);
 }
 
+/**
+ * Pages of the user's own navigation whose name matches (all of them while
+ * nothing is typed): the same pages the sidebar shows, never more.
+ */
+function pagesSection(nav: NavItem[], text: string): Section | null {
+  const term = text.trim().toLowerCase();
+  const options = nav
+    .filter((item) => item.isAvailable)
+    .filter((item) => item.label.toLowerCase().includes(term))
+    .map((item) => ({
+      key: `page-${item.href}`,
+      href: item.href,
+      title: item.label,
+      icon: item.icon,
+    }));
+  return options.length > 0 ? { title: "Pages", icon: Compass, options } : null;
+}
+
 function SearchPanel({
   isAdmin,
   onClose,
@@ -164,10 +192,13 @@ function SearchPanel({
   const search = useGlobalSearch(query);
   const [active, setActive] = useState(0);
   const tooShort = text.trim().length < MIN_QUERY_LENGTH;
-  const sections =
-    search.data && !tooShort
+  const pages = pagesSection(isAdmin ? ADMIN_NAV : AGENT_NAV, text);
+  const sections = [
+    ...(pages ? [pages] : []),
+    ...(search.data && !tooShort
       ? sectionsOf(search.data, query.trim(), isAdmin)
-      : [];
+      : []),
+  ];
   const options = sections.flatMap((section) => section.options);
   const current = options[Math.min(active, options.length - 1)];
 
@@ -195,7 +226,7 @@ function SearchPanel({
   };
 
   let status: React.ReactNode = null;
-  if (tooShort) {
+  if (tooShort && text.trim() !== "" && !pages) {
     status =
       "Type at least 2 letters: a name, email, phone, address or postal code.";
   } else if (search.error) {
@@ -224,7 +255,7 @@ function SearchPanel({
           }}
           onKeyDown={onKeyDown}
           maxLength={100}
-          placeholder="Search clients, owners, properties, deals…"
+          placeholder="Go to a page, or search clients, owners, properties, deals…"
           aria-label="Search"
           role="combobox"
           aria-expanded={options.length > 0}
@@ -243,6 +274,11 @@ function SearchPanel({
         )}
       </div>
       <div className="max-h-[60dvh] overflow-y-auto p-2" aria-live="polite">
+        {status === null && tooShort && text.trim() !== "" && (
+          <p className="px-2 pb-2 text-xs text-muted-foreground">
+            Type at least 2 letters to search records.
+          </p>
+        )}
         {status && (
           <p className="px-2 py-6 text-center text-sm text-muted-foreground">
             {status}
@@ -262,8 +298,16 @@ function SearchPanel({
               <ul role="presentation">
                 {section.options.map((option) => {
                   const isActive = option === current;
+                  const Icon = option.icon ?? section.icon;
                   return (
-                    <li
+                    <m.li
+                      initial={{ opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{
+                        duration: DURATION.fast,
+                        ease: EASE.out,
+                        delay: staggerDelay(options.indexOf(option), 0.015),
+                      }}
                       key={option.key}
                       id={`${listId}-${option.key}`}
                       role="option"
@@ -275,13 +319,24 @@ function SearchPanel({
                         go(option);
                       }}
                       className={cn(
-                        "flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-sm",
-                        isActive && "bg-muted",
+                        "relative isolate flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-sm",
                         option.isViewAll && "text-primary",
                       )}
                     >
+                      {isActive && (
+                        // The highlight slides to the active row.
+                        <m.span
+                          layoutId={`${listId}-highlight`}
+                          aria-hidden="true"
+                          className="absolute inset-0 -z-10 rounded-md bg-muted"
+                          transition={{
+                            duration: DURATION.fast,
+                            ease: EASE.out,
+                          }}
+                        />
+                      )}
                       {!option.isViewAll && (
-                        <section.icon
+                        <Icon
                           className="size-4 shrink-0 text-muted-foreground"
                           aria-hidden="true"
                         />
@@ -299,7 +354,7 @@ function SearchPanel({
                           {option.badge.label}
                         </StatusBadge>
                       )}
-                    </li>
+                    </m.li>
                   );
                 })}
               </ul>
@@ -339,7 +394,7 @@ export function GlobalSearch({ user }: { user: CurrentUser }) {
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-keyshortcuts="Meta+K Control+K"
-        className="flex h-10 w-full max-w-md min-w-0 items-center gap-2 rounded-md border bg-card px-3 text-sm text-muted-foreground outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="flex h-10 w-full max-w-md min-w-0 items-center gap-2 rounded-md border bg-card px-3 text-sm text-muted-foreground outline-none transition-[max-width,background-color,box-shadow] duration-(--motion-base) ease-enter hover:bg-muted/50 focus-visible:max-w-lg focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         <Search className="size-4 shrink-0" aria-hidden="true" />
         <span className="truncate">Search properties, clients, deals…</span>

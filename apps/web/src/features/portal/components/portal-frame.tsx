@@ -1,5 +1,6 @@
 "use client";
 
+import { MotionPage } from "@/components/motion/motion-page";
 import { ChevronDown, LogOut, Settings2, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -197,9 +198,9 @@ export function PortalFrame({
         </Suspense>
       </header>
       <main className="flex-1 px-4 py-6 sm:px-8">
-        <div className={cn("mx-auto flex w-full flex-col", width)}>
+        <MotionPage className={cn("mx-auto flex w-full flex-col", width)}>
           {children}
-        </div>
+        </MotionPage>
       </main>
     </div>
   );
