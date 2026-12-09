@@ -30,6 +30,8 @@ export function Reveal({ index = 0, className, children }: RevealProps) {
 }
 
 interface MotionListProps {
+  /** Render an <ol> (order matters, like a history) instead of a <ul>. */
+  ordered?: boolean;
   className?: string;
   children: ReactNode;
 }
@@ -38,11 +40,12 @@ interface MotionListProps {
  * A list whose rows animate when they are added or removed, not when the
  * list first shows. Its children must be <MotionListItem>s with keys.
  */
-export function MotionList({ className, children }: MotionListProps) {
+export function MotionList({ ordered, className, children }: MotionListProps) {
+  const List = ordered ? "ol" : "ul";
   return (
-    <ul className={className}>
+    <List className={className}>
       <AnimatePresence initial={false}>{children}</AnimatePresence>
-    </ul>
+    </List>
   );
 }
 
