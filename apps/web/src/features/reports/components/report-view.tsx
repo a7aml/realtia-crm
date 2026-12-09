@@ -3,7 +3,7 @@
 import { Download, FileDown } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { EmptyState, SectionError } from "@/components/data-states";
 import { TableSkeleton } from "@/components/list/table-skeleton";
 import { Button } from "@/components/ui/button";

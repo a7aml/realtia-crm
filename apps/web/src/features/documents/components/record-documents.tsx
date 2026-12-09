@@ -2,7 +2,7 @@
 
 import { FileUp, Files, Loader2, X } from "lucide-react";
 import { useId, useRef, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { cn } from "cn";
 import { EmptyState, SectionError } from "@/components/data-states";
 import { TableSkeleton } from "@/components/list/table-skeleton";

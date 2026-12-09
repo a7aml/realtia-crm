@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { type DragEvent, useState } from "react";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { z } from "zod";
 import { cn } from "cn";
 import { EmptyState, SectionError } from "@/components/data-states";

@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlert, RotateCw } from "lucide-react";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { z } from "zod";
 import { SectionError } from "@/components/data-states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";

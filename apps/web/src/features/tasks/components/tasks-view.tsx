@@ -2,7 +2,7 @@
 
 import { ListChecks, Plus, Search, SearchX } from "lucide-react";
 import { useId, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { EmptyState } from "@/components/data-states";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

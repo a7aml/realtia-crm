@@ -3,7 +3,7 @@
 import { Ellipsis, Loader2, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { cn } from "cn";
 import { StatusBadge } from "@/components/status-badge";
 import {

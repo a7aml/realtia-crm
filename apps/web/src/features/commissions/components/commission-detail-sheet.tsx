@@ -3,7 +3,7 @@
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { SectionError } from "@/components/data-states";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
