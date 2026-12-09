@@ -92,6 +92,11 @@ export const ACTION_LABELS: Record<string, string> = {
   "reassignment.completed": "Work reassigned",
   "notification.reassignment": "Reassignment notice",
   "export.requested": "CSV export requested",
+  "privacy.requested": "Personal data request received",
+  "privacy.export_ready": "Copy of personal data ready",
+  "privacy.erased": "Personal data erased",
+  "privacy.refused": "Erasure request refused",
+  "privacy.cancelled": "Erasure request cancelled",
   "settings.updated": "Agency settings updated",
 };
 
@@ -113,6 +118,7 @@ export const ENTITY_LABELS: Record<string, string> = {
   Activity: "Activity",
   Reassignment: "Reassignment",
   AgencySettings: "Agency settings",
+  PrivacyRequest: "Data request",
   export: "Export",
 };
 
@@ -129,6 +135,8 @@ export function recordHref(entry: AuditEntry): string | null {
       return `/admin/owners/${entry.entityId}`;
     case "Property":
       return `/admin/properties/${entry.entityId}`;
+    case "PrivacyRequest":
+      return `/admin/privacy-requests/${entry.entityId}`;
     default:
       // Offers, contracts, commissions and viewings live on their deal page.
       return record.dealId ? `/admin/deals/${record.dealId}` : null;

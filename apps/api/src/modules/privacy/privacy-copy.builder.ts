@@ -90,7 +90,7 @@ export class PrivacyCopyBuilder {
           systemContext(correlationId),
           {
             action: 'privacy.export_ready',
-            entityType: 'privacy_request',
+            entityType: 'PrivacyRequest',
             entityId: requestId,
           },
           tx,

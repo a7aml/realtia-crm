@@ -179,7 +179,7 @@ export class PrivacyService {
         context,
         {
           action: 'privacy.cancelled',
-          entityType: 'privacy_request',
+          entityType: 'PrivacyRequest',
           entityId: id,
         },
         tx,
@@ -287,7 +287,7 @@ export class PrivacyService {
         context,
         {
           action: 'privacy.refused',
-          entityType: 'privacy_request',
+          entityType: 'PrivacyRequest',
           entityId: id,
         },
         tx,
@@ -382,7 +382,7 @@ export class PrivacyService {
           context,
           {
             action: 'privacy.requested',
-            entityType: 'privacy_request',
+            entityType: 'PrivacyRequest',
             entityId: row.id,
             after: { kind, recordType: ref.recordType, recordId: ref.id },
           },

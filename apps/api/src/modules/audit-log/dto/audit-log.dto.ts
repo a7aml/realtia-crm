@@ -33,6 +33,7 @@ export const AUDIT_ENTITY_TYPES = [
   'Conversation',
   'Reassignment',
   'AgencySettings',
+  'PrivacyRequest',
   'export',
 ] as const;
 

@@ -108,7 +108,7 @@ export class PrivacyErasureService {
         context,
         {
           action: 'privacy.erased',
-          entityType: 'privacy_request',
+          entityType: 'PrivacyRequest',
           entityId: id,
           after: { recordType: subject.recordType, recordId: subject.id },
         },
