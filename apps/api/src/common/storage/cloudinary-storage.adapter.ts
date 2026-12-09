@@ -179,7 +179,7 @@ export class CloudinaryStorageAdapter extends StorageService {
   async uploadPrivateFile(
     folder: string,
     filePath: string,
-    extension: 'csv',
+    extension: 'csv' | 'json',
   ): Promise<StoredDocument> {
     if (!STORAGE_FOLDER_PATTERN.test(folder)) {
       throw new Error(`Invalid storage folder: ${folder}`);

@@ -402,3 +402,21 @@ Routes under `/api/owner` (owners only; others get `AUTH_FORBIDDEN`), docs/busin
 | `OWNER_PORTAL_NO_CONTRACT_DOCUMENT` | 404 | The deal has no signed contract PDF yet | The agent uploads it once signed. |
 
 Owner documents (`/api/owner/documents`) answer the same document and storage codes as client documents; a type other than Identity, Title deed, Floor plan, Financial or Other is `COMMON_VALIDATION_FAILED`.
+
+## Personal data requests (`apps/api/src/modules/privacy/privacy.errors.ts`)
+
+Portal routes under `/api/privacy` (clients and owners), admin routes under `/api/admin/privacy-requests` (admins only); others get `AUTH_FORBIDDEN`. docs/business/pdpa.md.
+
+| Code | Status | Meaning | Likely cause / fix |
+|---|---|---|---|
+| `PRIVACY_NOT_LINKED` | 404 | The portal login is not linked to a client or owner record | The agent links it first. |
+| `PRIVACY_REQUEST_NOT_FOUND` | 404 | No such request (or not this person's) | — |
+| `PRIVACY_RECORD_NOT_FOUND` | 404 | The client or owner does not exist, is already erased, or both or neither id was sent | Send exactly one of `clientId`, `ownerId`. |
+| `PRIVACY_REQUEST_ALREADY_PENDING` | 409 | A request of this kind is already open for this person | Wait for it (a copy takes about a minute) or handle it. |
+| `PRIVACY_REQUEST_NOT_PENDING` | 409 | The request was already completed, refused or cancelled | Reload the request. |
+| `PRIVACY_EMAIL_MISMATCH` | 400 | The typed email is not the account email | Type the account email to confirm. |
+| `PRIVACY_NAME_MISMATCH` | 400 | The typed name is not the person's name | Type the name shown on the request. |
+| `PRIVACY_ERASURE_BLOCKED` | 409 | An open deal, a signed or active contract, or a live listing still needs the data; `details` lists them | Close them first, or refuse with the reason. |
+| `PRIVACY_NOT_AN_ERASURE` | 409 | Only erasure requests are approved or refused | — |
+| `PRIVACY_FILE_NOT_READY` | 409 | The copy is still being built (or failed) | Try again in a minute; ask again if it failed. |
+| `PRIVACY_FILE_EXPIRED` | 410 | The copy was deleted 7 days after it was ready | Ask for a new copy. |

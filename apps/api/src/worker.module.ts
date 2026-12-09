@@ -6,6 +6,7 @@ import { CacheModule } from './common/cache/cache.module.js';
 import { RedisModule } from './common/redis/redis.module.js';
 import { StorageModule } from './common/storage/storage.module.js';
 import { ExportsJobsModule } from './modules/exports/exports-jobs.module.js';
+import { PrivacyJobsModule } from './modules/privacy/privacy-jobs.module.js';
 import { PipelineJobsModule } from './modules/pipeline-jobs/pipeline-jobs.module.js';
 import { AppConfigModule } from './config/app-config.module.js';
 import { AppConfigService } from './config/app-config.service.js';
@@ -30,6 +31,7 @@ import { AppConfigService } from './config/app-config.service.js';
     StorageModule,
     PipelineJobsModule,
     ExportsJobsModule,
+    PrivacyJobsModule,
   ],
   providers: [MediaProcessor],
 })

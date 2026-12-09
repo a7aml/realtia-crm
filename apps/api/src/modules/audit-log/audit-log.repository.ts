@@ -94,6 +94,11 @@ const NAME_QUERIES: Record<string, (ids: string[]) => Prisma.Sql> = {
     SELECT id, "firstName" || ' ' || "lastName" AS name,
            "deletedAt" IS NULL AS exists, NULL::uuid AS "dealId"
     FROM users WHERE id = ANY(${uuids(ids)})`,
+  PrivacyRequest: (ids) => Prisma.sql`
+    SELECT id, CASE kind WHEN 'ACCESS' THEN 'Copy of data request'
+                         ELSE 'Erasure request' END AS name,
+           true AS exists, NULL::uuid AS "dealId"
+    FROM privacy_requests WHERE id = ANY(${uuids(ids)})`,
   LeadSource: (ids) => Prisma.sql`
     SELECT id, name, true AS exists, NULL::uuid AS "dealId"
     FROM lead_sources WHERE id = ANY(${uuids(ids)})`,

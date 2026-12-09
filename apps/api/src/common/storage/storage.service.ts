@@ -67,14 +67,15 @@ export abstract class StorageService {
   ): Promise<StoredDocument>;
 
   /**
-   * Stores a private file from disk (a CSV export, reports.md §4) under
+   * Stores a private file from disk (a CSV export, reports.md §4, or a
+   * personal data copy, pdpa.md §2) under
    * `folder`, its key ending in `.extension`. Read only through
    * `privateDocumentUrl`, removed with `deletePrivateDocument`.
    */
   abstract uploadPrivateFile(
     folder: string,
     filePath: string,
-    extension: 'csv',
+    extension: 'csv' | 'json',
   ): Promise<StoredDocument>;
 
   /** A signed download link that stops working after `ttlSeconds`. */

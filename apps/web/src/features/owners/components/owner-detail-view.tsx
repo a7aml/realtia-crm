@@ -1,5 +1,6 @@
 "use client";
 
+import { DataRequestMenu } from "@/features/privacy/components/data-request-menu";
 import { ArrowLeft, Building, Pencil, UserX } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -226,6 +227,9 @@ export function OwnerDetailView({ id, mode }: OwnerDetailViewProps) {
                 onDeleted={() => router.replace(OWNERS_BASE_PATH.agent)}
               />
             </div>
+          )}
+          {mode === "admin" && (
+            <DataRequestMenu recordType="OWNER" recordId={data.id} />
           )}
         </div>
       </div>

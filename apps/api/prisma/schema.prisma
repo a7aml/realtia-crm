@@ -265,6 +265,8 @@ model User {
   exports               Export[]
   agencySettings        AgencySettings[]
   auditLogs             AuditLog[]
+  privacyRequested      PrivacyRequest[]          @relation("PrivacyRequester")
+  privacyHandled        PrivacyRequest[]          @relation("PrivacyHandler")
 
   @@index([role, status])
   @@map("users")
@@ -350,6 +352,8 @@ model Client {
   createdAt       DateTime     @default(now()) @db.Timestamptz(6)
   updatedAt       DateTime     @updatedAt @db.Timestamptz(6)
   deletedAt       DateTime?    @db.Timestamptz(6)
+  // Set when the person's data was erased (pdpa.md §3): the row is a shell.
+  erasedAt        DateTime?    @db.Timestamptz(6)
 
   user            User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
   assignedAgent   AgentProfile?     @relation(fields: [assignedAgentId], references: [id], onDelete: SetNull)
@@ -362,6 +366,7 @@ model Client {
   tasks           Task[]
   documents       Document[]
   conversation    Conversation?
+  privacyRequests PrivacyRequest[]
 
   @@index([assignedAgentId, status])
   // Lead source reports: clients of a source created in a period.
@@ -414,14 +419,17 @@ model Owner {
   createdAt       DateTime  @default(now()) @db.Timestamptz(6)
   updatedAt       DateTime  @updatedAt @db.Timestamptz(6)
   deletedAt       DateTime? @db.Timestamptz(6)
+  // Set when the person's data was erased (pdpa.md §3): the row is a shell.
+  erasedAt        DateTime? @db.Timestamptz(6)
 
-  user          User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
-  assignedAgent AgentProfile? @relation(fields: [assignedAgentId], references: [id], onDelete: SetNull)
-  properties    Property[]
-  activities    Activity[]
-  tasks         Task[]
-  documents     Document[]
-  conversation  Conversation?
+  user            User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+  assignedAgent   AgentProfile?    @relation(fields: [assignedAgentId], references: [id], onDelete: SetNull)
+  properties      Property[]
+  activities      Activity[]
+  tasks           Task[]
+  documents       Document[]
+  conversation    Conversation?
+  privacyRequests PrivacyRequest[]
 
   @@index([assignedAgentId])
   // Duplicate guards, search and list indexes are custom SQL
@@ -997,4 +1005,57 @@ model Export {
   // The cleanup job: ready files past their expiry.
   @@index([status, expiresAt])
   @@map("exports")
+}
+
+// ──────────────────────── PRIVACY ────────────────────────
+
+/// A personal data request (docs/business/pdpa.md).
+enum PrivacyRequestKind {
+  ACCESS
+  ERASURE
+}
+
+enum PrivacyRequestStatus {
+  PENDING
+  COMPLETED
+  REFUSED
+  CANCELLED
+  FAILED
+}
+
+/// One request about one client or owner; never a copy of their data (§6).
+model PrivacyRequest {
+  id            String               @id @default(uuid(7)) @db.Uuid
+  kind          PrivacyRequestKind
+  status        PrivacyRequestStatus @default(PENDING)
+  // Exactly one of the two (check constraint privacy_requests_one_record).
+  clientId      String?              @db.Uuid
+  ownerId       String?              @db.Uuid
+  requestedById String?              @db.Uuid
+  handledById   String?              @db.Uuid
+  refusalReason String?              @db.VarChar(500)
+  // ACCESS: the JSON copy, deleted 7 days after it is ready.
+  storageKey    String?              @db.VarChar(500)
+  fileExpiresAt DateTime?            @db.Timestamptz(6)
+  // PDPA: answered within 30 days.
+  dueAt         DateTime             @db.Timestamptz(6)
+  completedAt   DateTime?            @db.Timestamptz(6)
+  createdAt     DateTime             @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime             @updatedAt @db.Timestamptz(6)
+
+  client      Client? @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  owner       Owner?  @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  requestedBy User?   @relation("PrivacyRequester", fields: [requestedById], references: [id], onDelete: SetNull)
+  handledBy   User?   @relation("PrivacyHandler", fields: [handledById], references: [id], onDelete: SetNull)
+
+  // The admin list (status, then oldest due first).
+  @@index([status, dueAt])
+  @@index([clientId])
+  @@index([ownerId])
+  @@index([requestedById, createdAt])
+  // Retention: rows older than 24 months.
+  @@index([createdAt])
+  // One pending request of each kind per record: partial unique indexes
+  // (migration privacy_requests).
+  @@map("privacy_requests")
 }

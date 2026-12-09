@@ -1,5 +1,6 @@
 "use client";
 
+import { DataRequestMenu } from "@/features/privacy/components/data-request-menu";
 import { ArrowLeft, Pencil, SlidersHorizontal, UserX } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -302,6 +303,9 @@ export function ClientDetailView({
                 onDeleted={() => router.replace(CLIENTS_BASE_PATH.agent)}
               />
             </div>
+          )}
+          {mode === "admin" && (
+            <DataRequestMenu recordType="CLIENT" recordId={data.id} />
           )}
         </div>
       </div>
