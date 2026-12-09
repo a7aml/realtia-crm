@@ -88,11 +88,22 @@ export const staggerContainer = (step = STAGGER_STEP): Variants => ({
 
 /**
  * A list row added or removed: it opens to its height and fades in, and
- * closes the gap when it leaves. Rows need `overflow-hidden` and their
- * padding on an inner element, so the height can reach 0.
+ * closes the gap when it leaves. It clips only while it animates, so focus
+ * rings show the rest of the time. Put the row's padding on an inner
+ * element, so the height can reach 0.
  */
 export const listItem: Variants = {
-  hidden: { opacity: 0, height: 0 },
-  shown: { opacity: 1, height: "auto", transition: enter() },
-  gone: { opacity: 0, height: 0, transition: exit(DURATION.base) },
+  hidden: { opacity: 0, height: 0, overflow: "hidden" },
+  shown: {
+    opacity: 1,
+    height: "auto",
+    transition: enter(),
+    transitionEnd: { overflow: "visible" },
+  },
+  gone: {
+    opacity: 0,
+    height: 0,
+    overflow: "hidden",
+    transition: exit(DURATION.base),
+  },
 };

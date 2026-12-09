@@ -2,7 +2,7 @@
 
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import type { ReactNode } from "react";
-import { fadeIn, fadeUp, listItem, staggerDelay } from "@/lib/motion";
+import { enter, fadeIn, listItem, staggerDelay } from "@/lib/motion";
 
 interface RevealProps {
   /** Position in its group: later items start a little later. */
@@ -19,10 +19,11 @@ export function Reveal({ index = 0, className, children }: RevealProps) {
   return (
     <m.div
       className={className}
-      variants={fadeUp}
-      initial="hidden"
-      animate="shown"
-      transition={{ delay: staggerDelay(index) }}
+      // Values rather than the fadeUp variants: a variant's own transition
+      // would override this per-item delay.
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ ...enter(), delay: staggerDelay(index) }}
     >
       {children}
     </m.div>
@@ -64,7 +65,6 @@ export function MotionListItem({ className, children }: MotionListItemProps) {
   return (
     <m.li
       className={className}
-      style={{ overflow: "hidden" }}
       variants={reduced ? fadeIn : listItem}
       initial="hidden"
       animate="shown"
