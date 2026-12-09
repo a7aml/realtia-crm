@@ -12,6 +12,7 @@ import {
   ScrollText,
   MessageSquare,
   Settings,
+  ShieldCheck,
   Tags,
   UserMinus,
   UserRound,
@@ -151,6 +152,12 @@ export const ADMIN_NAV: NavItem[] = [
     label: "Audit log",
     href: "/admin/audit-log",
     icon: ScrollText,
+    isAvailable: true,
+  },
+  {
+    label: "Data requests",
+    href: "/admin/privacy-requests",
+    icon: ShieldCheck,
     isAvailable: true,
   },
   {

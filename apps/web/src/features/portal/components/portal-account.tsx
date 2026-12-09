@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AccountPage } from "@/features/account/components/account-page";
 import { useCurrentUser } from "@/features/auth/hooks/use-current-user";
+import { YourDataSection } from "@/features/privacy/components/your-data-section";
 import { ApiError } from "@/lib/api-error";
 import { PortalFrame } from "./portal-frame";
 
@@ -31,7 +32,10 @@ export function PortalAccount() {
   return (
     <PortalFrame width="max-w-3xl">
       {user && !staffPath ? (
-        <AccountPage />
+        <div className="flex flex-col gap-6">
+          <AccountPage />
+          <YourDataSection />
+        </div>
       ) : (
         <Skeleton className="h-64 w-full" aria-label="Loading account" />
       )}
