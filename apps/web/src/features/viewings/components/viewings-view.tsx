@@ -1,5 +1,7 @@
 "use client";
 
+import { Swap } from "@/components/motion/reveal";
+import { type PendingMove, RescheduleDialog } from "./reschedule-dialog";
 import { CalendarDays, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useState } from "react";
 import { cn } from "cn";
@@ -64,6 +66,7 @@ export function ViewingsView({ mode }: { mode: ViewingsMode }) {
   const [agentId, setAgentId] = useState("ALL");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [booking, setBooking] = useState(false);
+  const [move, setMove] = useState<PendingMove | null>(null);
   // The list view shows the week around the focus day, like the week view.
   const range = visibleRange(view === "list" ? "week" : view, focus);
   const list = useViewingList({
@@ -101,7 +104,16 @@ export function ViewingsView({ mode }: { mode: ViewingsMode }) {
         <ViewingAgenda viewings={viewings} onSelect={select} />
       );
     }
-    const props = { viewings, focus, onSelect: select };
+    const props = {
+      viewings,
+      focus,
+      onSelect: select,
+      // Drag to reschedule is for agents; admins only read (viewings.md §1).
+      onMove:
+        mode === "agent"
+          ? (viewing: Viewing, to: Date) => setMove({ viewing, to })
+          : undefined,
+    };
     return view === "month" ? (
       <MonthCalendar {...props} />
     ) : (
@@ -182,7 +194,7 @@ export function ViewingsView({ mode }: { mode: ViewingsMode }) {
         </p>
       )}
       <div className={cn(list.isPlaceholderData && "opacity-60")}>
-        {renderCalendar()}
+        <Swap stateKey={view}>{renderCalendar()}</Swap>
       </div>
       <ViewingDetailSheet
         viewing={selected}
@@ -191,6 +203,9 @@ export function ViewingsView({ mode }: { mode: ViewingsMode }) {
       />
       {mode === "agent" && (
         <ViewingFormSheet open={booking} onOpenChange={setBooking} />
+      )}
+      {mode === "agent" && (
+        <RescheduleDialog move={move} onClose={() => setMove(null)} />
       )}
     </div>
   );
