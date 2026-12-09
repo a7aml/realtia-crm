@@ -41,6 +41,30 @@ export interface BuildExportJobData {
   meta: JobMeta;
 }
 
+/** Personal data requests (pdpa.md): copies, file deletion, upkeep. */
+export const PRIVACY_QUEUE = 'privacy';
+
+export const PrivacyJobName = {
+  BUILD_COPY: 'build-copy',
+  DELETE_FILES: 'delete-files',
+  MAINTENANCE: 'maintenance',
+} as const;
+
+/** A queued access copy: the PrivacyRequest row to build. */
+export interface BuildCopyJobData {
+  requestId: string;
+  meta: JobMeta;
+}
+
+/** Private files to delete after an erasure committed (pdpa.md §3). */
+export interface DeleteFilesJobData {
+  storageKeys: string[];
+  meta: JobMeta;
+}
+
+/** pdpa.md: expired copies, old rows and due reminders, daily (04:15). */
+export const PRIVACY_MAINTENANCE_CRON = '15 4 * * *';
+
 /** reports.md §4: expired files are removed daily (03:30 agency time). */
 export const EXPORT_CLEANUP_CRON = '30 3 * * *';
 
