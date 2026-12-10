@@ -1,6 +1,6 @@
 "use client";
 
-import { useAnimate, useReducedMotion } from "motion/react";
+import { useReducedMotion } from "motion/react";
 import { usePathname } from "next/navigation";
 import {
   type ReactNode,
@@ -36,10 +36,10 @@ export function MotionPage({
   children: ReactNode;
   className?: string;
 }) {
-  const [scope, animate] = useAnimate<HTMLDivElement>();
+  const scope = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
   const shown = useRef<string | null>(null);
-  const running = useRef<(() => void) | null>(null);
+  const running = useRef<Animation | null>(null);
 
   const onPath = useCallback(
     (pathname: string) => {
@@ -51,33 +51,29 @@ export function MotionPage({
         return;
       }
       const element = scope.current;
-      running.current?.();
-      const controls = animate(
-        element,
+      if (!element) return;
+      running.current?.cancel();
+      // The browser's own animation, with no fill: it never writes inline
+      // styles, so a stopped or interrupted run can't leave the page
+      // invisible, and no transform stays on the wrapper afterwards (it
+      // would contain the page's fixed elements).
+      running.current = element.animate(
         reduce
-          ? { opacity: [0, 1] }
-          : {
-              opacity: [0, 1],
-              transform: ["translateY(8px)", "translateY(0px)"],
-            },
-        { duration: DURATION.base, ease: EASE.out },
+          ? [{ opacity: 0 }, { opacity: 1 }]
+          : [
+              { opacity: 0, transform: "translateY(8px)" },
+              { opacity: 1, transform: "translateY(0px)" },
+            ],
+        {
+          duration: DURATION.base * 1000,
+          easing: `cubic-bezier(${EASE.out.join(", ")})`,
+        },
       );
-      // A transform left on the wrapper would make it the containing block
-      // of fixed elements inside the page: clear it once in place.
-      const clear = () => {
-        element.style.transform = "";
-        element.style.opacity = "";
-      };
-      void controls.then(clear);
-      running.current = () => {
-        controls.stop();
-        clear();
-      };
     },
-    [animate, scope, reduce],
+    [reduce],
   );
 
-  useEffect(() => () => running.current?.(), []);
+  useEffect(() => () => running.current?.cancel(), []);
 
   return (
     <div ref={scope} className={className}>
