@@ -148,7 +148,8 @@ export function PortalNav() {
           );
         })}
       </nav>
-      <div className="ml-auto flex shrink-0 items-center gap-2 md:ml-0">
+      {/* min-h-10 holds the buttons' height while the user loads. */}
+      <div className="ml-auto flex min-h-10 shrink-0 items-center gap-2 md:ml-0">
         {isPortalUser ? (
           <>
             <NotificationBell user={user} />
@@ -193,7 +194,15 @@ export function PortalFrame({
       <header className="sticky top-0 z-10 flex flex-wrap items-center gap-x-3 gap-y-2 border-b bg-card px-4 py-3 sm:px-8">
         <BrandLink />
         {/* The nav reads the path: a boundary keeps dynamic pages renderable. */}
-        <Suspense fallback={<div className="flex-1" />}>
+        {/* The fallback takes the nav's room, so the header keeps its height. */}
+        <Suspense
+          fallback={
+            <>
+              <div className="min-h-10 flex-1" />
+              <div className="order-last h-8 w-full md:hidden" />
+            </>
+          }
+        >
           <PortalNav />
         </Suspense>
       </header>
