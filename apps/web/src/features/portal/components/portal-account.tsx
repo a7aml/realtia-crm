@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AccountPage } from "@/features/account/components/account-page";
+import { useAccount } from "@/features/account/hooks/use-account";
 import { useCurrentUser } from "@/features/auth/hooks/use-current-user";
 import { YourDataSection } from "@/features/privacy/components/your-data-section";
 import { ApiError } from "@/lib/api-error";
@@ -24,6 +25,11 @@ export function PortalAccount() {
       ? STAFF_PROFILE[user.role]
       : null;
 
+  // Shares the account page's query: the page waits for the profile, so
+  // the sections below it don't jump down when it arrives.
+  const account = useAccount(Boolean(user && !staffPath));
+  const ready = user && !staffPath && (account.data || account.error);
+
   useEffect(() => {
     if (signedOut) router.replace("/sign-in?next=%2Faccount");
     else if (staffPath) router.replace(staffPath);
@@ -31,7 +37,7 @@ export function PortalAccount() {
 
   return (
     <PortalFrame width="max-w-3xl">
-      {user && !staffPath ? (
+      {ready ? (
         <div className="flex flex-col gap-6">
           <AccountPage />
           <YourDataSection />

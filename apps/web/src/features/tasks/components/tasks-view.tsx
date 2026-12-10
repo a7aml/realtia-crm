@@ -4,6 +4,7 @@ import { ListChecks, Plus, Search, SearchX } from "lucide-react";
 import { useId, useState } from "react";
 import { toast } from "@/lib/toast";
 import { EmptyState } from "@/components/data-states";
+import { TableSkeleton } from "@/components/list/table-skeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FilterSelect } from "@/features/clients/components/clients-toolbar";
@@ -68,8 +69,14 @@ function TaskGroup({
   );
 }
 
-/** Whether every group has loaded and none has a task. */
-function useAllEmpty(filters: TaskFilters): boolean {
+/**
+ * Whether every group has answered (with tasks or an error), and whether
+ * none has a task. The groups share these queries' cache.
+ */
+function useGroupsState(filters: TaskFilters): {
+  settled: boolean;
+  allEmpty: boolean;
+} {
   const lists = [
     useTaskList({ view: "overdue", filters }),
     useTaskList({ view: "today", filters }),
@@ -77,7 +84,10 @@ function useAllEmpty(filters: TaskFilters): boolean {
     useTaskList({ view: "no-date", filters }),
     useTaskList({ view: "done", filters }),
   ];
-  return lists.every((list) => list.data?.pages[0]?.total === 0);
+  return {
+    settled: lists.every((list) => list.data || list.error),
+    allEmpty: lists.every((list) => list.data?.pages[0]?.total === 0),
+  };
 }
 
 /** Type a title, press Enter: a task due later today (§4). */
@@ -124,7 +134,7 @@ export function TasksView() {
   const [adding, setAdding] = useState(false);
   const search = useDebounced(filters.search, SEARCH_DELAY_MS);
   const applied = { ...filters, search };
-  const allEmpty = useAllEmpty(applied);
+  const { settled, allEmpty } = useGroupsState(applied);
   const hasFilters =
     filters.search.trim() !== "" ||
     filters.priority !== "ALL" ||
@@ -190,7 +200,11 @@ export function TasksView() {
           }
         />
       </div>
-      {allEmpty ? (
+      {/* One placeholder until every group has answered, so groups
+          don't push each other around as they load one by one. */}
+      {!settled ? (
+        <TableSkeleton label="Loading tasks" />
+      ) : allEmpty ? (
         hasFilters ? (
           <EmptyState
             icon={SearchX}

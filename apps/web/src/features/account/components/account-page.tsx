@@ -540,18 +540,23 @@ export function AccountPage() {
         </p>
       </div>
       <Section title="Profile">{profile}</Section>
-      <Section
-        title="Password"
-        description="Changing it signs you out on your other devices."
-      >
-        <PasswordForm />
-      </Section>
-      <Section
-        title="Sessions"
-        description="Devices signed in to your account."
-      >
-        <SessionsList />
-      </Section>
+      {/* Held back while the profile loads, so it doesn't push them down. */}
+      {(account.data || account.error) && (
+        <>
+          <Section
+            title="Password"
+            description="Changing it signs you out on your other devices."
+          >
+            <PasswordForm />
+          </Section>
+          <Section
+            title="Sessions"
+            description="Devices signed in to your account."
+          >
+            <SessionsList />
+          </Section>
+        </>
+      )}
     </div>
   );
 }
