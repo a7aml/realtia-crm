@@ -34,7 +34,7 @@ RENTAL: DRAFT → SENT → SIGNED → ACTIVE → COMPLETED / TERMINATED (reason 
 - **Rental queue jobs:**
   - `SIGNED` becomes `ACTIVE` on `startDate`;
   - `ACTIVE` becomes `EXPIRED` after `endDate`;
-  - reminder records 60 and 30 days before `endDate` (an `AuditLog` row for now, until the Notifications module).
+  - reminder records 60 and 30 days before `endDate` (a notification to the deal's agent, notifications.md §2).
 - Only `DRAFT` can be deleted. After `SENT`, a contract is never deleted.
 - Edits are allowed only in `DRAFT`.
 

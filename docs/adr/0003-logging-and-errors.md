@@ -13,4 +13,6 @@
 
 ## Not yet
 
-Sentry (needs an account/DSN), user ID in log context (comes with auth), queue job correlation (comes with BullMQ).
+Sentry (needs an account/DSN) and the user ID in log context.
+
+Done since: queue job correlation. Every job carries the request's id (`JobMeta.correlationId`, `src/queues/queue.constants.ts`), so worker logs match the request that queued them.

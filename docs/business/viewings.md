@@ -36,7 +36,7 @@ REQUESTED / CONFIRMED → NO_SHOW   (only after the scheduled time)
 
 ## 5. Shared listings
 
-- If the property is another agent's listing, the listing agent will get a notification later (Notifications module). For now, only the `AuditLog` row is written.
+- If the property is another agent's listing, the listing agent gets a notification (notifications.md), and the `AuditLog` row is written.
 
 ## 6. Time
 

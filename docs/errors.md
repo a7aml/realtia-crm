@@ -29,7 +29,7 @@ Every API error has this shape:
 | `COMMON_CONFLICT` | 409 | State conflict | Duplicate or concurrent change. |
 | `COMMON_PAYLOAD_TOO_LARGE` | 413 | Body over the limit | Body larger than `BODY_LIMIT` (default 1 MB). |
 | `COMMON_TOO_MANY_REQUESTS` | 429 | Rate limit hit | Wait for `Retry-After`. |
-| `COMMON_SERVICE_UNAVAILABLE` | 503 | Dependency down | `/health/ready` failing: database (or later Redis) unreachable. |
+| `COMMON_SERVICE_UNAVAILABLE` | 503 | Dependency down | `/health/ready` failing: database or Redis unreachable. |
 | `COMMON_HTTP_ERROR` | varies | Other framework HTTP error | Check logs by `requestId`. |
 | `COMMON_INTERNAL_ERROR` | 500 | Unexpected error | A bug. Find the stack trace in the logs by `requestId`. |
 

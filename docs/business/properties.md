@@ -28,7 +28,7 @@ WITHDRAWN → DRAFT (relist)
 ```
 
 - Only these transitions are allowed; any other is refused with `PROPERTY_INVALID_STATUS_TRANSITION`.
-- `SOLD` and `RENTED` will be set by the Deals module later. Agents cannot set them by hand.
+- `SOLD` and `RENTED` are set by the Deals module when a deal is won (deals.md). Agents cannot set them by hand.
 - **Going `AVAILABLE`** requires a price, an address, a district, at least 1 photo and a cover photo. It sets `publishedAt`.
 
 ## 4. Delete

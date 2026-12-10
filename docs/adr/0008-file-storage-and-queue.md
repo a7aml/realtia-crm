@@ -6,7 +6,7 @@
 
 ## Context
 
-Listing photos must be uploaded without passing through the API, checked by their real content, stripped of EXIF (it may hold GPS location) and delivered resized in modern formats. Deleting a photo must not wait on the provider inside an HTTP request. Private documents will use another provider (R2) later.
+Listing photos must be uploaded without passing through the API, checked by their real content, stripped of EXIF (it may hold GPS location) and delivered resized in modern formats. Deleting a photo must not wait on the provider inside an HTTP request. Private documents will use another provider (R2) later. *(Update: decided otherwise on 2026-11-27. Private documents use Cloudinary with authenticated delivery and short-lived signed URLs; see storage.md §1 and contracts.md §4.)*
 
 ## Decision
 

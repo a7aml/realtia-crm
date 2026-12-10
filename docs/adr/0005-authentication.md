@@ -25,7 +25,7 @@ Security rules §1, §2, §6 and §8 define how auth must work: short access tok
 
 **Abuse limits**: per-email lockout (5 failures → 15 min) in Redis, counted for unknown emails too. Per-IP limits (100/min, 10/min on auth routes) through our own Redis storage for `@nestjs/throttler` (the community package does not support NestJS 12).
 
-**Roles**: sign-up accepts `CLIENT` and `OWNER` only. Agents are created by an admin (not built yet). Admins are created with `npm run admin:create` and sign in at `/admin/sign-in` (unlinked, `noindex`); the admin endpoint accepts only admins and the normal one rejects them.
+**Roles**: sign-up accepts `CLIENT` and `OWNER` only. Agents are created by an admin (agents management, ADR 0007 and admin.md). Admins are created with `npm run admin:create` and sign in at `/admin/sign-in` (unlinked, `noindex`); the admin endpoint accepts only admins and the normal one rejects them.
 
 **Logging**: Prisma error messages contain the full query arguments (including user input such as passwords), so the global filter logs only their type, operation, reason and code.
 

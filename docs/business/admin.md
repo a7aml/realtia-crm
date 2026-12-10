@@ -35,7 +35,7 @@ Status: rules and definitions approved by the owner (2026-11-26).
 4. **Agent detail:** profile and stats (active clients, active deals, deals won and their value this month and this year, pending commissions). Stats come from database aggregates.
 5. **Edit agent:** name, phone, license, sale and rental commission rates. Email change only if the new email is unique. A commission rate change applies to **future** commissions only.
 6. **Reset password:** admin sets or generates a new temporary password, shown once; `mustChangePassword = true`; all of the agent's refresh tokens are revoked.
-7. **Suspend:** status → `SUSPENDED`, all sessions revoked immediately, data kept. The confirmation shows how many open clients, owners, properties and deals the agent has. Reassignment is a later feature.
+7. **Suspend:** status → `SUSPENDED`, all sessions revoked immediately, data kept. The confirmation shows how many open clients, owners, properties and deals the agent has. Their work is moved with Reassignment (reassignment.md).
 8. **Reactivate:** status → `ACTIVE`.
 9. **Delete:** only if the agent never logged in **and** has no related records. Otherwise error `AGENT_HAS_HISTORY`, suggesting to suspend instead.
 

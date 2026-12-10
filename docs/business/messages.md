@@ -44,7 +44,7 @@ Status: rules approved by the owner (2026-12-02). Open questions answered with t
 
 ## 5. Records kept
 
-- Messages are kept for as long as the client or owner exists; they are deleted with the conversation when their data is erased (PDPA flow, later). Starting a conversation and deleting a message write `AuditLog` rows (`conversation.started`, `message.deleted`); sending does not (it would copy every message into the audit log). Message text is never logged.
+- Messages are kept for as long as the client or owner exists; they are deleted with the conversation when their data is erased (pdpa.md). Starting a conversation and deleting a message write `AuditLog` rows (`conversation.started`, `message.deleted`); sending does not (it would copy every message into the audit log). Message text is never logged.
 
 ---
 

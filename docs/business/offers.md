@@ -8,7 +8,7 @@ Status: rules given by the owner (2026-11-27). Decisions approved by the owner (
 
 ## 1. Access
 
-- Same as deals.md §1. Offers are recorded by the deal's agent only (client and owner portals come later).
+- Same as deals.md §1. Offers are recorded by the deal's agent only. Clients and owners see them read only in their portals (client-portal.md, owner-portal.md).
 
 ## 2. Fields
 
