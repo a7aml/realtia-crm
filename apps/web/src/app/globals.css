@@ -135,6 +135,8 @@
   }
   html {
     @apply font-sans;
+    /* Reserve the scrollbar's space so content doesn't jump when a page grows. */
+    scrollbar-gutter: stable;
   }
 }
 
