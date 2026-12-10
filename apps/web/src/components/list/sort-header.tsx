@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
+import { ArrowUp, ArrowUpDown } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 
@@ -31,11 +31,6 @@ export function SortHeader<TColumn extends string>({
   alignEnd,
 }: SortHeaderProps<TColumn>) {
   const isActive = current.sort === column;
-  const Icon = !isActive
-    ? ArrowUpDown
-    : current.order === "asc"
-      ? ArrowUp
-      : ArrowDown;
   const nextOrder: SortOrder = !isActive
     ? firstOrder
     : current.order === "asc"
@@ -49,10 +44,18 @@ export function SortHeader<TColumn extends string>({
       aria-label={`Sort by ${label.toLowerCase()}`}
     >
       {label}
-      <Icon
-        className={cn(!isActive && "text-muted-foreground")}
-        aria-hidden="true"
-      />
+      {isActive ? (
+        // One arrow that turns over when the order flips.
+        <ArrowUp
+          className={cn(
+            "transition-transform duration-(--motion-base) ease-enter motion-reduce:transition-none",
+            current.order === "desc" && "rotate-180",
+          )}
+          aria-hidden="true"
+        />
+      ) : (
+        <ArrowUpDown className="text-muted-foreground" aria-hidden="true" />
+      )}
     </Button>
   );
 }

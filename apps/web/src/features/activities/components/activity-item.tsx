@@ -1,8 +1,9 @@
 "use client";
 
+import { MotionListItem } from "@/components/motion/reveal";
 import { Ellipsis, Loader2, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { StatusBadge } from "@/components/status-badge";
 import {
   AlertDialog,
@@ -131,80 +132,82 @@ export function ActivityItem({ activity }: { activity: Activity }) {
   const hasActions = activity.canEdit || activity.canDelete;
 
   return (
-    <li className="flex gap-3 p-4">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-sm bg-muted">
-        <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium">
-            {activity.subject ?? ACTIVITY_LABELS[activity.type]}
-          </span>
-          {activity.fromClient && (
-            <StatusBadge tone="neutral">On the client</StatusBadge>
+    <MotionListItem>
+      <div className="flex gap-3 p-4">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-sm bg-muted">
+          <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-medium">
+              {activity.subject ?? ACTIVITY_LABELS[activity.type]}
+            </span>
+            {activity.fromClient && (
+              <StatusBadge tone="neutral">On the client</StatusBadge>
+            )}
+          </div>
+          {activity.body && (
+            <p className="text-sm break-words whitespace-pre-line">
+              {activity.body}
+            </p>
           )}
-        </div>
-        {activity.body && (
-          <p className="text-sm break-words whitespace-pre-line">
-            {activity.body}
+          <p className="text-sm text-muted-foreground">
+            {activity.subject && `${ACTIVITY_LABELS[activity.type]} · `}
+            <time dateTime={activity.occurredAt}>
+              {formatDue(activity.occurredAt)}
+            </time>{" "}
+            · {activity.loggedBy.name}
           </p>
+        </div>
+        {hasActions && (
+          <>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Actions for this ${ACTIVITY_LABELS[activity.type].toLowerCase()}`}
+                  />
+                }
+              >
+                <Ellipsis aria-hidden="true" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-40">
+                {activity.canEdit && (
+                  <DropdownMenuItem onClick={() => setEditing(true)}>
+                    <Pencil aria-hidden="true" />
+                    Edit
+                  </DropdownMenuItem>
+                )}
+                {activity.canDelete && (
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onClick={() => setDeleting(true)}
+                  >
+                    <Trash2 aria-hidden="true" />
+                    {activity.needsReason ? "Delete…" : "Delete"}
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            {activity.canEdit && (
+              <ActivityFormSheet
+                open={editing}
+                onOpenChange={setEditing}
+                activity={activity}
+              />
+            )}
+            {activity.canDelete && (
+              <DeleteDialog
+                activity={activity}
+                open={deleting}
+                onOpenChange={setDeleting}
+              />
+            )}
+          </>
         )}
-        <p className="text-sm text-muted-foreground">
-          {activity.subject && `${ACTIVITY_LABELS[activity.type]} · `}
-          <time dateTime={activity.occurredAt}>
-            {formatDue(activity.occurredAt)}
-          </time>{" "}
-          · {activity.loggedBy.name}
-        </p>
       </div>
-      {hasActions && (
-        <>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Actions for this ${ACTIVITY_LABELS[activity.type].toLowerCase()}`}
-                />
-              }
-            >
-              <Ellipsis aria-hidden="true" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-40">
-              {activity.canEdit && (
-                <DropdownMenuItem onClick={() => setEditing(true)}>
-                  <Pencil aria-hidden="true" />
-                  Edit
-                </DropdownMenuItem>
-              )}
-              {activity.canDelete && (
-                <DropdownMenuItem
-                  variant="destructive"
-                  onClick={() => setDeleting(true)}
-                >
-                  <Trash2 aria-hidden="true" />
-                  {activity.needsReason ? "Delete…" : "Delete"}
-                </DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-          {activity.canEdit && (
-            <ActivityFormSheet
-              open={editing}
-              onOpenChange={setEditing}
-              activity={activity}
-            />
-          )}
-          {activity.canDelete && (
-            <DeleteDialog
-              activity={activity}
-              open={deleting}
-              onOpenChange={setDeleting}
-            />
-          )}
-        </>
-      )}
-    </li>
+    </MotionListItem>
   );
 }

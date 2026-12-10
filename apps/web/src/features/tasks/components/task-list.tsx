@@ -1,6 +1,7 @@
 "use client";
 
 import { SectionError } from "@/components/data-states";
+import { MotionList } from "@/components/motion/reveal";
 import { TableSkeleton } from "@/components/list/table-skeleton";
 import { Button } from "@/components/ui/button";
 import type { useTaskList } from "../hooks/use-tasks";
@@ -29,7 +30,7 @@ export function TaskList({
   if (items.length === 0) return null;
   return (
     <div className="flex flex-col gap-3">
-      <ul className="divide-y rounded-lg border bg-card">
+      <MotionList className="divide-y rounded-lg border bg-card">
         {items.map((task) => (
           <TaskRow
             key={task.id}
@@ -38,7 +39,7 @@ export function TaskList({
             showRecord={showRecord}
           />
         ))}
-      </ul>
+      </MotionList>
       {list.hasNextPage && (
         <div>
           <Button

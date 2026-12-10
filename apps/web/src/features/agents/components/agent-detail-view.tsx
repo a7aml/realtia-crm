@@ -1,5 +1,7 @@
 "use client";
 
+import { CountUp } from "@/components/motion/count-up";
+import { Reveal } from "@/components/motion/reveal";
 import { ArrowLeft, ArrowRightLeft, Pencil, UserX } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -42,22 +44,30 @@ function BackLink() {
 }
 
 interface StatProps {
+  /** Position in the row, for the staggered reveal. */
+  index: number;
   label: string;
   value: string;
   detail?: string;
 }
 
-function Stat({ label, value, detail }: StatProps) {
+function Stat({ index, label, value, detail }: StatProps) {
   return (
-    <Card>
-      <CardContent className="flex flex-col gap-2">
-        <h2 className="text-sm text-muted-foreground">{label}</h2>
-        <p className="text-2xl font-semibold tabular-nums">{value}</p>
-        {detail && (
-          <p className="text-xs text-muted-foreground tabular-nums">{detail}</p>
-        )}
-      </CardContent>
-    </Card>
+    <Reveal index={index} className="grid">
+      <Card>
+        <CardContent className="flex flex-col gap-2">
+          <h2 className="text-sm text-muted-foreground">{label}</h2>
+          <p className="text-2xl font-semibold tabular-nums">
+            <CountUp value={value} />
+          </p>
+          {detail && (
+            <p className="text-xs text-muted-foreground tabular-nums">
+              {detail}
+            </p>
+          )}
+        </CardContent>
+      </Card>
+    </Reveal>
   );
 }
 
@@ -72,19 +82,30 @@ function AgentStats({ agent }: { agent: AgentDetail }) {
       aria-label="Performance"
       className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5"
     >
-      <Stat label="Active clients" value={formatCount(stats.activeClients)} />
-      <Stat label="Open deals" value={formatCount(stats.activeDeals)} />
       <Stat
+        index={0}
+        label="Active clients"
+        value={formatCount(stats.activeClients)}
+      />
+      <Stat
+        index={1}
+        label="Open deals"
+        value={formatCount(stats.activeDeals)}
+      />
+      <Stat
+        index={2}
         label="Won this month"
         value={money(stats.wonThisMonth.value)}
         detail={deals(stats.wonThisMonth.count)}
       />
       <Stat
+        index={3}
         label="Won this year"
         value={money(stats.wonThisYear.value)}
         detail={deals(stats.wonThisYear.count)}
       />
       <Stat
+        index={4}
         label="Pending commissions"
         value={money(stats.pendingCommissions.value)}
         detail={`${formatCount(stats.pendingCommissions.count)} awaiting payment`}

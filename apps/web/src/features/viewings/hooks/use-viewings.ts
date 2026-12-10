@@ -54,6 +54,12 @@ export const useRescheduleViewing = (id: string) =>
     viewingsApi.reschedule(id, input),
   );
 
+/** Reschedules whichever viewing is given: the calendar's drag and drop. */
+export const useMoveViewing = () =>
+  useViewingMutation(({ id, ...input }: RescheduleInput & { id: string }) =>
+    viewingsApi.reschedule(id, input),
+  );
+
 export const useChangeViewingStatus = (id: string) =>
   useViewingMutation(
     (input: { status: ViewingStatus; cancelReason?: string }) =>

@@ -1,5 +1,6 @@
 "use client";
 
+import { MotionList, MotionListItem } from "@/components/motion/reveal";
 import {
   ArrowLeft,
   ArrowRight,
@@ -341,9 +342,9 @@ function StageHistory({ deal }: { deal: DealDetail }) {
       {deal.history.length === 0 ? (
         <EmptyState icon={History} title="No stage changes yet" />
       ) : (
-        <ol className="flex flex-col">
+        <MotionList ordered className="flex flex-col">
           {deal.history.map((entry, index) => (
-            <li key={entry.id}>
+            <MotionListItem key={entry.id}>
               {index > 0 && <Separator />}
               <div className="flex flex-col gap-1 py-3 text-sm">
                 <span>
@@ -359,9 +360,9 @@ function StageHistory({ deal }: { deal: DealDetail }) {
                   <span className="text-muted-foreground">{entry.note}</span>
                 )}
               </div>
-            </li>
+            </MotionListItem>
           ))}
-        </ol>
+        </MotionList>
       )}
     </Section>
   );

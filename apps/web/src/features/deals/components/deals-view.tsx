@@ -1,5 +1,6 @@
 "use client";
 
+import { Swap } from "@/components/motion/reveal";
 import { Handshake, KanbanSquare, List, Plus, SearchX } from "lucide-react";
 import { useState } from "react";
 import { useInitialSearch } from "@/hooks/use-initial-search";
@@ -274,7 +275,9 @@ export function DealsView({ mode }: { mode: DealsMode }) {
             }
           : {})}
       />
-      {layout === "board" ? renderBoard() : renderList()}
+      <Swap stateKey={layout}>
+        {layout === "board" ? renderBoard() : renderList()}
+      </Swap>
       {canCreate && (
         <DealFormSheet open={creating} onOpenChange={setCreating} />
       )}

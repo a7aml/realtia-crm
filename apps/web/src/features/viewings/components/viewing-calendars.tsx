@@ -1,5 +1,6 @@
 "use client";
 
+import { type DragEvent, useState } from "react";
 import { cn } from "cn";
 import { formatDayLong, formatTime } from "@/lib/format";
 import { TONE_DOT_CLASSES, VIEWING_STATUS } from "@/lib/status-colors";
@@ -19,12 +20,81 @@ const FIRST_HOUR = 7;
 const LAST_HOUR = 22;
 const HOUR_HEIGHT_PX = 56;
 const MAX_IN_MONTH_CELL = 3;
+const DRAG_TYPE = "application/x-realtia-viewing";
+/** Dropped times snap to the quarter hour. */
+const SNAP_MINUTES = 15;
 
 interface CalendarProps {
   viewings: Viewing[];
   focus: Date;
   onSelect: (viewing: Viewing) => void;
+  /**
+   * Drag to reschedule: called when a viewing is dropped on a new time.
+   * Only viewings the agent may reschedule can be dragged; the caller
+   * confirms before saving. The detail panel's Reschedule button is the
+   * keyboard way to do the same.
+   */
+  onMove?: (viewing: Viewing, to: Date) => void;
 }
+
+interface ChipDrag {
+  isDragging: boolean;
+  onDragStart: (event: DragEvent<HTMLButtonElement>) => void;
+  onDragEnd: () => void;
+}
+
+/** The viewing in hand, and how far down the chip it was grabbed. */
+interface Dragging {
+  viewing: Viewing;
+  grabOffset: number;
+}
+
+function useViewingDrag(onMove: CalendarProps["onMove"]) {
+  const [dragging, setDragging] = useState<Dragging | null>(null);
+  const chipDrag = (viewing: Viewing): ChipDrag | undefined =>
+    onMove && viewing.canReschedule
+      ? {
+          isDragging: dragging?.viewing.id === viewing.id,
+          onDragStart: (event) => {
+            event.dataTransfer.setData(DRAG_TYPE, viewing.id);
+            event.dataTransfer.effectAllowed = "move";
+            setDragging({
+              viewing,
+              grabOffset:
+                event.clientY - event.currentTarget.getBoundingClientRect().top,
+            });
+          },
+          onDragEnd: () => setDragging(null),
+        }
+      : undefined;
+  /** Hands the drop to the caller if it is a real move into the future. */
+  const drop = (to: Date | null) => {
+    const current = dragging;
+    setDragging(null);
+    if (current && to && onMove && isNewFutureTime(current.viewing, to)) {
+      onMove(current.viewing, to);
+    }
+  };
+  return { dragging, chipDrag, drop };
+}
+
+function isNewFutureTime(viewing: Viewing, to: Date): boolean {
+  return (
+    to.getTime() > Date.now() &&
+    to.getTime() !== new Date(viewing.scheduledAt).getTime()
+  );
+}
+
+/** `day` at the time of day of `time`. */
+function atTimeOf(day: Date, time: Date): Date {
+  const date = new Date(day);
+  date.setHours(time.getHours(), time.getMinutes(), 0, 0);
+  return date;
+}
+
+/** Leaving an element for one of its own children is not leaving it. */
+const leftFor = (event: DragEvent<HTMLElement>) =>
+  !event.currentTarget.contains(event.relatedTarget as Node | null);
 
 function label(viewing: Viewing): string {
   const who = viewing.client
@@ -39,11 +109,13 @@ function ViewingChip({
   onSelect,
   className,
   style,
+  drag,
 }: {
   viewing: Viewing;
   onSelect: (viewing: Viewing) => void;
   className?: string;
   style?: React.CSSProperties;
+  drag?: ChipDrag;
 }) {
   const status = VIEWING_STATUS[viewing.status];
   const isFaded =
@@ -52,12 +124,19 @@ function ViewingChip({
     <button
       type="button"
       style={style}
+      draggable={drag !== undefined}
+      onDragStart={drag?.onDragStart}
+      onDragEnd={drag?.onDragEnd}
       onClick={() => onSelect(viewing)}
       aria-label={`${formatTime(viewing.scheduledAt)} ${label(viewing)}, ${status.label}`}
       className={cn(
         "flex w-full min-w-0 items-start gap-1.5 overflow-hidden rounded-md border bg-card px-2 py-1 text-left text-xs outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",
         !viewing.isMine && "border-dashed",
         isFaded && "text-muted-foreground line-through",
+        drag && "cursor-grab active:cursor-grabbing",
+        // Dims while dragged so the drop target stands out.
+        "transition-opacity duration-(--motion-fast)",
+        drag?.isDragging && "opacity-50",
         className,
       )}
     >
@@ -78,9 +157,19 @@ function ViewingChip({
   );
 }
 
-export function MonthCalendar({ viewings, focus, onSelect }: CalendarProps) {
+export function MonthCalendar({
+  viewings,
+  focus,
+  onSelect,
+  onMove,
+}: CalendarProps) {
   const { start, end } = visibleRange("month", focus);
   const today = new Date();
+  const { dragging, chipDrag, drop } = useViewingDrag(onMove);
+  const [over, setOver] = useState<string | null>(null);
+  // Dropped on a day, a viewing keeps its time of day.
+  const target = (day: Date) =>
+    dragging ? atTimeOf(day, new Date(dragging.viewing.scheduledAt)) : null;
   return (
     <div className="overflow-x-auto rounded-lg border bg-card">
       <div className="grid min-w-[44rem] grid-cols-7">
@@ -97,12 +186,33 @@ export function MonthCalendar({ viewings, focus, onSelect }: CalendarProps) {
             isSameDay(new Date(viewing.scheduledAt), day),
           );
           const inMonth = day.getMonth() === focus.getMonth();
+          const key = day.toISOString();
+          const to = target(day);
+          const canDrop =
+            dragging !== null &&
+            to !== null &&
+            isNewFutureTime(dragging.viewing, to);
           return (
             <div
-              key={day.toISOString()}
+              key={key}
+              onDragOver={(event) => {
+                if (!canDrop) return;
+                event.preventDefault();
+                event.dataTransfer.dropEffect = "move";
+                setOver(key);
+              }}
+              onDragLeave={(event) => {
+                if (leftFor(event)) setOver((c) => (c === key ? null : c));
+              }}
+              onDrop={(event) => {
+                event.preventDefault();
+                setOver(null);
+                drop(to);
+              }}
               className={cn(
-                "flex min-h-28 flex-col gap-1 border-b border-l p-1.5 first:border-l-0 [&:nth-child(7n+1)]:border-l-0",
+                "flex min-h-28 flex-col gap-1 border-b border-l p-1.5 transition-colors duration-(--motion-fast) first:border-l-0 [&:nth-child(7n+1)]:border-l-0",
                 !inMonth && "bg-muted/40",
+                over === key && "bg-primary-soft",
               )}
             >
               <span
@@ -120,6 +230,7 @@ export function MonthCalendar({ viewings, focus, onSelect }: CalendarProps) {
                   key={viewing.id}
                   viewing={viewing}
                   onSelect={onSelect}
+                  drag={chipDrag(viewing)}
                 />
               ))}
               {items.length > MAX_IN_MONTH_CELL && (
@@ -140,9 +251,26 @@ export function TimeGridCalendar({
   viewings,
   focus,
   onSelect,
+  onMove,
   view,
 }: CalendarProps & { view: "day" | "week" }) {
   const { start, end } = visibleRange(view, focus);
+  const { dragging, chipDrag, drop } = useViewingDrag(onMove);
+  // The snapped time under the pointer while dragging, per day column.
+  const [over, setOver] = useState<{ day: string; at: Date } | null>(null);
+  /** The quarter hour under the pointer, where the chip's top would land. */
+  const slotAt = (event: DragEvent<HTMLElement>, day: Date): Date => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const y = event.clientY - rect.top - (dragging?.grabOffset ?? 0);
+    const raw = FIRST_HOUR * 60 + (y / HOUR_HEIGHT_PX) * 60;
+    const minutes = Math.min(
+      Math.max(Math.round(raw / SNAP_MINUTES) * SNAP_MINUTES, FIRST_HOUR * 60),
+      LAST_HOUR * 60 - SNAP_MINUTES,
+    );
+    const at = new Date(day);
+    at.setHours(0, minutes, 0, 0);
+    return at;
+  };
   const hours = Array.from(
     { length: LAST_HOUR - FIRST_HOUR },
     (_, index) => FIRST_HOUR + index,
@@ -203,6 +331,28 @@ export function TimeGridCalendar({
             key={day.toISOString()}
             className="relative border-l"
             style={{ height: hours.length * HOUR_HEIGHT_PX }}
+            onDragOver={(event) => {
+              if (!dragging) return;
+              const at = slotAt(event, day);
+              if (!isNewFutureTime(dragging.viewing, at)) {
+                setOver(null);
+                return;
+              }
+              event.preventDefault();
+              event.dataTransfer.dropEffect = "move";
+              if (over?.at.getTime() !== at.getTime()) {
+                setOver({ day: day.toISOString(), at });
+              }
+            }}
+            onDragLeave={(event) => {
+              if (leftFor(event)) setOver(null);
+            }}
+            onDrop={(event) => {
+              event.preventDefault();
+              const at = over?.day === day.toISOString() ? over.at : null;
+              setOver(null);
+              drop(at);
+            }}
           >
             {hours.map((hour) => (
               <div
@@ -228,9 +378,26 @@ export function TimeGridCalendar({
                     onSelect={onSelect}
                     className="absolute inset-x-1 w-auto"
                     style={{ top: top(startAt), height }}
+                    drag={chipDrag(viewing)}
                   />
                 );
               })}
+            {dragging && over?.day === day.toISOString() && (
+              // Where the viewing would land, with its new start time.
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-1 z-20 animate-in rounded-md border-2 border-dashed border-primary bg-primary-soft/80 px-2 py-1 text-xs font-medium text-primary tabular-nums duration-(--motion-fast) ease-enter fade-in-0"
+                style={{
+                  top: top(over.at),
+                  height: Math.max(
+                    (dragging.viewing.durationMinutes / 60) * HOUR_HEIGHT_PX,
+                    28,
+                  ),
+                }}
+              >
+                {formatTime(over.at.toISOString())}
+              </div>
+            )}
           </div>
         ))}
       </div>

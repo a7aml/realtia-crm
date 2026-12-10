@@ -4,7 +4,7 @@ import { Download, ScrollText, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { EmptyState, SectionError } from "@/components/data-states";
 import { TableSkeleton } from "@/components/list/table-skeleton";
 import { Button } from "@/components/ui/button";

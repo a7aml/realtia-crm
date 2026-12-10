@@ -14,6 +14,7 @@ import {
   type RowSelection,
   selectionColumn,
 } from "@/components/list/selection-column";
+import { renderHeader } from "@/components/list/render-header";
 import { SortHeader, type TableSort } from "@/components/list/sort-header";
 import {
   Table,
@@ -189,12 +190,7 @@ export function OwnersTable({
             <TableRow key={group.id}>
               {group.headers.map((header) => (
                 <TableHead key={header.id} className="px-4">
-                  {header.isPlaceholder
-                    ? null
-                    : flexRender(
-                        header.column.columnDef.header,
-                        header.getContext(),
-                      )}
+                  {renderHeader(header)}
                 </TableHead>
               ))}
             </TableRow>

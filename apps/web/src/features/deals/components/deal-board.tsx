@@ -1,11 +1,13 @@
 "use client";
 
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import { m } from "motion/react";
 import Link from "next/link";
 import { type DragEvent, useState } from "react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/format";
+import { DURATION, enter, SPRING, staggerDelay } from "@/lib/motion";
 import {
   DEAL_STAGE,
   type DealStage,
@@ -46,8 +48,11 @@ function BoardCard({
   onAction,
   onDragStart,
   onDragEnd,
+  isDragged,
 }: {
   deal: DealCard;
+  /** This card is being dragged: it dims so the drop target stands out. */
+  isDragged: boolean;
   mode: DealsMode;
   showAgent: boolean;
   onAction: (action: StageAction) => void;
@@ -64,33 +69,42 @@ function BoardCard({
         onDragStart(deal);
       }}
       onDragEnd={onDragEnd}
-      className={cn(
-        "flex min-w-0 flex-col gap-1 rounded-sm border bg-card p-3",
-        draggable && "cursor-grab active:cursor-grabbing",
-      )}
+      className={cn(draggable && "cursor-grab active:cursor-grabbing")}
     >
-      <div className="flex items-start justify-between gap-1">
-        <Link
-          href={`${DEALS_BASE_PATH[mode]}/${deal.id}`}
-          className="min-w-0 truncate rounded-sm text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-          title={deal.property.title}
-        >
-          {deal.property.title}
-        </Link>
-        <DealMoveMenu deal={deal} onAction={onAction} />
-      </div>
-      <span className="truncate text-xs text-muted-foreground">
-        {personName(deal.client)}
-        {showAgent && ` · ${personName(deal.agent)}`}
-      </span>
-      <span className="text-sm font-semibold tabular-nums">
-        {deal.value ? formatMoney(deal.value) : "No value yet"}
-      </span>
-      <span className="truncate text-xs text-muted-foreground">
-        {deal.stage === "LOST" && deal.lostReason
-          ? LOST_REASON_LABELS[deal.lostReason]
-          : (deal.nextStep ?? "No next step planned")}
-      </span>
+      {/* The card glides to its new lane when it moves (native drag and
+          drop stays on the <li>; this layer only animates). */}
+      <m.div
+        layoutId={`deal-card-${deal.id}`}
+        layout="position"
+        // Motion owns this layer's opacity (shared layout), so the dim while
+        // dragging is animated here rather than with a class.
+        animate={{ opacity: isDragged ? 0.5 : 1 }}
+        transition={{ layout: SPRING, opacity: enter(DURATION.fast) }}
+        className="flex min-w-0 flex-col gap-1 rounded-sm border bg-card p-3"
+      >
+        <div className="flex items-start justify-between gap-1">
+          <Link
+            href={`${DEALS_BASE_PATH[mode]}/${deal.id}`}
+            className="min-w-0 truncate rounded-sm text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+            title={deal.property.title}
+          >
+            {deal.property.title}
+          </Link>
+          <DealMoveMenu deal={deal} onAction={onAction} />
+        </div>
+        <span className="truncate text-xs text-muted-foreground">
+          {personName(deal.client)}
+          {showAgent && ` · ${personName(deal.agent)}`}
+        </span>
+        <span className="text-sm font-semibold tabular-nums">
+          {deal.value ? formatMoney(deal.value) : "No value yet"}
+        </span>
+        <span className="truncate text-xs text-muted-foreground">
+          {deal.stage === "LOST" && deal.lostReason
+            ? LOST_REASON_LABELS[deal.lostReason]
+            : (deal.nextStep ?? "No next step planned")}
+        </span>
+      </m.div>
     </li>
   );
 }
@@ -121,11 +135,13 @@ function LaneHeader({
           aria-expanded={collapsible.open}
           className="flex items-center gap-1 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
-          {collapsible.open ? (
-            <ChevronDown className="size-4" aria-hidden="true" />
-          ) : (
-            <ChevronRight className="size-4" aria-hidden="true" />
-          )}
+          <ChevronRight
+            className={cn(
+              "size-4 transition-transform duration-(--motion-base) ease-enter motion-reduce:transition-none",
+              collapsible.open && "rotate-90",
+            )}
+            aria-hidden="true"
+          />
           {name}
         </button>
       ) : (
@@ -197,7 +213,7 @@ export function DealBoard({
     };
   }
 
-  function lane(column: BoardColumn, isClosed: boolean) {
+  function lane(column: BoardColumn, isClosed: boolean, index: number) {
     const { className, ...handlers } = dropHandlers(column.stage);
     const isOpen = !isClosed || Boolean(expanded[column.stage]);
     return (
@@ -205,8 +221,12 @@ export function DealBoard({
         key={column.stage}
         aria-label={`${DEAL_STAGE[column.stage].label}: ${column.count} deals`}
         {...handlers}
+        // Lanes fade up one after another when the board first shows.
+        style={{ animationDelay: `${staggerDelay(index) * 1000}ms` }}
         className={cn(
           LANE,
+          "animate-in fill-mode-backwards fade-in-0 slide-in-from-bottom-2 animation-duration-(--motion-base) ease-enter",
+          "transition-colors duration-(--motion-fast)",
           isOpen ? "w-64 xl:w-auto xl:min-w-56 xl:flex-1 xl:basis-0" : "w-44",
           className,
         )}
@@ -238,6 +258,7 @@ export function DealBoard({
                   mode={mode}
                   showAgent={showAgent}
                   onAction={onAction}
+                  isDragged={dragged?.id === deal.id}
                   onDragStart={setDragged}
                   onDragEnd={() => {
                     setDragged(null);
@@ -262,7 +283,9 @@ export function DealBoard({
 
   return (
     // Scrolls inside its own container on small screens (no page scroll).
-    <div
+    // layoutScroll: cards measure their moves correctly when scrolled.
+    <m.div
+      layoutScroll
       className="-mx-1 overflow-x-auto px-1 pb-2"
       tabIndex={0}
       aria-label="Deal stages"
@@ -270,11 +293,13 @@ export function DealBoard({
       <div className="flex items-start gap-3">
         {columns
           .filter((column) => OPEN_STAGES.includes(column.stage))
-          .map((column) => lane(column, false))}
+          .map((column, index) => lane(column, false, index))}
         {columns
           .filter((column) => !OPEN_STAGES.includes(column.stage))
-          .map((column) => lane(column, true))}
+          .map((column, index) =>
+            lane(column, true, OPEN_STAGES.length + index),
+          )}
       </div>
-    </div>
+    </m.div>
   );
 }

@@ -2,7 +2,7 @@
 
 import { Download, FileDown } from "lucide-react";
 import Link from "next/link";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { EmptyState, SectionError } from "@/components/data-states";
 import { TableSkeleton } from "@/components/list/table-skeleton";
 import { StatusBadge } from "@/components/status-badge";

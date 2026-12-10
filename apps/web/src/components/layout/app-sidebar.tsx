@@ -1,6 +1,7 @@
 "use client";
 
 import { Building2 } from "lucide-react";
+import { m } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { UnavailableAction } from "@/components/unavailable-action";
@@ -18,11 +19,19 @@ import {
 import type { CurrentUser } from "@/features/auth/types";
 import { ROLE_LABELS } from "@/features/auth/types";
 import { useUnreadMessages } from "@/features/messages/hooks/use-messages";
+import { SPRING } from "@/lib/motion";
+import { cn } from "@/lib/utils";
 import type { NavItem } from "./nav-items";
 import { CurrentUserAvatar } from "./user-avatar";
 
-// Active item: soft primary tint (design tokens), not the hover color.
-const ACTIVE_ITEM = "data-active:bg-primary-soft data-active:text-primary";
+// Active item: primary text over a soft primary pill that slides from the
+// last active item to the new one. The pill replaces the hover color.
+const ITEM = cn(
+  "relative isolate data-active:bg-transparent data-active:text-primary hover:data-active:bg-transparent",
+  "transition-[width,height,padding,background-color,color] duration-(--motion-fast) ease-enter",
+  // A 2px nudge of the icon on hover (movement only when motion is allowed).
+  "[&_svg]:transition-transform [&_svg]:duration-(--motion-fast) motion-safe:hover:[&_svg]:translate-x-0.5",
+);
 
 /** Unread messages next to "Messages" (messages.md §3). */
 function MessagesBadge() {
@@ -40,8 +49,18 @@ function MessagesBadge() {
 function NavLink({ item, isActive }: { item: NavItem; isActive: boolean }) {
   const content = (
     <>
+      {isActive && (
+        <m.span
+          layoutId="nav-active-pill"
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 rounded-md bg-primary-soft"
+          transition={SPRING}
+        />
+      )}
       <item.icon aria-hidden="true" />
-      <span>{item.label}</span>
+      <span className="transition-opacity duration-(--motion-fast) group-data-[collapsible=icon]:opacity-0">
+        {item.label}
+      </span>
     </>
   );
   if (!item.isAvailable) {
@@ -55,7 +74,7 @@ function NavLink({ item, isActive }: { item: NavItem; isActive: boolean }) {
     <SidebarMenuButton
       isActive={isActive}
       tooltip={item.label}
-      className={ACTIVE_ITEM}
+      className={ITEM}
       render={
         <Link href={item.href} aria-current={isActive ? "page" : undefined} />
       }

@@ -9,7 +9,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { EmptyState } from "@/components/data-states";
 import { StatusBadge } from "@/components/status-badge";
 import {

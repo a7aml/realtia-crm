@@ -3,8 +3,9 @@
 import { ListChecks } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { EmptyState, SectionError } from "@/components/data-states";
+import { MotionList, Swap } from "@/components/motion/reveal";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -41,6 +42,14 @@ export function TasksDueToday() {
     move.mutate(
       { id, status: done ? "DONE" : "TODO" },
       {
+        // The row leaves the list once it refreshes; Undo reopens the task.
+        onSuccess: () => {
+          if (done) {
+            toast.success("Task marked done", {
+              action: { label: "Undo", onClick: () => toggle(id, false) },
+            });
+          }
+        },
         onError: (failure) => {
           setDoneById((current) => ({ ...current, [id]: !done }));
           toast.error(describeTaskError(failure).message);
@@ -94,19 +103,23 @@ export function TasksDueToday() {
               <Skeleton key={row} className="h-10 w-full" />
             ))}
           </div>
-        ) : tasks.length === 0 ? (
-          <EmptyState icon={ListChecks} title="Nothing due today" />
         ) : (
-          <ul>
-            {tasks.map((task) => (
-              <TaskItem
-                key={task.id}
-                task={task}
-                isDone={isDone(task.id)}
-                onToggle={toggle}
-              />
-            ))}
-          </ul>
+          <Swap stateKey={tasks.length === 0 ? "empty" : "list"}>
+            {tasks.length === 0 ? (
+              <EmptyState icon={ListChecks} title="Nothing due today" />
+            ) : (
+              <MotionList>
+                {tasks.map((task) => (
+                  <TaskItem
+                    key={task.id}
+                    task={task}
+                    isDone={isDone(task.id)}
+                    onToggle={toggle}
+                  />
+                ))}
+              </MotionList>
+            )}
+          </Swap>
         )}
         <form className="flex flex-col gap-2" onSubmit={add}>
           <Label htmlFor="new-task">Add a task</Label>

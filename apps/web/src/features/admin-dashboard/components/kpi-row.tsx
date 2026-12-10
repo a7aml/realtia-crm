@@ -1,6 +1,8 @@
 "use client";
 
 import type { LucideIcon } from "lucide-react";
+import { CountUp } from "@/components/motion/count-up";
+import { Reveal } from "@/components/motion/reveal";
 import {
   ArrowDown,
   ArrowRight,
@@ -72,7 +74,9 @@ function KpiCard({ label, icon: Icon, value, detail, change }: KpiCardProps) {
           <h2 className="text-sm text-muted-foreground">{label}</h2>
           <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
         </div>
-        <p className="text-2xl font-semibold tabular-nums">{value}</p>
+        <p className="text-2xl font-semibold tabular-nums">
+          <CountUp value={value} />
+        </p>
         <div className="flex flex-col gap-1 text-xs">
           <span className="text-muted-foreground tabular-nums">{detail}</span>
           {change && style && (
@@ -165,8 +169,10 @@ export function KpiRow({
   }
   return (
     <section aria-label="Key figures" className={GRID}>
-      {buildCards(kpis.data).map((card) => (
-        <KpiCard key={card.label} {...card} />
+      {buildCards(kpis.data).map((card, index) => (
+        <Reveal key={card.label} index={index} className="grid">
+          <KpiCard {...card} />
+        </Reveal>
       ))}
     </section>
   );

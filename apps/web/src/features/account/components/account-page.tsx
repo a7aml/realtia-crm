@@ -5,7 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Camera, Laptop, LogOut, Trash2 } from "lucide-react";
 import { useRef } from "react";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { z } from "zod";
 import { EmptyState, SectionError } from "@/components/data-states";
 import { StatusBadge } from "@/components/status-badge";

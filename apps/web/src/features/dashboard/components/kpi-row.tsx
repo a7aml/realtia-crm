@@ -1,6 +1,7 @@
 "use client";
 
 import { SectionError } from "@/components/data-states";
+import { Reveal } from "@/components/motion/reveal";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { DashboardSummary } from "../types";
@@ -35,8 +36,10 @@ export function KpiRow({ summary, error, onRetry }: KpiRowProps) {
   }
   return (
     <section aria-label="Key figures" className={GRID}>
-      {summary.kpis.map((kpi) => (
-        <KpiCard key={kpi.id} kpi={kpi} />
+      {summary.kpis.map((kpi, index) => (
+        <Reveal key={kpi.id} index={index} className="grid">
+          <KpiCard kpi={kpi} />
+        </Reveal>
       ))}
     </section>
   );

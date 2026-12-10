@@ -1,5 +1,6 @@
 "use client";
 
+import { Reveal } from "@/components/motion/reveal";
 import {
   CalendarDays,
   Heart,
@@ -9,7 +10,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { EmptyState, SectionError } from "@/components/data-states";
 import { StatusBadge } from "@/components/status-badge";
 import {
@@ -185,9 +186,11 @@ export function PortalHomeView() {
         </div>
         {data.matches.length > 0 ? (
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {data.matches.map((listing) => (
+            {data.matches.map((listing, index) => (
               <li key={listing.id}>
-                <ListingCard listing={listing} />
+                <Reveal index={index} className="grid h-full">
+                  <ListingCard listing={listing} />
+                </Reveal>
               </li>
             ))}
           </ul>
@@ -234,9 +237,11 @@ export function SavedView() {
   } else {
     body = (
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {saved.data.map((listing) => (
+        {saved.data.map((listing, index) => (
           <li key={listing.id}>
-            <ListingCard listing={listing} />
+            <Reveal index={index} className="grid h-full">
+              <ListingCard listing={listing} />
+            </Reveal>
           </li>
         ))}
       </ul>

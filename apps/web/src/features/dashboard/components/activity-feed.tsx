@@ -2,6 +2,7 @@
 
 import { History } from "lucide-react";
 import { EmptyState, SectionError } from "@/components/data-states";
+import { MotionList, MotionListItem } from "@/components/motion/reveal";
 import {
   Card,
   CardContent,
@@ -18,28 +19,30 @@ import type { ActivityItem } from "../types";
 function ActivityRow({ item }: { item: ActivityItem }) {
   const Icon = ACTIVITY_ICONS[item.kind];
   return (
-    <li className="flex gap-3 border-t py-4 first:border-t-0">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-sm bg-muted">
-        <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-          <span className="text-sm font-medium">
-            {item.title}
-            {item.record && ` · ${item.record}`}
-          </span>
-          <time
-            dateTime={item.occurredAt}
-            className="text-xs text-muted-foreground tabular-nums"
-          >
-            {formatRelativeDateTime(item.occurredAt)}
-          </time>
+    <MotionListItem className="border-t first:border-t-0">
+      <div className="flex gap-3 py-4">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-sm bg-muted">
+          <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <span className="text-sm font-medium">
+              {item.title}
+              {item.record && ` · ${item.record}`}
+            </span>
+            <time
+              dateTime={item.occurredAt}
+              className="text-xs text-muted-foreground tabular-nums"
+            >
+              {formatRelativeDateTime(item.occurredAt)}
+            </time>
+          </div>
+          {item.description && (
+            <p className="text-sm text-muted-foreground">{item.description}</p>
+          )}
         </div>
-        {item.description && (
-          <p className="text-sm text-muted-foreground">{item.description}</p>
-        )}
       </div>
-    </li>
+    </MotionListItem>
   );
 }
 
@@ -70,11 +73,11 @@ function ActivityBody() {
     );
   }
   return (
-    <ul>
+    <MotionList>
       {data.map((item) => (
         <ActivityRow key={item.id} item={item} />
       ))}
-    </ul>
+    </MotionList>
   );
 }
 
