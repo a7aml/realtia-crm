@@ -315,7 +315,7 @@ export function DealContract({ deal }: { deal: DealDetail }) {
   return (
     <section
       aria-labelledby="contract-heading"
-      className="flex max-w-3xl flex-col gap-4"
+      className="flex min-w-0 flex-col gap-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="contract-heading" className="text-lg font-semibold">

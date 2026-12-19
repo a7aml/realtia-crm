@@ -27,7 +27,7 @@ export function ClientSavedListings({
   return (
     <section
       aria-labelledby={headingId}
-      className="flex max-w-3xl flex-col gap-4"
+      className="flex min-w-0 flex-col gap-4"
     >
       <h2
         id={headingId}

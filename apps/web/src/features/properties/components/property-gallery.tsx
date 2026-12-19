@@ -29,10 +29,10 @@ export function PropertyGallery({
         alt={title}
         size="large"
         priority
-        className="aspect-[3/2] w-full max-w-3xl rounded-lg"
+        className="aspect-[3/2] w-full rounded-lg xl:aspect-[16/9]"
       />
       {ordered.length > 1 && (
-        <ul className="flex max-w-3xl gap-2 overflow-x-auto pb-1">
+        <ul className="flex gap-2 overflow-x-auto pb-1">
           {ordered.map((photo, index) => (
             <li key={photo.id} className="shrink-0">
               <button

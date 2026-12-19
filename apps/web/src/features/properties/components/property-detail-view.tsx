@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { EmptyState, SectionError } from "@/components/data-states";
+import { DetailColumns } from "@/components/layout/detail-columns";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -100,8 +101,8 @@ function DetailSkeleton() {
       aria-label="Loading listing"
     >
       <Skeleton className="h-8 w-80" />
-      <Skeleton className="aspect-[3/2] w-full max-w-3xl" />
-      <Skeleton className="h-64 w-full max-w-3xl" />
+      <Skeleton className="aspect-[3/2] w-full" />
+      <Skeleton className="h-64 w-full" />
     </div>
   );
 }
@@ -175,27 +176,40 @@ export function PropertyDetailView({
           {canEdit && <OwnListingActions property={data} />}
         </div>
       </div>
-      <PropertyGallery photos={data.photos} title={data.title} />
-      {canEdit && <PropertyPhotoManager property={data} />}
-      <PropertyFacts property={data} />
-      <PropertyContacts property={data} mode={mode} />
-      <RelatedViewings
-        mode={mode}
-        filter={{ propertyId: data.id }}
-        canBook={["AVAILABLE", "RESERVED", "UNDER_OFFER"].includes(data.status)}
-      />
-      <RecordActivities
-        recordType="PROPERTY"
-        recordId={data.id}
-        recordLabel={data.title}
-      />
-      <RecordTasks
-        recordType="PROPERTY"
-        recordId={data.id}
-        recordLabel={data.title}
-        mode={mode}
-      />
-      <RecordDocuments recordType="PROPERTY" recordId={data.id} mode={mode} />
+      <DetailColumns
+        aside={
+          <>
+            <RecordTasks
+              recordType="PROPERTY"
+              recordId={data.id}
+              recordLabel={data.title}
+              mode={mode}
+            />
+            <RelatedViewings
+              mode={mode}
+              filter={{ propertyId: data.id }}
+              canBook={["AVAILABLE", "RESERVED", "UNDER_OFFER"].includes(
+                data.status,
+              )}
+            />
+            <RecordActivities
+              recordType="PROPERTY"
+              recordId={data.id}
+              recordLabel={data.title}
+            />
+            <RecordDocuments
+              recordType="PROPERTY"
+              recordId={data.id}
+              mode={mode}
+            />
+          </>
+        }
+      >
+        <PropertyGallery photos={data.photos} title={data.title} />
+        {canEdit && <PropertyPhotoManager property={data} />}
+        <PropertyFacts property={data} />
+        <PropertyContacts property={data} mode={mode} />
+      </DetailColumns>
     </div>
   );
 }

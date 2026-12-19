@@ -146,24 +146,31 @@ function AgentProfile({ agent }: { agent: AgentDetail }) {
   return (
     <section
       aria-labelledby="profile-heading"
-      className="flex max-w-3xl flex-col gap-4"
+      className="flex min-w-0 flex-col gap-4"
     >
       <h2 id="profile-heading" className="text-lg font-semibold">
         Profile
       </h2>
-      <dl className="flex flex-col">
-        {rows.map(({ label, value }, index) => (
-          <div key={label}>
-            {index > 0 && <Separator />}
-            <div className="flex flex-col gap-1 py-3 sm:flex-row sm:gap-4">
-              <dt className="w-40 shrink-0 text-sm text-muted-foreground">
-                {label}
-              </dt>
-              <dd className="text-sm break-all">{value}</dd>
-            </div>
-          </div>
+      <div className="grid gap-x-12 xl:grid-cols-2">
+        {[rows.slice(0, 4), rows.slice(4)].map((column, columnIndex) => (
+          <dl key={columnIndex} className="flex flex-col">
+            {column.map(({ label, value }, index) => (
+              <div key={label}>
+                {/* Stacked, the second column continues the first. */}
+                {(index > 0 || columnIndex > 0) && (
+                  <Separator className={index === 0 ? "xl:hidden" : ""} />
+                )}
+                <div className="flex flex-col gap-1 py-3 sm:flex-row sm:gap-4">
+                  <dt className="w-40 shrink-0 text-sm text-muted-foreground">
+                    {label}
+                  </dt>
+                  <dd className="text-sm break-all">{value}</dd>
+                </div>
+              </div>
+            ))}
+          </dl>
         ))}
-      </dl>
+      </div>
     </section>
   );
 }
@@ -181,7 +188,7 @@ function DetailSkeleton() {
           <Skeleton key={index} className="h-28 w-full" />
         ))}
       </div>
-      <Skeleton className="h-64 w-full max-w-3xl" />
+      <Skeleton className="h-64 w-full" />
     </div>
   );
 }
