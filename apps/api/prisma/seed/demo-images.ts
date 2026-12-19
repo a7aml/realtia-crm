@@ -3,10 +3,10 @@
  * (apps/web/public/demo/properties). Their storage keys start with "demo/",
  * so the API never sends them to Cloudinary (docs/business/properties.md).
  */
-const PLACEHOLDER_COUNT = 6;
+const PHOTO_COUNT = 7;
 
 function placeholderUrl(seed: number): string {
-  return `/demo/properties/placeholder-${(seed % PLACEHOLDER_COUNT) + 1}.png`;
+  return `/demo/properties/property-${(seed % PHOTO_COUNT) + 1}.webp`;
 }
 
 export interface DemoImage {
