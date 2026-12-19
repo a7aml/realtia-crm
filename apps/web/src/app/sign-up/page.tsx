@@ -10,6 +10,7 @@ export const metadata: Metadata = { title: "Create account" };
 export default function SignUpPage() {
   return (
     <AuthPage
+      variant="card"
       title="Create your account"
       footer={
         <>

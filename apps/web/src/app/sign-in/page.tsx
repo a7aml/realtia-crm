@@ -10,6 +10,7 @@ export const metadata: Metadata = { title: "Sign in" };
 export default function SignInPage() {
   return (
     <AuthPage
+      variant="card"
       title="Sign in"
       description="Use the email and password of your Realtia account."
       footer={
