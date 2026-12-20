@@ -46,6 +46,7 @@ Already decided elsewhere: audit rows are kept 24 months, 7 years for money (aud
 | Portal login | Signed out everywhere; name, phone and avatar cleared; email replaced by a placeholder so the address can sign up again; the account can never sign in. Saved listings deleted. |
 | Documents on their record | All deleted **for good at once** (file and row), not after 30 days. |
 | Messages | The conversation and all its messages deleted for good. |
+| AI assistant conversations | Every agent conversation that referred to the record, or to the client's deals or the owner's listings, deleted for good (ai-assistant.md §7). |
 | Activities and tasks about them | Text cleared ("Erased"), type and date kept; open tasks cancelled. |
 | Viewings | Kept (property, time, status, agent); notes, feedback text and cancel reason cleared; rating kept. |
 | Deals, offers, contracts, commissions | **Kept** (money records, 7 years): they point at the erased shell, so no name shows. Signed contract PDFs are kept for the same reason. |

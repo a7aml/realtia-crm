@@ -16,6 +16,8 @@ import {
 } from '../src/generated/prisma/client.js';
 import { toLocalDateTime } from '../src/common/time/local-date-time.js';
 import { MESSAGES_PER_MINUTE } from '../src/modules/assistant/assistant.types.js';
+import { AssistantRepository } from '../src/modules/assistant/assistant.repository.js';
+import { AssistantRetention } from '../src/modules/assistant/assistant-retention.service.js';
 import { AssistantTurnRunner } from '../src/modules/assistant/turn/assistant-turn.runner.js';
 import { testLeadSourceId } from './support/lead-source.js';
 import {
@@ -657,6 +659,112 @@ describe('Assistant (e2e)', () => {
         );
         expect(unknown.status).toBe(404);
       });
+    });
+  });
+
+  describe('admin read (ai-assistant.md §6)', () => {
+    const adminBase = (agentId: string) =>
+      `/api/admin/agents/${agentId}/assistant-conversations`;
+
+    it('lets an admin read an agent’s conversations, auditing each opening', async () => {
+      const a = await signIn(A_EMAIL);
+      const conversation = await start(a, 'What is my day?');
+      ai.answers = [call('get_my_day'), { type: 'reply', text: 'All clear.' }];
+      await runTurn(conversation.id, agentA.userId);
+
+      const admin = await signIn(ADMIN_EMAIL);
+      const list = await admin.get(adminBase(agentA.userId));
+      expect(list.status).toBe(200);
+      expect(list.body).toMatchObject({
+        total: 1,
+        items: [{ id: conversation.id, title: 'What is my day?' }],
+      });
+      expect(
+        await context.prisma.auditLog.count({
+          where: { action: 'assistant_conversation.viewed' },
+        }),
+      ).toBe(0);
+
+      const opened = await admin.get(
+        `${adminBase(agentA.userId)}/${conversation.id}`,
+      );
+      expect(opened.status).toBe(200);
+      expect((opened.body as Detail).messages.map((m) => m.kind)).toEqual([
+        'agent',
+        'action',
+        'assistant',
+      ]);
+      const audit = await context.prisma.auditLog.findFirstOrThrow({
+        where: { action: 'assistant_conversation.viewed' },
+      });
+      expect(audit).toMatchObject({
+        entityType: 'AssistantConversation',
+        entityId: conversation.id,
+        source: AuditSource.USER,
+      });
+
+      // Read only: there is nothing to write on this path.
+      const write = await admin.post(adminBase(agentA.userId), {
+        content: 'Hi',
+      });
+      expect(write.status).toBe(404);
+    });
+
+    it('answers 404 for a conversation under the wrong agent, and is admin only', async () => {
+      const a = await signIn(A_EMAIL);
+      const conversation = await start(a, 'Hi');
+      const admin = await signIn(ADMIN_EMAIL);
+      const wrong = await admin.get(
+        `${adminBase(agentB.userId)}/${conversation.id}`,
+      );
+      expect(wrong.status).toBe(404);
+      const notAgent = await admin.get(
+        adminBase('0190a0b0-0000-7000-8000-000000000999'),
+      );
+      expect(notAgent.status).toBe(404);
+      expect((await a.get(adminBase(agentA.userId))).status).toBe(403);
+    });
+  });
+
+  it('deletes steps after 30 days, then conversations left empty', async () => {
+    const a = await signIn(A_EMAIL);
+    const old = await start(a, 'Old one');
+    const mixed = await start(a, 'Mixed one');
+    const DAY = 86_400_000;
+    const longAgo = new Date(Date.now() - 31 * DAY);
+    await context.prisma.assistantMessage.updateMany({
+      where: { conversationId: old.id },
+      data: { createdAt: longAgo },
+    });
+    await context.prisma.assistantConversation.update({
+      where: { id: old.id },
+      data: { updatedAt: longAgo },
+    });
+    await context.prisma.assistantMessage.create({
+      data: {
+        conversationId: mixed.id,
+        role: 'ASSISTANT',
+        content: 'Old reply',
+        createdAt: longAgo,
+      },
+    });
+
+    const retention = new AssistantRetention(
+      context.app.get(AssistantRepository),
+    );
+    expect(await retention.run(new Date())).toEqual({
+      messages: 2,
+      conversations: 1,
+    });
+    const left = await context.prisma.assistantConversation.findMany({
+      include: { messages: true },
+    });
+    expect(left).toHaveLength(1);
+    expect(left[0].id).toBe(mixed.id);
+    expect(left[0].messages.map((m) => m.content)).toEqual(['Mixed one']);
+    expect(await retention.run(new Date())).toEqual({
+      messages: 0,
+      conversations: 0,
     });
   });
 

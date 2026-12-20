@@ -6,6 +6,7 @@ import {
   AssistantJobName,
   type RunTurnJobData,
 } from '../../../queues/queue.constants.js';
+import { AssistantRetention } from '../assistant-retention.service.js';
 import { AssistantTurnRunner } from '../turn/assistant-turn.runner.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -24,16 +25,24 @@ function isRunTurn(data: unknown): data is RunTurnJobData {
   );
 }
 
-/** Answers queued assistant messages, a few at a time (ADR 0011). */
+/** Answers queued assistant messages, a few at a time, and runs the daily cleanup (ADR 0011). */
 @Processor(ASSISTANT_QUEUE, { concurrency: 4 })
 export class AssistantProcessor extends WorkerHost {
   private readonly logger = new Logger(AssistantProcessor.name);
 
-  constructor(private readonly runner: AssistantTurnRunner) {
+  constructor(
+    private readonly runner: AssistantTurnRunner,
+    private readonly retention: AssistantRetention,
+  ) {
     super();
   }
 
   async process(job: Job<unknown>): Promise<void> {
+    if (job.name === AssistantJobName.CLEANUP) {
+      const deleted = await this.retention.run(new Date());
+      this.logger.log({ jobId: job.id, ...deleted }, 'Assistant cleanup done');
+      return;
+    }
     if (job.name !== AssistantJobName.RUN_TURN) {
       throw new Error(`Unknown assistant job "${job.name}"`);
     }

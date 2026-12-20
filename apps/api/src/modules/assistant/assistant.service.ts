@@ -77,7 +77,7 @@ export class AssistantService {
     content: string,
     context: RequestContext,
   ): Promise<ConversationDto> {
-    const conversation = await this.own(user, conversationId);
+    const conversation = await this.own(user.id, conversationId);
     if (!(await this.lock.acquire(conversation.id))) {
       throw assistantErrors.turnInProgress();
     }
@@ -91,12 +91,24 @@ export class AssistantService {
     return toConversation(conversation, true);
   }
 
-  async list(
+  list(
     user: AuthUser,
     query: ListConversationsQueryDto,
   ): Promise<ConversationPageDto> {
+    return this.listFor(user.id, query);
+  }
+
+  get(user: AuthUser, id: string): Promise<ConversationDetailDto> {
+    return this.getFor(user.id, id);
+  }
+
+  /** One agent's conversations of the last 30 days (also for admins). */
+  async listFor(
+    userId: string,
+    query: ListConversationsQueryDto,
+  ): Promise<ConversationPageDto> {
     const { rows, total } = await this.conversations.listOwn(
-      user.id,
+      userId,
       new Date(Date.now() - RETENTION_DAYS * DAY_MS),
       { skip: (query.page - 1) * query.pageSize, take: query.pageSize },
     );
@@ -108,13 +120,14 @@ export class AssistantService {
     return { items, total, page: query.page, pageSize: query.pageSize };
   }
 
-  async get(user: AuthUser, id: string): Promise<ConversationDetailDto> {
-    const conversation = await this.own(user, id);
+  /** One of the agent's conversations; another's answers 404. */
+  async getFor(userId: string, id: string): Promise<ConversationDetailDto> {
+    const conversation = await this.own(userId, id);
     const [rows, isAnswering] = await Promise.all([
       this.conversations.messages(conversation.id, SHOWN_MESSAGES),
       this.lock.isHeld(conversation.id),
     ]);
-    const pendingIds = await this.pendingIds(user, rows);
+    const pendingIds = await this.pendingIds(userId, rows);
     return {
       ...toConversation(conversation, isAnswering),
       messages: rows
@@ -125,21 +138,21 @@ export class AssistantService {
 
   /** Cards still waiting for Confirm (they expire after 5 minutes). */
   private async pendingIds(
-    user: AuthUser,
+    userId: string,
     rows: MessageRow[],
   ): Promise<Set<string>> {
     const ids = rows
       .map(confirmActionId)
       .filter((id): id is string => id !== null);
     const pending = await Promise.all(
-      ids.map((id) => this.pending.isPending(user.id, id)),
+      ids.map((id) => this.pending.isPending(userId, id)),
     );
     return new Set(ids.filter((_, index) => pending[index]));
   }
 
   /** Another agent's conversation answers 404 (security rules §2). */
-  private async own(user: AuthUser, id: string) {
-    const conversation = await this.conversations.findOwn(id, user.id);
+  private async own(userId: string, id: string) {
+    const conversation = await this.conversations.findOwn(id, userId);
     if (!conversation) throw assistantErrors.notFound();
     return conversation;
   }

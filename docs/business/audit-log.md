@@ -17,6 +17,7 @@ Status: rules approved by the owner (2026-11-30). Open questions answered with t
 - **Security events** are also recorded: sign-in succeeded (`auth.signed_in`), sign-in failed (`auth.sign_in_failed`, with the email typed, never the password), account locked (`auth.locked`, once, on the attempt that locks it), signed out of other sessions (`account.sessions_revoked`), password changed (`account.password_changed`), refresh-token reuse detected (`auth.token_reuse`) (security rules §13).
 - The record of a security event is the account. Only a successful sign-in names that user as the actor; a failed attempt, a lockout and token reuse have no actor ("System"), since the person may not be the account holder.
 - No change to what existing actions record.
+- **Assistant** (ai-assistant.md §6): actions the assistant takes for an agent are the module's usual rows, with source "via AI assistant". An admin opening an agent's assistant conversation writes `assistant_conversation.viewed`, with the admin as actor and the agent's id.
 
 ## 3. Who sees it
 

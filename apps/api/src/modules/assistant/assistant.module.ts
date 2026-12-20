@@ -2,7 +2,11 @@ import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { ASSISTANT_QUEUE } from '../../queues/queue.constants.js';
 import { QueuesModule } from '../../queues/queues.module.js';
+import { AgentsModule } from '../agents/agents.module.js';
+import { AuditModule } from '../audit/audit.module.js';
 import { AssistantActionsController } from './assistant-actions.controller.js';
+import { AssistantAdminController } from './assistant-admin.controller.js';
+import { AssistantAdminService } from './assistant-admin.service.js';
 import { AssistantActionsService } from './assistant-actions.service.js';
 import { AssistantController } from './assistant.controller.js';
 import { AssistantCoreModule } from './assistant-core.module.js';
@@ -13,13 +17,20 @@ import { AssistantService } from './assistant.service.js';
 @Module({
   imports: [
     AssistantCoreModule,
+    AgentsModule,
+    AuditModule,
     QueuesModule,
     BullModule.registerQueue({ name: ASSISTANT_QUEUE }),
   ],
-  controllers: [AssistantController, AssistantActionsController],
+  controllers: [
+    AssistantController,
+    AssistantActionsController,
+    AssistantAdminController,
+  ],
   providers: [
     AssistantService,
     AssistantActionsService,
+    AssistantAdminService,
     AssistantRateLimitGuard,
   ],
 })

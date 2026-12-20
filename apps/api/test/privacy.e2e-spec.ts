@@ -352,6 +352,23 @@ describe('Personal data requests (e2e)', () => {
     const request = (
       await clara.post('/api/privacy/erasure', { email: CLARA }).expect(201)
     ).body as Mine;
+    // Assistant conversations about Clara, about her deal, and about the loft.
+    const chat = (title: string, referencedIds: string[]) =>
+      context.prisma.assistantConversation.create({
+        data: {
+          userId: agent.userId,
+          title,
+          messages: {
+            create: [
+              { role: 'USER', content: title },
+              { role: 'TOOL', toolName: 'find_records', referencedIds },
+            ],
+          },
+        },
+      });
+    const aboutClara = await chat('About Clara', [ids.clara]);
+    const aboutDeal = await chat('About her deal', [ids.deal]);
+    const aboutLoft = await chat('About the loft', [ids.loft]);
 
     const admin = await signIn(ADMIN);
     const adminBell = await admin.get('/api/notifications').expect(200);
@@ -428,6 +445,15 @@ describe('Personal data requests (e2e)', () => {
     expect(await p.document.count({ where: { id: ids.doc } })).toBe(0);
     expect(await p.conversation.count()).toBe(0);
     expect(await p.message.count()).toBe(0);
+    const chatsLeft = await p.assistantConversation.findMany({
+      select: { id: true },
+    });
+    expect(chatsLeft.map((row) => row.id)).toEqual([aboutLoft.id]);
+    expect(
+      await p.assistantMessage.count({
+        where: { conversationId: { in: [aboutClara.id, aboutDeal.id] } },
+      }),
+    ).toBe(0);
     expect(
       await p.notification.count({ where: { link: `/clients/${ids.clara}` } }),
     ).toBe(0);

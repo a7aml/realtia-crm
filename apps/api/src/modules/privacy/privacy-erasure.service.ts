@@ -168,6 +168,23 @@ export class PrivacyErasureService {
       await tx.conversation.delete({ where: { id: conversation.id } });
     }
 
+    // Assistant conversations that referred to the record, or to a deal or
+    // listing of theirs, all of them (ai-assistant.md §7).
+    const related = isClient
+      ? await tx.deal.findMany({
+          where: { clientId: subject.id },
+          select: { id: true },
+        })
+      : await tx.property.findMany({
+          where: { ownerId: subject.id },
+          select: { id: true },
+        });
+    const ids = [subject.id, ...related.map((row) => row.id)];
+    await tx.$executeRaw`
+      DELETE FROM assistant_conversations WHERE id IN (
+        SELECT "conversationId" FROM assistant_messages
+        WHERE "referencedIds" && ${ids}::uuid[])`;
+
     // Documents on the record, file and row, at once (signed contract
     // PDFs are kept with their contract).
     const documents = await tx.document.findMany({

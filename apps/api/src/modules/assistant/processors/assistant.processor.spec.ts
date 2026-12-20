@@ -1,5 +1,6 @@
 import type { Job } from 'bullmq';
 import { AssistantJobName } from '../../../queues/queue.constants.js';
+import type { AssistantRetention } from '../assistant-retention.service.js';
 import type { AssistantTurnRunner } from '../turn/assistant-turn.runner.js';
 import { AssistantProcessor } from './assistant.processor.js';
 
@@ -9,9 +10,17 @@ const job = (name: string, data: unknown) =>
 
 describe('AssistantProcessor', () => {
   const run = vi.fn().mockResolvedValue(undefined);
-  const processor = new AssistantProcessor({
-    run,
-  } as unknown as AssistantTurnRunner);
+  const cleanup = vi.fn().mockResolvedValue({ messages: 3, conversations: 1 });
+  const processor = new AssistantProcessor(
+    { run } as unknown as AssistantTurnRunner,
+    { run: cleanup } as unknown as AssistantRetention,
+  );
+
+  it('runs the daily cleanup', async () => {
+    await processor.process(job(AssistantJobName.CLEANUP, {}));
+    expect(cleanup).toHaveBeenCalledOnce();
+    expect(run).not.toHaveBeenCalled();
+  });
 
   it('runs the turn named in the job', async () => {
     const data = {

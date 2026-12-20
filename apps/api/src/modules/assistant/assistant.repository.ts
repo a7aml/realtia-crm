@@ -123,6 +123,24 @@ export class AssistantRepository {
     });
   }
 
+  /** Up to `batch` steps older than `before`; returns how many went. */
+  deleteMessagesBefore(before: Date, batch: number): Promise<number> {
+    return this.prisma.$executeRaw`
+      DELETE FROM assistant_messages WHERE id IN (
+        SELECT id FROM assistant_messages
+        WHERE "createdAt" < ${before}
+        LIMIT ${batch})`;
+  }
+
+  /** Conversations with no step left, idle since before `before`. */
+  deleteEmptyConversationsBefore(before: Date): Promise<number> {
+    return this.prisma.$executeRaw`
+      DELETE FROM assistant_conversations c
+      WHERE c."updatedAt" < ${before}
+        AND NOT EXISTS (
+          SELECT 1 FROM assistant_messages m WHERE m."conversationId" = c.id)`;
+  }
+
   /** Adds a step and moves the conversation to the top of the list. */
   async addMessage(message: NewMessage): Promise<void> {
     await this.prisma.$transaction([

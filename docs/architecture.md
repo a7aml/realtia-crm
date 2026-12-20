@@ -61,8 +61,17 @@ Auth design and the production client-IP requirement: [adr/0005-authentication.m
 - `src/common/utils/phone.ts`, `src/common/utils/transforms.ts`, `src/common/pagination/`, `src/common/dto/money.dto.ts` — E.164 phones (`libphonenumber-js`, default SG), DTO transforms, paging and money shapes shared by every module.
 - `src/modules/agent-dashboard/` — the signed-in agent's dashboard (`/api/agent/dashboard/*`, agents only): summary for this week / month / quarter vs the previous one, today's viewings, tasks due, pipeline with next steps, own activity feed, sales this year and the last six months. Every figure is a database aggregate over the agent's own records; not cached (small, per-agent queries on indexed columns). Rules in docs/business/agent-dashboard.md.
 - `src/modules/audit/` — `AuditService.record()`: one `audit_logs` row per admin write, with before/after snapshots that never contain secrets. `AuditContext.source` (`USER` by default, `AI_ASSISTANT` for actions the assistant takes for an agent) is stored in `audit_logs.source` (ADR 0011).
+- `src/common/ai/` — `AiService`, the client of the internal AI service (`POST /v1/turns` with the service token, a timeout and the request id; the answer is checked with zod).
+- `src/modules/assistant/` — the agents' AI assistant (ADR 0011, docs/business/ai-assistant.md):
+  - `/api/assistant/conversations`: list, detail, start and send (202). Sends are rate limited per agent (Redis) and a conversation runs one turn at a time (Redis lock).
+  - Turns run in the worker (`assistant` queue, `AssistantTurnRunner`). The AI service only proposes one step. `ToolRegistry` checks it: the tool must be on the allowlist, its arguments must pass the schema and the DTO, and every record id must be one a tool returned in this conversation. The tool then runs through the owning module's own service as the agent, with `source: AI_ASSISTANT`. The tab refetches on the `assistant:changed` socket signal.
+  - The six tools are in `tools/tool-list.ts`. `npm run assistant:tools` writes their schemas to `apps/ai/evals/tools.json`, and CI fails when that file is stale.
+  - `change_deal_stage` waits for Confirm. `PendingActionsStore` keeps the prepared change in Redis for 5 minutes, and `/api/assistant/actions/:id/confirm|cancel` claims it once (GETDEL), so it runs exactly what the card showed.
+  - Admins read conversations, read only, at `/api/admin/agents/:agentId/assistant-conversations`. Opening one writes `assistant_conversation.viewed`.
+  - A daily worker job (04:30) deletes steps older than 30 days, then conversations left empty. A PDPA erasure deletes the conversations that refer to the record, or to the client's deals or the owner's listings.
 - Forced password change: users with `mustChangePassword` reach only `GET /auth/me` and `POST /auth/change-password` (`@AllowedDuringPasswordChange()`).
 - `scripts/create-admin.ts` — `npm run admin:create`.
+- `scripts/assistant-tools.ts` — `npm run assistant:tools` (`-- --check` in CI).
 
 ## What exists in the AI service (`apps/ai`)
 

@@ -71,6 +71,9 @@ export const EXPORT_CLEANUP_CRON = '30 3 * * *';
 /** contracts.md decisions: the rental jobs run once a day (06:00 agency time). */
 export const CONTRACT_LIFECYCLE_CRON = '0 6 * * *';
 
+/** ai-assistant.md §6: steps older than 30 days go daily (04:30 agency time). */
+export const ASSISTANT_CLEANUP_CRON = '30 4 * * *';
+
 /** audit-log.md §7: old audit rows are pruned daily (04:00 agency time). */
 export const AUDIT_RETENTION_CRON = '0 4 * * *';
 
@@ -94,6 +97,7 @@ export const ASSISTANT_QUEUE = 'assistant';
 
 export const AssistantJobName = {
   RUN_TURN: 'run-turn',
+  CLEANUP: 'cleanup',
 } as const;
 
 /** The conversation whose newest agent message gets an answer. */
