@@ -8,6 +8,7 @@ import { AiModule } from './common/ai/ai.module.js';
 import { StorageModule } from './common/storage/storage.module.js';
 import { ExportsJobsModule } from './modules/exports/exports-jobs.module.js';
 import { PrivacyJobsModule } from './modules/privacy/privacy-jobs.module.js';
+import { AssistantJobsModule } from './modules/assistant/assistant-jobs.module.js';
 import { PipelineJobsModule } from './modules/pipeline-jobs/pipeline-jobs.module.js';
 import { AppConfigModule } from './config/app-config.module.js';
 import { AppConfigService } from './config/app-config.service.js';
@@ -34,6 +35,7 @@ import { AppConfigService } from './config/app-config.service.js';
     PipelineJobsModule,
     ExportsJobsModule,
     PrivacyJobsModule,
+    AssistantJobsModule,
   ],
   providers: [MediaProcessor],
 })

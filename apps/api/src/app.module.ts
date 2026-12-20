@@ -42,6 +42,7 @@ import { SearchModule } from './modules/search/search.module.js';
 import { OwnerPortalModule } from './modules/owner-portal/owner-portal.module.js';
 import { PortalModule } from './modules/portal/portal.module.js';
 import { PrivacyModule } from './modules/privacy/privacy.module.js';
+import { AssistantModule } from './modules/assistant/assistant.module.js';
 import { AgentDashboardModule } from './modules/agent-dashboard/agent-dashboard.module.js';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from './modules/auth/guards/roles.guard.js';
@@ -94,6 +95,7 @@ import { RolesGuard } from './modules/auth/guards/roles.guard.js';
     OwnerPortalModule,
     AgentDashboardModule,
     PrivacyModule,
+    AssistantModule,
     // Feature APIs live under /api (the path the web app forwards); health
     // probes stay at the root. Add each new feature module here.
     RouterModule.register([
@@ -129,6 +131,7 @@ import { RolesGuard } from './modules/auth/guards/roles.guard.js';
           OwnerPortalModule,
           AgentDashboardModule,
           PrivacyModule,
+          AssistantModule,
         ],
       },
     ]),

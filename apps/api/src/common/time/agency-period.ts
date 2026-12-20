@@ -48,7 +48,7 @@ export function localDateAt(instant: Date, timeZone: string): LocalDate {
 }
 
 /** Minutes the zone is ahead of UTC at `instant`. */
-function offsetMinutes(instant: Date, timeZone: string): number {
+export function offsetMinutes(instant: Date, timeZone: string): number {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone,
     hourCycle: 'h23',

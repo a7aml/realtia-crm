@@ -1,0 +1,51 @@
+import type { ClassConstructor } from 'class-transformer';
+import type { AuthUser } from '../../../common/auth/auth-user.js';
+import type { RequestContext } from '../../../common/auth/request-context.decorator.js';
+import type { AiToolSpec } from '../../../common/ai/ai.service.js';
+
+/** How much a tool can change (ai-assistant.md §2, §4). */
+export const ToolRisk = {
+  READ: 'read',
+  WRITE: 'write',
+  /** Waits for the agent's Confirm button. */
+  CONFIRM: 'confirm',
+} as const;
+export type ToolRisk = (typeof ToolRisk)[keyof typeof ToolRisk];
+
+/** Who the tool acts for, and the records this conversation has seen. */
+export interface ToolContext {
+  user: AuthUser;
+  /** `source` is always AI_ASSISTANT, so every audit row says so. */
+  request: RequestContext;
+  timeZone: string;
+}
+
+/** What the model sees, and the CRM records it names (pdpa.md erasure). */
+export interface ToolOutcome {
+  result: Record<string, unknown>;
+  referencedIds: string[];
+}
+
+/**
+ * One assistant tool (Strategy pattern). It calls the owning module's
+ * public service method as the agent, so that module's rules apply as they
+ * do for the agent's own clicks. `result` holds only the fields
+ * ai-assistant.md §7 allows.
+ */
+export interface AssistantTool<Args extends object = object> {
+  readonly definition: AiToolSpec;
+  readonly risk: ToolRisk;
+  /** The class-validator DTO the model's arguments must pass. */
+  readonly argumentsType: ClassConstructor<Args>;
+  /** Record ids in the arguments: each must come from an earlier lookup. */
+  recordIds(args: Args): string[];
+  execute(args: Args, context: ToolContext): Promise<ToolOutcome>;
+}
+
+/** The JSON schema of a tool with no arguments. */
+export const NO_PARAMETERS = {
+  type: 'object',
+  properties: {},
+  required: [],
+  additionalProperties: false,
+} as const;

@@ -14,5 +14,7 @@ import { AgentListsRepository } from './agent-lists.repository.js';
     AgentFiguresRepository,
     AgentListsRepository,
   ],
+  // The AI assistant reads the agent's day (ai-assistant.md §2).
+  exports: [AgentDashboardService],
 })
 export class AgentDashboardModule {}

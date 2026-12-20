@@ -10,5 +10,7 @@ import { SearchService } from './search.service.js';
   imports: [PrismaModule, AccessModule],
   controllers: [SearchController],
   providers: [SearchService, SearchRepository, SearchRateLimitGuard],
+  // The AI assistant finds records with it (ai-assistant.md §2).
+  exports: [SearchService],
 })
 export class SearchModule {}

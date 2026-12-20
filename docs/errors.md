@@ -421,6 +421,17 @@ Portal routes under `/api/privacy` (clients and owners), admin routes under `/ap
 | `PRIVACY_FILE_NOT_READY` | 409 | The copy is still being built (or failed) | Try again in a minute; ask again if it failed. |
 | `PRIVACY_FILE_EXPIRED` | 410 | The copy was deleted 7 days after it was ready | Ask for a new copy. |
 
+## Assistant (`apps/api/src/modules/assistant/assistant.errors.ts`)
+
+| Code | Status | Meaning | Likely cause / fix |
+|---|---|---|---|
+| `ASSISTANT_CONVERSATION_NOT_FOUND` | 404 | No such conversation for this agent | Wrong id, another agent's conversation, or deleted after 30 days (ai-assistant.md §6). |
+| `ASSISTANT_TURN_IN_PROGRESS` | 409 | A message was sent while the assistant is still answering | Wait for `assistant:changed` (or `isAnswering: false`), then send. A turn stuck by a crashed worker frees itself after 2 minutes. |
+
+Over 10 messages a minute or 200 a day, sending answers `COMMON_TOO_MANY_REQUESTS` with `Retry-After` (ai-assistant.md §8).
+
+Tool refusals are not HTTP errors: they go back to the model, and the panel shows them as a refused action. `UNKNOWN_TOOL`, `INVALID_ARGUMENTS`, `UNKNOWN_RECORD` (a record id no lookup returned in the conversation), `TOOL_FAILED` (logged as "Assistant tool failed"), or the owning module's own code (e.g. `VIEWING_TIME_CONFLICT`).
+
 ## AI service (`apps/ai/app/errors.py`)
 
 Internal only: returned by `apps/ai` to the API, never to a browser. It also uses `COMMON_VALIDATION_FAILED`, `COMMON_UNAUTHORIZED`, `COMMON_NOT_FOUND`, `COMMON_PAYLOAD_TOO_LARGE` and `COMMON_INTERNAL_ERROR` as above.
