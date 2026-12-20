@@ -53,6 +53,9 @@ export function buildE2eEnv(): Record<string, string> {
     CLOUDINARY_API_KEY: 'e2e-key',
     CLOUDINARY_API_SECRET: 'e2e-secret',
     CLOUDINARY_FOLDER: 'realtia/test',
+    // Fake values: e2e tests replace the AI client.
+    AI_SERVICE_URL: 'http://localhost:8099',
+    AI_SERVICE_TOKEN: 'e2e-ai-service-token-0123456789-abcdefghij',
     // Lockout is tested; IP rate limits are tested on the storage directly.
     LOGIN_MAX_FAILED_ATTEMPTS: '5',
     RATE_LIMIT_PER_MINUTE: '100000',

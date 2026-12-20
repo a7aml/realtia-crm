@@ -11,6 +11,7 @@ import { AppConfigModule } from './config/app-config.module.js';
 import { AppConfigService } from './config/app-config.service.js';
 import { HealthModule } from './health/health.module.js';
 import { CacheModule } from './common/cache/cache.module.js';
+import { AiModule } from './common/ai/ai.module.js';
 import { StorageModule } from './common/storage/storage.module.js';
 import { AdminDashboardModule } from './modules/admin-dashboard/admin-dashboard.module.js';
 import { AgentsModule } from './modules/agents/agents.module.js';
@@ -62,6 +63,7 @@ import { RolesGuard } from './modules/auth/guards/roles.guard.js';
     RateLimitModule,
     CacheModule,
     StorageModule,
+    AiModule,
     HealthModule,
     AuthModule,
     AgentsModule,

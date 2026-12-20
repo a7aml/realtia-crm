@@ -21,6 +21,14 @@ import {
 /** The events a tab hears; it then refetches over HTTP (no payload). */
 export const NOTIFICATIONS_CHANGED = 'notifications:changed';
 export const MESSAGES_CHANGED = 'messages:changed';
+/** An assistant turn finished (ai-assistant.md §9). */
+export const ASSISTANT_CHANGED = 'assistant:changed';
+
+const EVENT_OF: Record<SignalTopic, string> = {
+  notifications: NOTIFICATIONS_CHANGED,
+  messages: MESSAGES_CHANGED,
+  assistant: ASSISTANT_CHANGED,
+};
 
 const roomOf = (userId: string) => `user:${userId}`;
 
@@ -120,9 +128,7 @@ export class NotificationsGateway
     if (!this.server) return;
     const room = this.server.to(roomOf(userId));
     if (await this.users.findActiveById(userId)) {
-      room.emit(
-        topic === 'messages' ? MESSAGES_CHANGED : NOTIFICATIONS_CHANGED,
-      );
+      room.emit(EVENT_OF[topic]);
     } else {
       room.disconnectSockets(true);
     }

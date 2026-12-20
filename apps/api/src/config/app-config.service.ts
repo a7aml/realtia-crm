@@ -88,6 +88,14 @@ export class AppConfigService {
     };
   }
 
+  get aiService(): AiServiceConfig {
+    return {
+      url: this.config.get('AI_SERVICE_URL', { infer: true }),
+      token: this.config.get('AI_SERVICE_TOKEN', { infer: true }),
+      timeoutMs: this.config.get('AI_SERVICE_TIMEOUT_MS', { infer: true }),
+    };
+  }
+
   get auth(): AuthConfig {
     const get = <K extends keyof Env>(key: K): Env[K] =>
       this.config.get(key, { infer: true });
@@ -127,6 +135,13 @@ export interface CloudinaryConfig {
   apiSecret: string;
   /** Root folder for every key, e.g. realtia/dev. */
   folder: string;
+}
+
+export interface AiServiceConfig {
+  /** The service's private-network base URL, e.g. http://ai.railway.internal:8000. */
+  url: string;
+  token: string;
+  timeoutMs: number;
 }
 
 export interface AuthConfig {

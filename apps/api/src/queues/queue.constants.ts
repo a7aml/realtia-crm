@@ -89,6 +89,32 @@ export const MESSAGE_REMINDERS_EVERY_MS = 15 * 60_000;
 /** offers.md decisions: the expiry job runs every 15 minutes. */
 export const EXPIRE_OFFERS_EVERY_MS = 15 * 60_000;
 
+/** Assistant turns (docs/adr/0011-ai-assistant.md): one job per agent message. */
+export const ASSISTANT_QUEUE = 'assistant';
+
+export const AssistantJobName = {
+  RUN_TURN: 'run-turn',
+} as const;
+
+/** The conversation whose newest agent message gets an answer. */
+export interface RunTurnJobData {
+  conversationId: string;
+  userId: string;
+  /** The agent's IP, for the audit rows the turn's tools write. */
+  ipAddress: string | null;
+  meta: JobMeta;
+}
+
+/**
+ * A turn may write (book a viewing, create a task), so a failed one is never
+ * retried: it ends with "Assistant unavailable" instead (ADR 0011).
+ */
+export const ASSISTANT_JOB_OPTIONS: JobsOptions = {
+  attempts: 1,
+  removeOnComplete: 1_000,
+  removeOnFail: 5_000,
+};
+
 /** Carried by every job so worker logs share the request's id. */
 export interface JobMeta {
   correlationId: string | null;

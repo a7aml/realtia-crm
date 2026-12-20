@@ -10,6 +10,8 @@ const VALID_ENV = {
   CLOUDINARY_API_KEY: '123',
   CLOUDINARY_API_SECRET: 'secret',
   CLOUDINARY_FOLDER: 'realtia/dev',
+  AI_SERVICE_URL: 'http://localhost:8000',
+  AI_SERVICE_TOKEN: 'c'.repeat(32),
 };
 
 describe('validateEnv', () => {
@@ -70,5 +72,14 @@ describe('validateEnv', () => {
   it('requires the Cloudinary credentials', () => {
     const { CLOUDINARY_API_SECRET: _secret, ...withoutSecret } = VALID_ENV;
     expect(() => validateEnv(withoutSecret)).toThrow(/CLOUDINARY_API_SECRET/);
+  });
+
+  it('requires the AI service with a long enough token', () => {
+    const { AI_SERVICE_URL: _url, ...withoutUrl } = VALID_ENV;
+    expect(() => validateEnv(withoutUrl)).toThrow(/AI_SERVICE_URL/);
+    expect(() =>
+      validateEnv({ ...VALID_ENV, AI_SERVICE_TOKEN: 'short' }),
+    ).toThrow(/AI_SERVICE_TOKEN/);
+    expect(validateEnv(VALID_ENV).AI_SERVICE_TIMEOUT_MS).toBe(30_000);
   });
 });

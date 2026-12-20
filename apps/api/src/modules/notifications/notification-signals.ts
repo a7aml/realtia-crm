@@ -3,11 +3,12 @@ import type { Redis } from 'ioredis';
 import { REDIS_CLIENT } from '../../common/redis/redis.constants.js';
 import { AppConfigService } from '../../config/app-config.service.js';
 
-/** What changed for the user: their notifications or their messages. */
-export type SignalTopic = 'notifications' | 'messages';
+/** What changed for the user: notifications, messages or assistant chats. */
+export type SignalTopic = 'notifications' | 'messages' | 'assistant';
 export const SIGNAL_TOPICS: readonly SignalTopic[] = [
   'notifications',
   'messages',
+  'assistant',
 ];
 
 /**

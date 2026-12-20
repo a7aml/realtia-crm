@@ -86,10 +86,19 @@ const storageSchema = z.object({
   CLOUDINARY_FOLDER: z.string().regex(STORAGE_FOLDER_PATTERN),
 });
 
+// The internal AI service (docs/adr/0011-ai-assistant.md).
+const aiSchema = z.object({
+  AI_SERVICE_URL: z.url(),
+  // Shared with apps/ai; sent on every call.
+  AI_SERVICE_TOKEN: z.string().min(MIN_SECRET_LENGTH),
+  AI_SERVICE_TIMEOUT_MS: positiveInt(30_000),
+});
+
 export const envSchema = serverSchema
   .extend(dataSchema.shape)
   .extend(authSchema.shape)
   .extend(storageSchema.shape)
+  .extend(aiSchema.shape)
   .superRefine((env, context) => {
     if (env.JWT_ACCESS_SECRET === env.REFRESH_TOKEN_SECRET) {
       context.addIssue({

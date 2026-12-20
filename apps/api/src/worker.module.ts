@@ -4,6 +4,7 @@ import { buildLoggerParams } from './common/logger/logger.config.js';
 import { MediaProcessor } from './common/storage/processors/media.processor.js';
 import { CacheModule } from './common/cache/cache.module.js';
 import { RedisModule } from './common/redis/redis.module.js';
+import { AiModule } from './common/ai/ai.module.js';
 import { StorageModule } from './common/storage/storage.module.js';
 import { ExportsJobsModule } from './modules/exports/exports-jobs.module.js';
 import { PrivacyJobsModule } from './modules/privacy/privacy-jobs.module.js';
@@ -29,6 +30,7 @@ import { AppConfigService } from './config/app-config.service.js';
     RedisModule,
     CacheModule,
     StorageModule,
+    AiModule,
     PipelineJobsModule,
     ExportsJobsModule,
     PrivacyJobsModule,

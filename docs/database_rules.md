@@ -390,6 +390,7 @@ model User {
   documentsUploaded  Document[]
   stageChanges       DealStageHistory[]
   auditLogs          AuditLog[]
+  assistantChats     AssistantConversation[]
 
   @@index([role, status])
   @@map("users")
@@ -944,6 +945,57 @@ model AuditLog {
   @@index([entityType, entityId, createdAt])
   @@index([actorId, createdAt])
   @@map("audit_logs")
+}
+
+// ──────────────────── AI ASSISTANT ────────────────────
+
+enum AssistantRole {
+  USER
+  ASSISTANT
+  TOOL
+}
+
+/**
+ * One agent's chat with the assistant; kept 30 days (ai-assistant.md §6).
+ */
+model AssistantConversation {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @db.Uuid
+  // The start of the first message, for the conversation list.
+  title     String   @db.VarChar(120)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  user     User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages AssistantMessage[]
+
+  // The agent's list, newest first.
+  @@index([userId, updatedAt])
+  @@map("assistant_conversations")
+}
+
+// One step: the agent's text, the assistant's reply or tool call, or a
+// tool's result. A tool step keeps the call and the summary the model saw.
+model AssistantMessage {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  conversationId String        @db.Uuid
+  role           AssistantRole
+  content        String?       @db.Text
+  toolCallId     String?       @db.VarChar(100)
+  toolName       String?       @db.VarChar(64)
+  toolArguments  Json?
+  toolResult     Json?
+  // CRM records this step names, so a PDPA erasure finds it (pdpa.md).
+  referencedIds  String[]      @default([]) @db.Uuid
+  createdAt      DateTime      @default(now()) @db.Timestamptz(6)
+
+  conversation AssistantConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  // The 30-day retention job.
+  @@index([createdAt])
+  @@index([referencedIds], type: Gin)
+  @@map("assistant_messages")
 }
 ```
 
