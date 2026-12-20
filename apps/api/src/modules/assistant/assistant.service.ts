@@ -10,8 +10,16 @@ import {
   type RunTurnJobData,
 } from '../../queues/queue.constants.js';
 import { assistantErrors } from './assistant.errors.js';
-import { toConversation, toMessage } from './assistant.mapper.js';
-import { AssistantRepository } from './assistant.repository.js';
+import {
+  confirmActionId,
+  toConversation,
+  toMessage,
+} from './assistant.mapper.js';
+import { PendingActionsStore } from './pending-actions.store.js';
+import {
+  AssistantRepository,
+  type MessageRow,
+} from './assistant.repository.js';
 import { AssistantTurnLock } from './assistant-turn.lock.js';
 import {
   HISTORY_LIMIT,
@@ -39,6 +47,7 @@ export class AssistantService {
   constructor(
     private readonly conversations: AssistantRepository,
     private readonly lock: AssistantTurnLock,
+    private readonly pending: PendingActionsStore,
     @InjectQueue(ASSISTANT_QUEUE) private readonly queue: Queue,
   ) {}
 
@@ -105,10 +114,27 @@ export class AssistantService {
       this.conversations.messages(conversation.id, SHOWN_MESSAGES),
       this.lock.isHeld(conversation.id),
     ]);
+    const pendingIds = await this.pendingIds(user, rows);
     return {
       ...toConversation(conversation, isAnswering),
-      messages: rows.map(toMessage).filter((message) => message !== null),
+      messages: rows
+        .map((row) => toMessage(row, pendingIds))
+        .filter((message) => message !== null),
     };
+  }
+
+  /** Cards still waiting for Confirm (they expire after 5 minutes). */
+  private async pendingIds(
+    user: AuthUser,
+    rows: MessageRow[],
+  ): Promise<Set<string>> {
+    const ids = rows
+      .map(confirmActionId)
+      .filter((id): id is string => id !== null);
+    const pending = await Promise.all(
+      ids.map((id) => this.pending.isPending(user.id, id)),
+    );
+    return new Set(ids.filter((_, index) => pending[index]));
   }
 
   /** Another agent's conversation answers 404 (security rules §2). */

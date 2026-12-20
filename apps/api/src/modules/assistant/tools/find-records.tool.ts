@@ -1,3 +1,4 @@
+import type { AiToolSpec } from '../../../common/ai/ai.service.js';
 import { Injectable } from '@nestjs/common';
 import { Transform } from 'class-transformer';
 import { IsIn, IsString, MaxLength, MinLength } from 'class-validator';
@@ -34,7 +35,7 @@ export class FindRecordsArguments {
  */
 @Injectable()
 export class FindRecordsTool implements AssistantTool<FindRecordsArguments> {
-  readonly definition = {
+  static readonly definition: AiToolSpec = {
     name: 'find_records',
     description:
       "Search the agent's own clients, owners, listings and deals by name. Use it before any action that needs a record.",
@@ -48,6 +49,7 @@ export class FindRecordsTool implements AssistantTool<FindRecordsArguments> {
       additionalProperties: false,
     },
   };
+  readonly definition = FindRecordsTool.definition;
   readonly risk = ToolRisk.READ;
   readonly argumentsType = FindRecordsArguments;
 

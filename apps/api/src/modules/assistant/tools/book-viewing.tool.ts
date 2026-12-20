@@ -1,3 +1,4 @@
+import type { AiToolSpec } from '../../../common/ai/ai.service.js';
 import { Injectable } from '@nestjs/common';
 import {
   IsInt,
@@ -38,7 +39,7 @@ export class BookViewingArguments {
  */
 @Injectable()
 export class BookViewingTool implements AssistantTool<BookViewingArguments> {
-  readonly definition = {
+  static readonly definition: AiToolSpec = {
     name: 'book_viewing',
     description:
       'Book a viewing for one of the agent’s clients at a listing. Find both with find_records first.',
@@ -67,6 +68,7 @@ export class BookViewingTool implements AssistantTool<BookViewingArguments> {
       additionalProperties: false,
     },
   };
+  readonly definition = BookViewingTool.definition;
   readonly risk = ToolRisk.WRITE;
   readonly argumentsType = BookViewingArguments;
 

@@ -18,3 +18,6 @@ export const TURN_LOCK_SECONDS = 120;
 export const UNAVAILABLE_REPLY = 'Assistant unavailable, try again.';
 export const STEP_LIMIT_REPLY =
   'I stopped here: that needed more steps than I may take at once. The steps above are what I did. Ask again for the rest.';
+
+/** A confirm card's tool result (ai-assistant.md §4). */
+export const AWAITING_CONFIRMATION = 'awaiting_confirmation';

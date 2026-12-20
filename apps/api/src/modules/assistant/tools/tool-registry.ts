@@ -3,11 +3,11 @@ import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import type { AiToolCall, AiToolSpec } from '../../../common/ai/ai.service.js';
 import { AppException } from '../../../common/exceptions/app.exception.js';
-import {
-  type AssistantTool,
-  type ToolContext,
-  type ToolOutcome,
-  ToolRisk,
+import type {
+  AssistantTool,
+  PreparedAction,
+  ToolContext,
+  ToolOutcome,
 } from './assistant-tool.js';
 
 /** The tools the assistant may use (ai-assistant.md §2); the only list. */
@@ -71,8 +71,8 @@ export class ToolRegistry {
     return [...this.byName.values()].map((tool) => tool.definition);
   }
 
-  riskOf(name: string): ToolRisk | null {
-    return this.byName.get(name)?.risk ?? null;
+  find(name: string): AssistantTool | null {
+    return this.byName.get(name) ?? null;
   }
 
   /** The validated arguments, or the refusal to send back to the model. */
@@ -117,6 +117,22 @@ export class ToolRegistry {
       return await tool.execute(args, context);
     } catch (error) {
       return this.refusalOf(tool.definition.name, error);
+    }
+  }
+
+  /** CONFIRM tools: the card, or the refusal to send back to the model. */
+  async prepare(
+    tool: AssistantTool,
+    args: object,
+    context: ToolContext,
+  ): Promise<PreparedAction<object> | { refusal: ToolOutcome }> {
+    if (!tool.prepare) {
+      throw new Error(`Tool ${tool.definition.name} cannot be confirmed`);
+    }
+    try {
+      return await tool.prepare(args, context);
+    } catch (error) {
+      return { refusal: this.refusalOf(tool.definition.name, error) };
     }
   }
 

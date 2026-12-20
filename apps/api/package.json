@@ -32,7 +32,8 @@
     "db:studio": "prisma studio",
     "db:status": "prisma migrate status",
     "db:seed": "prisma db seed",
-    "admin:create": "tsx scripts/create-admin.ts"
+    "admin:create": "tsx scripts/create-admin.ts",
+    "assistant:tools": "tsx scripts/assistant-tools.ts"
   },
   "dependencies": {
     "@nestjs/bullmq": "^12.0.2",

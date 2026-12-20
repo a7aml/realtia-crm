@@ -59,6 +59,8 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
+      - name: Fail if the AI evals' tools.json is out of date
+        run: npm run assistant:tools -- --check
       - run: npm test
       - run: npm run test:e2e
       - run: npm run build

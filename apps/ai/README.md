@@ -39,8 +39,9 @@ ruff format --check . && ruff check . && mypy && pytest
 ## Evals (accuracy)
 
 `evals/cases.json` holds sample commands and the first step expected for each
-(`evals/tools.json`: draft tool schemas, replaced by the API's real ones when
-the tools are built). `pytest` checks the harness; the live run calls OpenAI:
+(`evals/tools.json`: the API's tool schemas, written by `npm run
+assistant:tools` in `apps/api`; never edit it by hand, CI fails when it is
+stale). `pytest` checks the harness; the live run calls OpenAI:
 
 ```bash
 python -m evals.run --min-score 0.9

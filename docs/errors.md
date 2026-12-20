@@ -426,7 +426,8 @@ Portal routes under `/api/privacy` (clients and owners), admin routes under `/ap
 | Code | Status | Meaning | Likely cause / fix |
 |---|---|---|---|
 | `ASSISTANT_CONVERSATION_NOT_FOUND` | 404 | No such conversation for this agent | Wrong id, another agent's conversation, or deleted after 30 days (ai-assistant.md §6). |
-| `ASSISTANT_TURN_IN_PROGRESS` | 409 | A message was sent while the assistant is still answering | Wait for `assistant:changed` (or `isAnswering: false`), then send. A turn stuck by a crashed worker frees itself after 2 minutes. |
+| `ASSISTANT_TURN_IN_PROGRESS` | 409 | A message was sent while the assistant is still answering | Wait for `assistant:changed` (or `isAnswering: false`), then send. A turn stuck by a crashed worker frees itself after 2 minutes. Also when Confirm or Cancel is pressed during a turn. |
+| `ASSISTANT_ACTION_NOT_FOUND` | 404 | No such change waiting for Confirm | The card was already confirmed or cancelled, expired after 5 minutes, or is another agent's (ai-assistant.md §4). Ask the assistant again. |
 
 Over 10 messages a minute or 200 a day, sending answers `COMMON_TOO_MANY_REQUESTS` with `Retry-After` (ai-assistant.md §8).
 

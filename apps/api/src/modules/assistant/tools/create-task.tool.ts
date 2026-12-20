@@ -1,3 +1,4 @@
+import type { AiToolSpec } from '../../../common/ai/ai.service.js';
 import { Injectable } from '@nestjs/common';
 import {
   IsIn,
@@ -49,7 +50,7 @@ export class CreateTaskArguments {
 /** A task for the agent, through TasksService.create (tasks.md §1, §3). */
 @Injectable()
 export class CreateTaskTool implements AssistantTool<CreateTaskArguments> {
-  readonly definition = {
+  static readonly definition: AiToolSpec = {
     name: 'create_task',
     description:
       'Create a task for the agent, optionally linked to one of their records found with find_records.',
@@ -72,6 +73,7 @@ export class CreateTaskTool implements AssistantTool<CreateTaskArguments> {
       additionalProperties: false,
     },
   };
+  readonly definition = CreateTaskTool.definition;
   readonly risk = ToolRisk.WRITE;
   readonly argumentsType = CreateTaskArguments;
 

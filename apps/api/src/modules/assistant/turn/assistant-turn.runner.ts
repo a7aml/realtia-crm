@@ -20,12 +20,19 @@ import { UsersService } from '../../users/users.service.js';
 import { AssistantRepository } from '../assistant.repository.js';
 import { AssistantTurnLock } from '../assistant-turn.lock.js';
 import {
+  AWAITING_CONFIRMATION,
   HISTORY_LIMIT,
   MAX_TOOL_STEPS,
   STEP_LIMIT_REPLY,
   UNAVAILABLE_REPLY,
 } from '../assistant.types.js';
-import type { ToolContext } from '../tools/assistant-tool.js';
+import {
+  type AssistantTool,
+  type ToolContext,
+  type ToolOutcome,
+  ToolRisk,
+} from '../tools/assistant-tool.js';
+import { PendingActionsStore } from '../pending-actions.store.js';
 import { ToolRegistry } from '../tools/tool-registry.js';
 import { toAiHistory, toolResultText } from './history.js';
 
@@ -55,6 +62,7 @@ export class AssistantTurnRunner {
     private readonly config: AppConfigService,
     private readonly lock: AssistantTurnLock,
     private readonly signals: NotificationSignals,
+    private readonly pending: PendingActionsStore,
   ) {}
 
   async run(job: RunTurnJobData): Promise<void> {
@@ -106,7 +114,9 @@ export class AssistantTurnRunner {
       const result = await this.ask(turn);
       if (result === null) return this.reply(turn, UNAVAILABLE_REPLY);
       if (result.type === 'reply') return this.reply(turn, result.text);
-      await this.runTool(turn, result.calls[0]);
+      const waitsForAgent = await this.runTool(turn, result.calls[0]);
+      // A confirm card ends the turn until the agent answers it (§3).
+      if (waitsForAgent) return;
     }
     await this.reply(turn, STEP_LIMIT_REPLY);
   }
@@ -129,7 +139,8 @@ export class AssistantTurnRunner {
     }
   }
 
-  private async runTool(turn: Turn, call: AiToolCall): Promise<void> {
+  /** True when the step is a card waiting for the agent's Confirm. */
+  private async runTool(turn: Turn, call: AiToolCall): Promise<boolean> {
     await this.conversations.addMessage({
       conversationId: turn.conversationId,
       role: AssistantRole.ASSISTANT,
@@ -138,10 +149,10 @@ export class AssistantTurnRunner {
       toolArguments: call.arguments as Prisma.InputJsonValue,
     });
     const checked = this.tools.check(call, turn.seenIds);
-    const outcome =
+    const { outcome, waitsForAgent } =
       'refusal' in checked
-        ? checked.refusal
-        : await this.tools.execute(checked.tool, checked.args, turn.context);
+        ? { outcome: checked.refusal, waitsForAgent: false }
+        : await this.outcomeOf(turn, checked.tool, checked.args);
     await this.conversations.addMessage({
       conversationId: turn.conversationId,
       role: AssistantRole.TOOL,
@@ -164,9 +175,46 @@ export class AssistantTurnRunner {
       },
     );
     this.logger.log(
-      { tool: call.name, ok: !('error' in outcome.result) },
+      { tool: call.name, ok: !('error' in outcome.result), waitsForAgent },
       'Assistant tool step',
     );
+    return waitsForAgent;
+  }
+
+  /** Runs the tool, or parks a CONFIRM tool's prepared action (ADR 0011). */
+  private async outcomeOf(
+    turn: Turn,
+    tool: AssistantTool,
+    args: object,
+  ): Promise<{ outcome: ToolOutcome; waitsForAgent: boolean }> {
+    if (tool.risk !== ToolRisk.CONFIRM) {
+      const outcome = await this.tools.execute(tool, args, turn.context);
+      return { outcome, waitsForAgent: false };
+    }
+    const prepared = await this.tools.prepare(tool, args, turn.context);
+    if ('refusal' in prepared) {
+      return { outcome: prepared.refusal, waitsForAgent: false };
+    }
+    const actionId = await this.pending.create(turn.context.user.id, {
+      conversationId: turn.conversationId,
+      tool: tool.definition.name,
+      args: prepared.args as Record<string, unknown>,
+      referencedIds: prepared.referencedIds,
+      createdAt: new Date().toISOString(),
+    });
+    return {
+      outcome: {
+        result: {
+          status: AWAITING_CONFIRMATION,
+          action_id: actionId,
+          summary: prepared.summary,
+          message:
+            'Shown to the agent with Confirm and Cancel. Do not call it again.',
+        },
+        referencedIds: prepared.referencedIds,
+      },
+      waitsForAgent: true,
+    };
   }
 
   private async reply(turn: Turn, text: string): Promise<void> {

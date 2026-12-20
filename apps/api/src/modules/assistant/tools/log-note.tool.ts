@@ -1,3 +1,4 @@
+import type { AiToolSpec } from '../../../common/ai/ai.service.js';
 import { Injectable } from '@nestjs/common';
 import { IsIn, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
 import { ActivityType } from '../../../generated/prisma/client.js';
@@ -26,7 +27,7 @@ export class LogNoteArguments {
 /** A Note activity, through ActivitiesService.create (activities.md §1–2). */
 @Injectable()
 export class LogNoteTool implements AssistantTool<LogNoteArguments> {
-  readonly definition = {
+  static readonly definition: AiToolSpec = {
     name: 'log_note',
     description:
       'Log a note on one of the agent’s clients, owners, listings or deals found with find_records.',
@@ -41,6 +42,7 @@ export class LogNoteTool implements AssistantTool<LogNoteArguments> {
       additionalProperties: false,
     },
   };
+  readonly definition = LogNoteTool.definition;
   readonly risk = ToolRisk.WRITE;
   readonly argumentsType = LogNoteArguments;
 

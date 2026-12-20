@@ -40,6 +40,19 @@ export interface AssistantTool<Args extends object = object> {
   /** Record ids in the arguments: each must come from an earlier lookup. */
   recordIds(args: Args): string[];
   execute(args: Args, context: ToolContext): Promise<ToolOutcome>;
+  /**
+   * CONFIRM tools only: reads what the card shows (every value, from and
+   * to) and returns the arguments to run on Confirm, with the version seen,
+   * so a record changed meanwhile is refused (ai-assistant.md §4).
+   */
+  prepare?(args: Args, context: ToolContext): Promise<PreparedAction<Args>>;
+}
+
+export interface PreparedAction<Args> {
+  /** What the agent confirms; shown on the card and sent to the model. */
+  summary: Record<string, unknown>;
+  args: Args;
+  referencedIds: string[];
 }
 
 /** The JSON schema of a tool with no arguments. */

@@ -1,3 +1,4 @@
+import type { AiToolSpec } from '../../../common/ai/ai.service.js';
 import { Injectable } from '@nestjs/common';
 import { toLocalDateTime } from '../../../common/time/local-date-time.js';
 import { AgentDashboardService } from '../../agent-dashboard/agent-dashboard.service.js';
@@ -14,12 +15,13 @@ class NoArguments {}
 /** Today's viewings and the tasks due today or overdue (ai-assistant.md §2). */
 @Injectable()
 export class GetMyDayTool implements AssistantTool<NoArguments> {
-  readonly definition = {
+  static readonly definition: AiToolSpec = {
     name: 'get_my_day',
     description:
       "The agent's viewings today and their open tasks due today or overdue, in agency time.",
     parameters: { ...NO_PARAMETERS },
   };
+  readonly definition = GetMyDayTool.definition;
   readonly risk = ToolRisk.READ;
   readonly argumentsType = NoArguments;
 

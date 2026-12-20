@@ -45,9 +45,15 @@ interface Conversation {
 
 interface Detail extends Conversation {
   messages: {
-    kind: 'agent' | 'assistant' | 'action';
+    kind: 'agent' | 'assistant' | 'action' | 'confirm';
     text: string | null;
     action: { tool: string; ok: boolean; error: string | null } | null;
+    confirm: {
+      actionId: string;
+      tool: string;
+      summary: Record<string, unknown>;
+      isPending: boolean;
+    } | null;
   }[];
 }
 
@@ -219,6 +225,7 @@ describe('Assistant (e2e)', () => {
         'book_viewing',
         'create_task',
         'log_note',
+        'change_deal_stage',
       ]);
     });
 
@@ -502,6 +509,154 @@ describe('Assistant (e2e)', () => {
       );
       await runTurn(conversation.id, agentA.userId);
       expect(await context.prisma.task.count()).toBe(0);
+    });
+
+    describe('confirm (ai-assistant.md §4)', () => {
+      let dealId: string;
+
+      beforeEach(async () => {
+        const deal = await context.prisma.deal.create({
+          data: {
+            clientId,
+            propertyId: listingId,
+            agentId: agentA.profileId,
+            dealType: 'SALE',
+            currency: 'SGD',
+          },
+        });
+        dealId = deal.id;
+      });
+
+      /** Runs a turn that ends on a change_deal_stage card. */
+      async function cardFor(browser: TestBrowser) {
+        const conversation = await start(browser, 'John lost the deal, price');
+        ai.answers = [
+          call('find_records', { query: 'John', record_type: 'deal' }),
+          call('change_deal_stage', {
+            deal_id: dealId,
+            to_stage: 'LOST',
+            note: null,
+            lost_reason: 'PRICE',
+          }),
+        ];
+        await runTurn(conversation.id, agentA.userId);
+        const card = (await detail(browser, conversation.id)).messages.find(
+          (message) => message.kind === 'confirm',
+        )?.confirm;
+        expect(card).toBeDefined();
+        return { conversationId: conversation.id, card: card! };
+      }
+
+      const stage = async () =>
+        (await context.prisma.deal.findUniqueOrThrow({ where: { id: dealId } }))
+          .stage;
+
+      it('waits for Confirm, then runs once, audited as done via the assistant', async () => {
+        const a = await signIn(A_EMAIL);
+        const { conversationId, card } = await cardFor(a);
+        expect(card).toMatchObject({
+          tool: 'change_deal_stage',
+          isPending: true,
+          summary: { from: 'NEW', to: 'LOST', lost_reason: 'PRICE' },
+        });
+        // The turn stopped at the card: nothing changed, no reply asked for.
+        expect(ai.requests).toHaveLength(2);
+        expect(await stage()).toBe('NEW');
+
+        const confirmed = await a.post(
+          `/api/assistant/actions/${card.actionId}/confirm`,
+          {},
+        );
+        expect(confirmed.status, JSON.stringify(confirmed.body)).toBe(200);
+        expect(await stage()).toBe('LOST');
+        const audit = await context.prisma.auditLog.findFirstOrThrow({
+          where: { action: 'deal.lost', entityId: dealId },
+        });
+        expect(audit.source).toBe(AuditSource.AI_ASSISTANT);
+
+        const body = confirmed.body as Detail;
+        expect(
+          body.messages.find((m) => m.kind === 'confirm')?.confirm,
+        ).toMatchObject({ isPending: false });
+        expect(body.messages.at(-1)).toMatchObject({
+          kind: 'action',
+          action: { tool: 'change_deal_stage', ok: true },
+        });
+
+        const again = await a.post(
+          `/api/assistant/actions/${card.actionId}/confirm`,
+          {},
+        );
+        expect(again.status).toBe(404);
+        expect(again.body.code).toBe('ASSISTANT_ACTION_NOT_FOUND');
+        const audits = await context.prisma.auditLog.count({
+          where: { action: 'deal.lost', entityId: dealId },
+        });
+        expect(audits).toBe(1);
+        expect((await detail(a, conversationId)).messages.at(-1)?.kind).toBe(
+          'action',
+        );
+      });
+
+      it('cannot be confirmed by another agent or an admin', async () => {
+        const { card } = await cardFor(await signIn(A_EMAIL));
+        const path = `/api/assistant/actions/${card.actionId}/confirm`;
+        const b = await (await signIn(B_EMAIL)).post(path, {});
+        expect(b.status).toBe(404);
+        const admin = await (await signIn(ADMIN_EMAIL)).post(path, {});
+        expect(admin.status).toBe(403);
+        expect(await stage()).toBe('NEW');
+      });
+
+      it('cancel changes nothing and ends the card', async () => {
+        const a = await signIn(A_EMAIL);
+        const { card } = await cardFor(a);
+        const cancelled = await a.post(
+          `/api/assistant/actions/${card.actionId}/cancel`,
+          {},
+        );
+        expect(cancelled.status).toBe(200);
+        expect((cancelled.body as Detail).messages.at(-1)).toMatchObject({
+          kind: 'action',
+          text: 'Cancelled. Nothing was changed.',
+        });
+        const late = await a.post(
+          `/api/assistant/actions/${card.actionId}/confirm`,
+          {},
+        );
+        expect(late.status).toBe(404);
+        expect(await stage()).toBe('NEW');
+      });
+
+      it('refuses the change if the deal moved after the card was shown', async () => {
+        const a = await signIn(A_EMAIL);
+        const { card } = await cardFor(a);
+        await context.prisma.deal.update({
+          where: { id: dealId },
+          data: { version: { increment: 1 } },
+        });
+        const confirmed = await a.post(
+          `/api/assistant/actions/${card.actionId}/confirm`,
+          {},
+        );
+        expect(confirmed.status).toBe(200);
+        expect(
+          (confirmed.body as Detail).messages.at(-1)?.action,
+        ).toMatchObject({ ok: false });
+        expect(await stage()).toBe('NEW');
+      });
+
+      it('a malformed or unknown action id is refused', async () => {
+        const a = await signIn(A_EMAIL);
+        expect(
+          (await a.post('/api/assistant/actions/nope/confirm', {})).status,
+        ).toBe(400);
+        const unknown = await a.post(
+          '/api/assistant/actions/7d3f3c2e-9b1a-4c55-8f6e-2a4b5c6d7e8f/confirm',
+          {},
+        );
+        expect(unknown.status).toBe(404);
+      });
     });
   });
 
