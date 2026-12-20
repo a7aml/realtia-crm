@@ -420,3 +420,13 @@ Portal routes under `/api/privacy` (clients and owners), admin routes under `/ap
 | `PRIVACY_NOT_AN_ERASURE` | 409 | Only erasure requests are approved or refused | — |
 | `PRIVACY_FILE_NOT_READY` | 409 | The copy is still being built (or failed) | Try again in a minute; ask again if it failed. |
 | `PRIVACY_FILE_EXPIRED` | 410 | The copy was deleted 7 days after it was ready | Ask for a new copy. |
+
+## AI service (`apps/ai/app/errors.py`)
+
+Internal only: returned by `apps/ai` to the API, never to a browser. It also uses `COMMON_VALIDATION_FAILED`, `COMMON_UNAUTHORIZED`, `COMMON_NOT_FOUND`, `COMMON_PAYLOAD_TOO_LARGE` and `COMMON_INTERNAL_ERROR` as above.
+
+| Code | Status | Meaning | Likely cause / fix |
+|---|---|---|---|
+| `AI_PROVIDER_TIMEOUT` | 504 | OpenAI did not answer in `OPENAI_TIMEOUT_SECONDS` | Provider slow or down. The turn fails; the agent tries again. |
+| `AI_PROVIDER_ERROR` | 502 | OpenAI refused or failed the call | Rate limit, outage, bad key or model id, or a tool schema OpenAI rejects (strict mode). The `warn` log "Provider call failed" has the status. |
+| `AI_INVALID_OUTPUT` | 502 | The model's answer was refused | Unknown tool, arguments not a JSON object, more than one call, or an empty reply. The `warn` log "Model output refused" has the reason. |

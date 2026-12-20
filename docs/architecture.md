@@ -9,7 +9,7 @@ Current state of the system. Update this file in the same PR as any change to se
 | Web | `apps/web` | Next.js 16 (App Router) | Vercel | Scaffolded |
 | API | `apps/api` | NestJS 12 (Express) | Railway | Scaffolded |
 | Worker | `apps/api/src/worker.ts` | NestJS, BullMQ | Railway | `media` queue: deletes Cloudinary assets |
-| AI | `apps/ai` | FastAPI | — | Not started |
+| AI | `apps/ai` | FastAPI (Python 3.12) | Railway, private network only | Skeleton: `POST /v1/turns` proposes reply text or one tool call (ADR 0011); not called by the API yet |
 | Database | `apps/api/prisma` | PostgreSQL 17 | Neon (local: Docker) | Schema, migrations and seed in place |
 | Redis | — | Redis 7.4 | Railway (local: Docker) | Rate limits, sign-in lockout, cache, BullMQ queues |
 | File storage | — | Cloudinary | Cloudinary | Listing photos (private originals, signed delivery URLs) |
@@ -63,6 +63,15 @@ Auth design and the production client-IP requirement: [adr/0005-authentication.m
 - `src/modules/audit/` — `AuditService.record()`: one `audit_logs` row per admin write, with before/after snapshots that never contain secrets. `AuditContext.source` (`USER` by default, `AI_ASSISTANT` for actions the assistant takes for an agent) is stored in `audit_logs.source` (ADR 0011).
 - Forced password change: users with `mustChangePassword` reach only `GET /auth/me` and `POST /auth/change-password` (`@AllowedDuringPasswordChange()`).
 - `scripts/create-admin.ts` — `npm run admin:create`.
+
+## What exists in the AI service (`apps/ai`)
+
+- `app/config.py` — typed settings from env; refuses to start when invalid (names only in the error, never values).
+- `app/security.py` — `X-Service-Token` check (constant time) on every `/v1` route; `/health` is open.
+- `app/middleware.py` — request id (the API's `X-Request-Id`, or a new one), 256 KB body limit, one JSON log line per request (`app/log_config.py`). Conversation text and tool arguments are never logged.
+- `app/turns/` — the turn contract (pydantic, unknown fields refused), the standing instructions, and `TurnService`: the model's answer is accepted only as a reply or one call to a tool offered in that request, with a JSON-object argument.
+- `app/providers/` — `LlmProvider` interface and the OpenAI adapter (Responses API, strict function tools, one call at a time, `store: false`, timeout from env).
+- `evals/` — sample commands with the expected first step, and a live runner (`python -m evals.run`).
 
 ## What exists in the web app
 

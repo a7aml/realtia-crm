@@ -17,7 +17,7 @@ coverage/
 # Generated
 apps/api/src/generated/
 
-# Python (apps/ai, later)
+# Python (apps/ai)
 __pycache__/
 *.py[cod]
 .venv/

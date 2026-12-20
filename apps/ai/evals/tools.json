@@ -1,0 +1,84 @@
+[
+  {
+    "name": "get_my_day",
+    "description": "Today's viewings and the open tasks due today or overdue, for the signed-in agent.",
+    "parameters": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}
+  },
+  {
+    "name": "find_records",
+    "description": "Search the agent's own clients, listings and deals by name. Use it before any action that needs a record.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "query": {"type": "string", "description": "A name, or part of one"},
+        "record_type": {"type": "string", "enum": ["client", "property", "deal", "any"]}
+      },
+      "required": ["query", "record_type"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "book_viewing",
+    "description": "Book a viewing for one of the agent's clients at a listing.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "client_id": {"type": "string"},
+        "property_id": {"type": "string"},
+        "start_local": {"type": "string", "description": "YYYY-MM-DDTHH:MM, agency time"},
+        "duration_minutes": {"type": ["integer", "null"]},
+        "notes": {"type": ["string", "null"]}
+      },
+      "required": ["client_id", "property_id", "start_local", "duration_minutes", "notes"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "create_task",
+    "description": "Create a task for the agent, optionally linked to one of their records.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "title": {"type": "string"},
+        "due_local": {"type": ["string", "null"], "description": "YYYY-MM-DDTHH:MM, agency time"},
+        "priority": {"type": ["string", "null"], "enum": ["LOW", "MEDIUM", "HIGH", null]},
+        "record_type": {"type": ["string", "null"], "enum": ["client", "owner", "property", "deal", null]},
+        "record_id": {"type": ["string", "null"]}
+      },
+      "required": ["title", "due_local", "priority", "record_type", "record_id"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "log_note",
+    "description": "Log a note on one of the agent's clients, owners, listings or deals.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "record_type": {"type": "string", "enum": ["client", "owner", "property", "deal"]},
+        "record_id": {"type": "string"},
+        "body": {"type": "string"}
+      },
+      "required": ["record_type", "record_id", "body"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "change_deal_stage",
+    "description": "Move one of the agent's deals to another stage. The agent confirms before it runs.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "deal_id": {"type": "string"},
+        "to_stage": {"type": "string", "enum": ["NEW", "VIEWING", "OFFER", "NEGOTIATION", "CONTRACT", "LOST"]},
+        "note": {"type": ["string", "null"]},
+        "lost_reason": {
+          "type": ["string", "null"],
+          "enum": ["PRICE", "CHOSE_OTHER_PROPERTY", "FINANCING", "UNRESPONSIVE", "OWNER_WITHDREW", "PROPERTY_UNAVAILABLE", "OTHER", null]
+        }
+      },
+      "required": ["deal_id", "to_stage", "note", "lost_reason"],
+      "additionalProperties": false
+    }
+  }
+]

@@ -8,7 +8,7 @@ The AI-powered CRM for real estate.
 | --- | --- |
 | `apps/web` | Next.js 16 (App Router), TypeScript, Tailwind CSS, shadcn/ui |
 | `apps/api` | NestJS 12, Prisma 7, PostgreSQL, pino logging, Socket.io |
-| `apps/ai` | FastAPI AI service (later, not started) |
+| `apps/ai` | FastAPI AI service for the agent assistant (internal; see `apps/ai/README.md`) |
 | `docs/` | Rules, architecture, error catalog, ADRs, runbooks |
 
 Each app is independent: its own `package.json`, lock file and env file. The root `package.json` holds repo tooling only (git hooks, setup).
