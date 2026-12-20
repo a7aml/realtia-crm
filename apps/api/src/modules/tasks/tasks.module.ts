@@ -10,5 +10,7 @@ import { TasksService } from './tasks.service.js';
   imports: [PrismaModule, AccessModule, AuditModule, TasksCoreModule],
   controllers: [TasksController],
   providers: [TasksService],
+  // The AI assistant creates tasks for the agent (ai-assistant.md §2).
+  exports: [TasksService],
 })
 export class TasksModule {}

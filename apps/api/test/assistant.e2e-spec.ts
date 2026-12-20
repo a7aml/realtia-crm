@@ -6,10 +6,15 @@ import {
   type AiTurnResult,
 } from '../src/common/ai/ai.service.js';
 import {
+  AssistantRole,
+  AuditSource,
   ClientStatus,
+  OwnerType,
+  PropertyStatus,
   UserRole,
   UserStatus,
 } from '../src/generated/prisma/client.js';
+import { toLocalDateTime } from '../src/common/time/local-date-time.js';
 import { MESSAGES_PER_MINUTE } from '../src/modules/assistant/assistant.types.js';
 import { AssistantTurnRunner } from '../src/modules/assistant/turn/assistant-turn.runner.js';
 import { testLeadSourceId } from './support/lead-source.js';
@@ -211,6 +216,9 @@ describe('Assistant (e2e)', () => {
       expect(ai.requests[0].tools.map((tool) => tool.name)).toEqual([
         'get_my_day',
         'find_records',
+        'book_viewing',
+        'create_task',
+        'log_note',
       ]);
     });
 
@@ -283,6 +291,217 @@ describe('Assistant (e2e)', () => {
         where: { conversationId: conversation.id },
       });
       expect(steps).toBe(1);
+    });
+  });
+
+  describe('write tools (ai-assistant.md §2)', () => {
+    const ZONE = 'Asia/Singapore';
+    const DAY_MS = 86_400_000;
+    let ownerId: string;
+    let listingId: string;
+    let clientId: string;
+
+    beforeEach(async () => {
+      const owner = await context.prisma.owner.create({
+        data: {
+          type: OwnerType.BOTH,
+          firstName: 'Owen',
+          lastName: 'Lim',
+          phone: '+6590000101',
+          assignedAgentId: agentA.profileId,
+        },
+      });
+      ownerId = owner.id;
+      const listing = await context.prisma.property.create({
+        data: {
+          ownerId,
+          agentId: agentA.profileId,
+          title: 'Bukit Timah condo',
+          listingType: 'SALE',
+          propertyType: 'CONDO',
+          status: PropertyStatus.AVAILABLE,
+          price: '1500000',
+          currency: 'SGD',
+          addressLine: '1 Road',
+          city: 'Singapore',
+          district: 'Bukit Timah',
+          country: 'SG',
+        },
+      });
+      listingId = listing.id;
+      clientId = await clientOf(agentA, 'John');
+    });
+
+    /** A lookup step, so the ids count as seen in the conversation. */
+    const lookupThen = (...steps: AiTurnResult[]): AiTurnResult[] => [
+      call('find_records', { query: 'Tan', record_type: 'any' }),
+      call('find_records', { query: 'Bukit', record_type: 'property' }),
+      call('find_records', { query: 'Lim', record_type: 'owner' }),
+      ...steps,
+    ];
+
+    const tomorrowAt3 = () => {
+      const tomorrow = toLocalDateTime(new Date(Date.now() + DAY_MS), ZONE);
+      return `${tomorrow.slice(0, 10)}T15:00`;
+    };
+
+    async function lastAction(browser: TestBrowser, id: string) {
+      const actions = (await detail(browser, id)).messages.filter(
+        (message) => message.kind === 'action',
+      );
+      return actions.at(-1)?.action;
+    }
+
+    it('books a viewing in agency time, audited as done via the assistant', async () => {
+      const a = await signIn(A_EMAIL);
+      const conversation = await start(
+        a,
+        'Book John at Bukit Timah tomorrow 3pm',
+      );
+      const startLocal = tomorrowAt3();
+      ai.answers = lookupThen(
+        call('book_viewing', {
+          client_id: clientId,
+          property_id: listingId,
+          start_local: startLocal,
+          duration_minutes: null,
+          notes: null,
+        }),
+      );
+      await runTurn(conversation.id, agentA.userId);
+
+      expect(await lastAction(a, conversation.id)).toEqual({
+        tool: 'book_viewing',
+        ok: true,
+        error: null,
+      });
+      const viewing = await context.prisma.viewing.findFirstOrThrow({
+        where: { clientId },
+      });
+      expect(toLocalDateTime(viewing.scheduledAt, ZONE)).toBe(startLocal);
+      expect(viewing.durationMinutes).toBe(30);
+      const audit = await context.prisma.auditLog.findFirstOrThrow({
+        where: { action: 'viewing.created', entityId: viewing.id },
+      });
+      expect(audit).toMatchObject({
+        actorId: agentA.userId,
+        source: AuditSource.AI_ASSISTANT,
+        requestId: 'req-e2e',
+      });
+    });
+
+    it("leaves the module's refusals to the module: overlaps and past times", async () => {
+      const a = await signIn(A_EMAIL);
+      const conversation = await start(a, 'Book twice');
+      const book = (startLocal: string) =>
+        call('book_viewing', {
+          client_id: clientId,
+          property_id: listingId,
+          start_local: startLocal,
+          duration_minutes: 60,
+          notes: null,
+        });
+      ai.answers = lookupThen(
+        book(tomorrowAt3()),
+        book(tomorrowAt3()),
+        book('2020-01-01T10:00'),
+      );
+      await runTurn(conversation.id, agentA.userId);
+      const actions = (await detail(a, conversation.id)).messages
+        .filter((message) => message.kind === 'action')
+        .slice(-3)
+        .map((message) => message.action?.ok);
+      expect(actions).toEqual([true, false, false]);
+      expect(await context.prisma.viewing.count()).toBe(1);
+    });
+
+    it("cannot act on another agent's record even if its id was seen", async () => {
+      const othersClient = await clientOf(agentB, 'Zara');
+      const a = await signIn(A_EMAIL);
+      const conversation = await start(a, 'Book Zara');
+      // As if a tool had returned the id: the module still checks access.
+      await context.prisma.assistantMessage.create({
+        data: {
+          conversationId: conversation.id,
+          role: AssistantRole.TOOL,
+          toolCallId: 'planted',
+          toolResult: {},
+          referencedIds: [othersClient],
+        },
+      });
+      ai.answers = lookupThen(
+        call('book_viewing', {
+          client_id: othersClient,
+          property_id: listingId,
+          start_local: tomorrowAt3(),
+          duration_minutes: null,
+          notes: null,
+        }),
+      );
+      await runTurn(conversation.id, agentA.userId);
+      expect((await lastAction(a, conversation.id))?.ok).toBe(false);
+      expect(await context.prisma.viewing.count()).toBe(0);
+    });
+
+    it('creates a linked task and logs a note on an owner', async () => {
+      const a = await signIn(A_EMAIL);
+      const conversation = await start(a, 'Task and note');
+      ai.answers = lookupThen(
+        call('create_task', {
+          title: 'Call John about financing',
+          due_local: tomorrowAt3(),
+          priority: 'HIGH',
+          record_type: 'client',
+          record_id: clientId,
+        }),
+        call('log_note', {
+          record_type: 'owner',
+          record_id: ownerId,
+          body: 'Will lower the price by 5%',
+        }),
+      );
+      await runTurn(conversation.id, agentA.userId);
+
+      const task = await context.prisma.task.findFirstOrThrow();
+      expect(task).toMatchObject({
+        title: 'Call John about financing',
+        priority: 'HIGH',
+        clientId,
+        assignedToId: agentA.userId,
+      });
+      const note = await context.prisma.activity.findFirstOrThrow();
+      expect(note).toMatchObject({ type: 'NOTE', ownerId });
+      const sources = await context.prisma.auditLog.findMany({
+        where: { action: { in: ['task.created', 'activity.created'] } },
+        select: { source: true },
+      });
+      expect(sources).toEqual([
+        { source: AuditSource.AI_ASSISTANT },
+        { source: AuditSource.AI_ASSISTANT },
+      ]);
+    });
+
+    it('refuses a half link and an impossible date', async () => {
+      const a = await signIn(A_EMAIL);
+      const conversation = await start(a, 'Bad task');
+      ai.answers = lookupThen(
+        call('create_task', {
+          title: 'x',
+          due_local: null,
+          priority: null,
+          record_type: 'client',
+          record_id: null,
+        }),
+        call('create_task', {
+          title: 'x',
+          due_local: '2026-02-30T10:00',
+          priority: null,
+          record_type: null,
+          record_id: null,
+        }),
+      );
+      await runTurn(conversation.id, agentA.userId);
+      expect(await context.prisma.task.count()).toBe(0);
     });
   });
 

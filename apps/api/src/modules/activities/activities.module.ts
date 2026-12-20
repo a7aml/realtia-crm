@@ -10,5 +10,7 @@ import { ActivitiesService } from './activities.service.js';
   imports: [PrismaModule, AccessModule, AuditModule],
   controllers: [ActivitiesController],
   providers: [ActivitiesService, ActivitiesRepository],
+  // The AI assistant logs notes for the agent (ai-assistant.md §2).
+  exports: [ActivitiesService],
 })
 export class ActivitiesModule {}
