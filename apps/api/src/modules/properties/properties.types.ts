@@ -10,7 +10,7 @@ import type { RecordScope } from '../access/record-scope.js';
 export const MAX_PHOTOS_PER_PROPERTY = 20;
 
 /** Seed photos are static files in the web app, never in Cloudinary. */
-export const DEMO_STORAGE_PREFIX = 'demo/';
+export { DEMO_STORAGE_PREFIX } from '../../common/storage/storage.constants.js';
 
 export type PropertySort = 'createdAt' | 'price';
 

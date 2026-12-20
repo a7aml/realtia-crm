@@ -4,7 +4,9 @@ import { type UploadApiResponse, v2 as cloudinary } from 'cloudinary';
 import { AppConfigService } from '../../config/app-config.service.js';
 import {
   ALLOWED_IMAGE_FORMATS,
+  demoFilePath,
   type DocumentFormat,
+  isDemoStorageKey,
   STORAGE_FOLDER_PATTERN,
   STORAGE_REQUEST_TIMEOUT_MS,
   UPLOAD_SIGNATURE_TTL_SECONDS,
@@ -199,6 +201,8 @@ export class CloudinaryStorageAdapter extends StorageService {
   }
 
   privateDocumentUrl(storageKey: string, ttlSeconds: number): string {
+    // A seed document: a static sample file served by the web app.
+    if (isDemoStorageKey(storageKey)) return demoFilePath(storageKey);
     return cloudinary.utils.private_download_url(storageKey, '', {
       resource_type: DOCUMENT_RESOURCE_TYPE,
       type: DELIVERY_TYPE,
@@ -208,6 +212,8 @@ export class CloudinaryStorageAdapter extends StorageService {
   }
 
   async deletePrivateDocument(storageKey: string): Promise<void> {
+    // Seed files are not in Cloudinary: nothing to remove.
+    if (isDemoStorageKey(storageKey)) return;
     const response = (await cloudinary.uploader.destroy(storageKey, {
       type: DELIVERY_TYPE,
       resource_type: DOCUMENT_RESOURCE_TYPE,

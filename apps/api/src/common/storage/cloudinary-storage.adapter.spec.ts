@@ -6,7 +6,10 @@ import { StorageErrorCode } from './storage.errors.js';
 vi.mock('cloudinary', () => ({
   v2: {
     config: vi.fn(),
-    utils: { api_sign_request: vi.fn(() => 'signed') },
+    utils: {
+      api_sign_request: vi.fn(() => 'signed'),
+      private_download_url: vi.fn(() => 'https://api.cloudinary.com/download'),
+    },
     api: { resource: vi.fn() },
     uploader: { destroy: vi.fn() },
     url: vi.fn(() => 'https://res.cloudinary.com/demo/image/authenticated/x'),
@@ -155,6 +158,29 @@ describe('CloudinaryStorageAdapter', () => {
       transformation: [
         { width: 800, crop: 'limit', fetch_format: 'auto', quality: 'auto' },
       ],
+    });
+  });
+
+  describe('seed documents (demo/ keys)', () => {
+    it('links to the static sample file instead of Cloudinary', () => {
+      expect(
+        adapter.privateDocumentUrl('demo/documents/d12/identity.pdf', 300),
+      ).toBe('/demo/documents/identity.pdf');
+      expect(cloudinary.utils.private_download_url).not.toHaveBeenCalled();
+    });
+
+    it('never asks Cloudinary to delete them', async () => {
+      await adapter.deletePrivateDocument('demo/documents/d12/identity.pdf');
+      expect(cloudinary.uploader.destroy).not.toHaveBeenCalled();
+    });
+
+    it('still signs a link for a real document', () => {
+      expect(
+        adapter.privateDocumentUrl(
+          'realtia/test/documents/client/c1/x.pdf',
+          300,
+        ),
+      ).toBe('https://api.cloudinary.com/download');
     });
   });
 });
