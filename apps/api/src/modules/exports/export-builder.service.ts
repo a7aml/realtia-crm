@@ -15,6 +15,7 @@ import { NotificationsService } from '../notifications/notifications.service.js'
 import { AppException } from '../../common/exceptions/app.exception.js';
 import { StorageService } from '../../common/storage/storage.service.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { AuditSource } from '../../generated/prisma/client.js';
 import { ReportRowsRepository } from '../reporting/report-rows.repository.js';
 import { ReportingRepository } from '../reporting/reporting.repository.js';
 import { ReportFiltersDto } from '../reports/dto/report-query.dto.js';
@@ -322,6 +323,7 @@ export const AUDIT_LOG_COLUMNS: TableColumn[] = [
   { key: 'recordName', header: 'Record' },
   { key: 'ipAddress', header: 'IP address' },
   { key: 'requestId', header: 'Request id' },
+  { key: 'source', header: 'Source' },
   { key: 'before', header: 'Before' },
   { key: 'after', header: 'After' },
 ];
@@ -341,6 +343,7 @@ export function auditLogCells(entry: AuditEntryDto): Record<string, Cell> {
     recordName: entry.record?.name ?? null,
     ipAddress: entry.ipAddress,
     requestId: entry.requestId,
+    source: entry.source === AuditSource.AI_ASSISTANT ? 'AI assistant' : 'User',
     before: json(entry.before),
     after: json(entry.after),
   };

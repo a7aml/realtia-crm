@@ -1,5 +1,6 @@
 import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
 import { randomUUID } from 'node:crypto';
+import { AuditSource } from '../src/generated/prisma/client.js';
 import {
   DealStage,
   ListingType,
@@ -49,6 +50,7 @@ interface Entry {
   } | null;
   before: Record<string, unknown> | null;
   after: Record<string, unknown> | null;
+  source: AuditSource;
 }
 
 interface Page {
@@ -93,6 +95,7 @@ describe('Audit log (e2e)', () => {
     actorId?: string | null;
     createdAt?: Date;
     after?: Record<string, string>;
+    source?: AuditSource;
   }) =>
     context.prisma.auditLog.create({
       data: {
@@ -102,6 +105,7 @@ describe('Audit log (e2e)', () => {
         actorId: data.actorId === undefined ? adminId : data.actorId,
         createdAt: data.createdAt ?? new Date(),
         changes: { before: null, after: data.after ?? null },
+        source: data.source,
       },
     });
 
@@ -291,6 +295,26 @@ describe('Audit log (e2e)', () => {
         `?actorId=${adminId}&entityType=Client&action=client.created`,
       );
       expect(combined).toHaveLength(0);
+    });
+
+    it('filters by source and shows it on every entry (ai-assistant.md §6)', async () => {
+      await row({ action: 'task.created', entityType: 'Task' });
+      await row({
+        action: 'viewing.created',
+        entityType: 'Viewing',
+        actorId: agent.userId,
+        source: AuditSource.AI_ASSISTANT,
+      });
+
+      const viaAi = await only('?source=AI_ASSISTANT');
+      expect(viaAi.map((entry) => [entry.action, entry.source])).toEqual([
+        ['viewing.created', 'AI_ASSISTANT'],
+      ]);
+      // Still the agent's action: the agent stays the actor.
+      expect(viaAi[0].actor?.id).toBe(agent.userId);
+      const byUser = await only('?source=USER&action=task.created');
+      expect(byUser.map((entry) => entry.source)).toEqual(['USER']);
+      expect((await admin.get(`${LOG}?source=ROBOT`)).status).toBe(400);
     });
 
     it('pages newest first without gaps or repeats, even within one instant', async () => {

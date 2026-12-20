@@ -1,3 +1,4 @@
+import { AuditSource } from '../../generated/prisma/client.js';
 import type { AuditRepository } from './audit.repository.js';
 import { AuditService } from './audit.service.js';
 
@@ -39,5 +40,26 @@ describe('AuditService', () => {
         after: { email: 'a@example.com' },
       },
     });
+  });
+
+  it('records the user as the source unless one is given', async () => {
+    const repository = { create: vi.fn() };
+    const service = new AuditService(repository as unknown as AuditRepository);
+    const entry = {
+      action: 'task.created',
+      entityType: 'Task',
+      entityId: 't1',
+    };
+
+    await service.record(CONTEXT, entry);
+    await service.record(
+      { ...CONTEXT, source: AuditSource.AI_ASSISTANT },
+      entry,
+    );
+
+    const sources = repository.create.mock.calls.map(
+      ([row]) => (row as { source: AuditSource }).source,
+    );
+    expect(sources).toEqual([AuditSource.USER, AuditSource.AI_ASSISTANT]);
   });
 });

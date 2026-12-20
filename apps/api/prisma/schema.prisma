@@ -911,17 +911,24 @@ model Notification {
   @@map("notifications")
 }
 
+enum AuditSource {
+  USER
+  AI_ASSISTANT
+}
+
 model AuditLog {
-  id         String   @id @default(uuid(7)) @db.Uuid
-  actorId    String?  @db.Uuid
-  action     String   @db.VarChar(100)
-  entityType String   @db.VarChar(50)
+  id         String      @id @default(uuid(7)) @db.Uuid
+  actorId    String?     @db.Uuid
+  action     String      @db.VarChar(100)
+  entityType String      @db.VarChar(50)
   // Null only for a failed sign-in with an unknown email (audit-log.md §2).
-  entityId   String?  @db.Uuid
+  entityId   String?     @db.Uuid
   changes    Json?
-  ipAddress  String?  @db.VarChar(45)
-  requestId  String?  @db.VarChar(64)
-  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  ipAddress  String?     @db.VarChar(45)
+  requestId  String?     @db.VarChar(64)
+  // Who acted for the actor: the user, or the AI assistant (ai-assistant.md §6).
+  source     AuditSource @default(USER)
+  createdAt  DateTime    @default(now()) @db.Timestamptz(6)
 
   actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
 

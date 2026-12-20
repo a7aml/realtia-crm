@@ -1,11 +1,14 @@
 import { createParamDecorator, type ExecutionContext } from '@nestjs/common';
 import type { Request } from 'express';
+import type { AuditSource } from '../../generated/prisma/client.js';
 
 /** Who did what, from where: attached to audit log entries. */
 export interface RequestContext {
   actorId: string;
   requestId: string | null;
   ipAddress: string | null;
+  /** Who acted for the actor; unset means the user themselves. */
+  source?: AuditSource;
 }
 
 /**

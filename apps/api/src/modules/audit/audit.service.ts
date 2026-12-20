@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { AuditSource } from '../../generated/prisma/client.js';
 import type { AuditContext } from '../../common/auth/request-context.decorator.js';
 import type { DbClient } from '../../prisma/transaction-runner.js';
 import { AuditRepository } from './audit.repository.js';
@@ -56,6 +57,7 @@ export class AuditService {
         actorId: context.actorId,
         requestId: context.requestId,
         ipAddress: context.ipAddress,
+        source: context.source ?? AuditSource.USER,
         action: entry.action,
         entityType: entry.entityType,
         entityId: entry.entityId,

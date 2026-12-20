@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  IsEnum,
   IsIn,
   IsInt,
   IsOptional,
@@ -11,6 +12,7 @@ import {
   Min,
   ValidateIf,
 } from 'class-validator';
+import { AuditSource } from '../../../generated/prisma/client.js';
 import type { PeriodPreset } from '../../../common/time/agency-period.js';
 import { REPORT_PERIODS } from '../../reports/dto/report-query.dto.js';
 import { SYSTEM_ACTOR } from '../audit-log.repository.js';
@@ -86,6 +88,14 @@ export class AuditLogFiltersDto {
   @IsOptional()
   @IsUUID()
   entityId?: string;
+
+  @ApiPropertyOptional({
+    enum: AuditSource,
+    description: 'By the user, or via the AI assistant',
+  })
+  @IsOptional()
+  @IsEnum(AuditSource)
+  source?: AuditSource;
 }
 
 export class AuditLogQueryDto extends AuditLogFiltersDto {
@@ -143,6 +153,7 @@ export class AuditEntryDto {
   > | null;
   @ApiProperty({ type: String, nullable: true }) ipAddress!: string | null;
   @ApiProperty({ type: String, nullable: true }) requestId!: string | null;
+  @ApiProperty({ enum: AuditSource }) source!: AuditSource;
 }
 
 export class AuditLogPageDto {

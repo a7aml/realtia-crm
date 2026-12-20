@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '../../generated/prisma/client.js';
+import { type AuditSource, Prisma } from '../../generated/prisma/client.js';
 import type { DateRange } from '../../common/time/agency-period.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
@@ -12,6 +12,8 @@ export interface AuditFilter {
   action: string | null;
   /** One record, or a deal with its offers, contract and commission. */
   entityIds: string[] | null;
+  /** By the user, or via the AI assistant (ai-assistant.md §6). */
+  source: AuditSource | null;
 }
 
 export interface AuditRow {
@@ -27,6 +29,7 @@ export interface AuditRow {
   changes: unknown;
   ipAddress: string | null;
   requestId: string | null;
+  source: AuditSource;
 }
 
 export interface RecordName {
@@ -136,7 +139,7 @@ export class AuditLogRepository {
       SELECT a.id, a."createdAt", a."actorId", u."firstName" AS "actorFirstName",
              u."lastName" AS "actorLastName", u.role::text AS "actorRole",
              a.action, a."entityType", a."entityId", a.changes,
-             a."ipAddress", a."requestId"
+             a."ipAddress", a."requestId", a.source::text AS source
       FROM audit_logs a LEFT JOIN users u ON u.id = a."actorId"
       WHERE ${this.where(filter)} ${cursor}
       ORDER BY a."createdAt" DESC, a.id DESC
@@ -219,6 +222,9 @@ export class AuditLogRepository {
       parts.push(Prisma.sql`a."entityType" = ${filter.entityType}`);
     }
     if (filter.action) parts.push(Prisma.sql`a.action = ${filter.action}`);
+    if (filter.source) {
+      parts.push(Prisma.sql`a.source = ${filter.source}::"AuditSource"`);
+    }
     if (filter.entityIds) {
       parts.push(Prisma.sql`a."entityId" = ANY(${uuids(filter.entityIds)})`);
     }

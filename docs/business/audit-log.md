@@ -27,7 +27,7 @@ Status: rules approved by the owner (2026-11-30). Open questions answered with t
 
 - **Columns:** time (agency time zone), actor (name and role, or "System"), action (readable label, e.g. "Deal stage changed"), record (type and name, a link when the record still exists), IP address.
 - **Row detail** (side sheet): before and after values side by side, changed fields highlighted, request id, full time stamp.
-- **Filters:** period (as on reports: this month, last month, this quarter, this year, custom, plus **all time**), actor (any user, or System), entity type, action, and a specific record (opened from a record page).
+- **Filters:** period (as on reports: this month, last month, this quarter, this year, custom, plus **all time**), actor (any user, or System), entity type, action, source (by user, or via AI assistant: ai-assistant.md §6), and a specific record (opened from a record page).
 - **Order:** newest first. Cursor pagination, 50 rows per page (the table only grows).
 - **Empty, loading and error states** as in design_rules.md.
 

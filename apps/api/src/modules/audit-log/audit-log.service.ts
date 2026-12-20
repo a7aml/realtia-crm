@@ -72,6 +72,7 @@ export class AuditLogService {
       // A deal's history also lists its offers, contract and commission.
       entityType: deal ? null : (filters.entityType ?? null),
       action: filters.action ?? null,
+      source: filters.source ?? null,
       entityIds: deal
         ? await this.logs.dealFamily(filters.entityId!)
         : filters.entityId
@@ -124,5 +125,6 @@ export function toEntry(
     after: objectOrNull(changes?.after),
     ipAddress: row.ipAddress,
     requestId: row.requestId,
+    source: row.source,
   };
 }

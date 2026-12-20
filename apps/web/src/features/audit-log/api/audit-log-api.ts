@@ -13,6 +13,7 @@ export function auditFilterParams(
   if (filters.actorId !== "all") params.actorId = filters.actorId;
   if (filters.entityType !== "all") params.entityType = filters.entityType;
   if (filters.action !== "all") params.action = filters.action;
+  if (filters.source !== "all") params.source = filters.source;
   if (filters.entityId) params.entityId = filters.entityId;
   return params;
 }

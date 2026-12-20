@@ -35,11 +35,13 @@ import {
 import { ACTION_LABELS, actionLabel, entityLabel, recordHref } from "../labels";
 import {
   AUDIT_ENTITY_TYPES,
+  AUDIT_SOURCES,
   type AuditEntry,
   type AuditFilters,
   type AuditPeriod,
 } from "../types";
 import { EntrySheet } from "./entry-sheet";
+import { SourceBadge } from "./source-badge";
 
 const PERIODS: { value: AuditPeriod; label: string }[] = [
   { value: "this-month", label: "This month" },
@@ -65,6 +67,12 @@ const ACTION_ITEMS = [
     .sort((a, b) => a.label.localeCompare(b.label)),
 ];
 
+const SOURCE_ITEMS = [
+  { value: "all", label: "All sources" },
+  { value: "USER", label: "By user" },
+  { value: "AI_ASSISTANT", label: "Via AI assistant" },
+];
+
 /** Filters from the URL, so a record's History link opens ready to read. */
 function filtersFrom(params: URLSearchParams): AuditFilters {
   const period = params.get("period");
@@ -77,6 +85,8 @@ function filtersFrom(params: URLSearchParams): AuditFilters {
     actorId: params.get("actorId") ?? "all",
     entityType: params.get("entityType") ?? "all",
     action: params.get("action") ?? "all",
+    source:
+      AUDIT_SOURCES.find((item) => item === params.get("source")) ?? "all",
     entityId: params.get("entityId") ?? "",
     entityName: params.get("name") ?? "",
   };
@@ -207,6 +217,14 @@ function FiltersBar({
         value={value.action}
         onChange={(action) => onChange({ ...value, action })}
       />
+      <FilterSelect
+        id="audit-source"
+        label="Source"
+        className="w-44"
+        items={SOURCE_ITEMS}
+        value={value.source}
+        onChange={(source) => onChange({ ...value, source })}
+      />
     </div>
   );
 }
@@ -318,6 +336,7 @@ export function AuditLogView() {
                           {entry.actor.role.charAt(0) +
                             entry.actor.role.slice(1).toLowerCase()}
                         </span>
+                        <SourceBadge source={entry.source} />
                       </div>
                     ) : (
                       <span className="text-muted-foreground">System</span>

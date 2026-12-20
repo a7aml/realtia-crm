@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/sheet";
 import { actionLabel, entityLabel } from "../labels";
 import type { AuditEntry } from "../types";
+import { SourceBadge } from "./source-badge";
 
 const STAMP = new Intl.DateTimeFormat("en-SG", {
   dateStyle: "medium",
@@ -109,6 +110,14 @@ export function EntrySheet({
                   {entry.record?.name ? `: ${entry.record.name}` : ""}
                   {entry.record && !entry.record.exists ? " (deleted)" : ""}
                 </dd>
+                {entry.source === "AI_ASSISTANT" && (
+                  <>
+                    <dt className="text-muted-foreground">Source</dt>
+                    <dd>
+                      <SourceBadge source={entry.source} />
+                    </dd>
+                  </>
+                )}
                 <dt className="text-muted-foreground">Action code</dt>
                 <dd className="font-mono text-xs break-all">{entry.action}</dd>
                 <dt className="text-muted-foreground">IP address</dt>

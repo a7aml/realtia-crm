@@ -23,6 +23,10 @@ export type AuditEntityType = (typeof AUDIT_ENTITY_TYPES)[number];
 
 export type AuditPeriod = PeriodPreset | "all-time";
 
+/** By the user, or via the AI assistant for them (ai-assistant.md §6). */
+export const AUDIT_SOURCES = ["USER", "AI_ASSISTANT"] as const;
+export type AuditSource = (typeof AUDIT_SOURCES)[number];
+
 export interface AuditFilters {
   period: AuditPeriod;
   from: string;
@@ -33,6 +37,8 @@ export interface AuditFilters {
   entityType: string;
   /** An action code, or "all". */
   action: string;
+  /** An AuditSource, or "all". */
+  source: string;
   /** One record's history (from a History link), or "". */
   entityId: string;
   /** That record's name, for the "History of" line. */
@@ -55,6 +61,7 @@ export interface AuditEntry {
   after: Record<string, unknown> | null;
   ipAddress: string | null;
   requestId: string | null;
+  source: AuditSource;
 }
 
 export interface AuditPage {
