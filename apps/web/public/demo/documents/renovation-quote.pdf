@@ -1,0 +1,60 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+6 0 obj
+<< /Length 391 >>
+stream
+BT
+/F2 22 Tf
+56 770 Td
+(Renovation quotation) Tj
+ET
+BT
+/F1 11 Tf
+0.75 0.1 0.1 rg
+56 745 Td
+(SAMPLE - Realtia demo data. Not a real document.) Tj
+ET
+0.6 G
+56 730 m 539 730 l S
+BT
+/F1 12 Tf
+0 g
+56 700 Td
+18 TL
+(Contractor: Example Interiors) Tj T*
+(Scope: kitchen and two bathrooms) Tj T*
+(Quoted amount: S$38,500) Tj T*
+(Valid for 30 days) Tj T*
+() Tj T*
+(For the buyer's budgeting.) Tj T*
+ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000000321 00000 n 
+0000000396 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+838
+%%EOF
