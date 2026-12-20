@@ -6,12 +6,12 @@
   },
   {
     "name": "find_records",
-    "description": "Search the agent's own clients, listings and deals by name. Use it before any action that needs a record.",
+    "description": "Search the agent's own clients, owners, listings and deals by name. Use it before any action that needs a record.",
     "parameters": {
       "type": "object",
       "properties": {
         "query": {"type": "string", "description": "A name, or part of one"},
-        "record_type": {"type": "string", "enum": ["client", "property", "deal", "any"]}
+        "record_type": {"type": "string", "enum": ["client", "owner", "property", "deal", "any"]}
       },
       "required": ["query", "record_type"],
       "additionalProperties": false

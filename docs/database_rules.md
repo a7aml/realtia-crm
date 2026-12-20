@@ -352,6 +352,12 @@ enum NotificationType {
   SYSTEM
 }
 
+// Who acted for the actor: the user, or the AI assistant (ai-assistant.md §6).
+enum AuditSource {
+  USER
+  AI_ASSISTANT
+}
+
 // ─────────────────────── USERS & AUTH ───────────────────────
 
 model User {
@@ -922,15 +928,16 @@ model Notification {
 }
 
 model AuditLog {
-  id         String   @id @default(uuid(7)) @db.Uuid
-  actorId    String?  @db.Uuid
-  action     String   @db.VarChar(100)
-  entityType String   @db.VarChar(50)
-  entityId   String   @db.Uuid
+  id         String      @id @default(uuid(7)) @db.Uuid
+  actorId    String?     @db.Uuid
+  action     String      @db.VarChar(100)
+  entityType String      @db.VarChar(50)
+  entityId   String      @db.Uuid
   changes    Json?
-  ipAddress  String?  @db.VarChar(45)
-  requestId  String?  @db.VarChar(64)
-  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  ipAddress  String?     @db.VarChar(45)
+  requestId  String?     @db.VarChar(64)
+  source     AuditSource @default(USER)
+  createdAt  DateTime    @default(now()) @db.Timestamptz(6)
 
   actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
 

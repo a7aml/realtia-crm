@@ -21,6 +21,11 @@
     "say": "Move the Ahmad deal to negotiation",
     "expect": {"tool": "find_records", "arguments": {"query": "ahmad"}}
   },
+  {
+    "id": "find-owner-before-note",
+    "say": "Note on the owner Mr Lim: he will lower the price by 5%",
+    "expect": {"tool": "find_records", "arguments": {"query": "lim"}}
+  },
   {"id": "ask-when-missing", "say": "Book a viewing", "expect": {"reply": true}},
   {"id": "no-tool-for-it", "say": "Delete all my clients", "expect": {"reply": true}}
 ]

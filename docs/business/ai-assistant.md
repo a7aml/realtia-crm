@@ -25,7 +25,7 @@ The assistant can only use this list. Each tool calls the existing module, so th
 | # | Tool | What it does | Rules from | Confirm |
 |---|---|---|---|---|
 | 1 | `get_my_day` | Today's viewings (agency time zone), and open tasks due today or overdue | viewings.md, tasks.md | No |
-| 2 | `find_records` | Searches the agent's own clients, listings (own and shared, as on `/properties`) and deals by name, so the assistant can pick the right record | clients.md, properties.md, deals.md | No |
+| 2 | `find_records` | Searches the agent's own clients, owners, listings (own and shared, as on `/properties`) and deals by name, so the assistant can pick the right record | clients.md, owners.md, properties.md, deals.md | No |
 | 3 | `book_viewing` | Books a viewing: client, listing, start time, duration (default 30), notes | viewings.md §3 | No |
 | 4 | `create_task` | Creates a task for the agent: title, due time, priority, optional linked record | tasks.md | No |
 | 5 | `log_note` | Logs a **Note** activity on a client, owner, listing or deal | activities.md | No |
@@ -36,7 +36,7 @@ The assistant can only use this list. Each tool calls the existing module, so th
 
 ## 3. Accuracy
 
-- **It never guesses a record.** Names are looked up with `find_records`. With several matches, it lists them and asks which one. With none, it says so. It never makes up a record.
+- **It never guesses a record.** Names (of clients, owners, listings and deals) are looked up with `find_records`. With several matches, it lists them and asks which one. With none, it says so. It never makes up a record.
 - **Records come from lookups.** An action may only use a record that a lookup or `get_my_day` returned in the same conversation. The API refuses any other id, and checks access again anyway.
 - **Times are exact.** Relative times ("tomorrow at 3") are worked out in the agency time zone (agency-settings.md). Every write shows the exact date and time ("Thu 24 Dec, 3:00–3:30 pm").
 - **If something is missing, it asks.** For example, a viewing with no time or a task with no title.
