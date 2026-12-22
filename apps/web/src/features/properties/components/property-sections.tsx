@@ -18,7 +18,7 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="flex max-w-3xl flex-col gap-4">
+    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-4">
       <h2 id={id} className="text-lg font-semibold">
         {title}
       </h2>

@@ -14,6 +14,7 @@ import {
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { EmptyState, SectionError } from "@/components/data-states";
+import { DetailColumns } from "@/components/layout/detail-columns";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -68,7 +69,7 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="flex max-w-3xl flex-col gap-4">
+    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <h2 id={id} className="text-lg font-semibold">
           {title}
@@ -402,7 +403,7 @@ export function DealDetailView({ id, mode }: { id: string; mode: DealsMode }) {
         aria-label="Loading deal"
       >
         <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-64 w-full max-w-3xl" />
+        <Skeleton className="h-64 w-full" />
       </div>
     );
   }
@@ -450,26 +451,33 @@ export function DealDetailView({ id, mode }: { id: string; mode: DealsMode }) {
           </p>
         )}
       </div>
-      <Section id="summary-heading" title="Summary">
-        <Rows rows={summaryRows(data, mode)} />
-      </Section>
-      <ClientAndListing deal={data} mode={mode} />
-      <Viewings deal={data} />
-      <DealOffers deal={data} />
-      <DealContract deal={data} />
-      <RecordActivities
-        recordType="DEAL"
-        recordId={data.id}
-        recordLabel={data.property.title}
-      />
-      <RecordTasks
-        recordType="DEAL"
-        recordId={data.id}
-        recordLabel={data.property.title}
-        mode={mode}
-      />
-      <RecordDocuments recordType="DEAL" recordId={data.id} mode={mode} />
-      <StageHistory deal={data} />
+      <DetailColumns
+        aside={
+          <>
+            <RecordTasks
+              recordType="DEAL"
+              recordId={data.id}
+              recordLabel={data.property.title}
+              mode={mode}
+            />
+            <Viewings deal={data} />
+            <RecordActivities
+              recordType="DEAL"
+              recordId={data.id}
+              recordLabel={data.property.title}
+            />
+            <RecordDocuments recordType="DEAL" recordId={data.id} mode={mode} />
+          </>
+        }
+      >
+        <Section id="summary-heading" title="Summary">
+          <Rows rows={summaryRows(data, mode)} />
+        </Section>
+        <ClientAndListing deal={data} mode={mode} />
+        <DealOffers deal={data} />
+        <DealContract deal={data} />
+        <StageHistory deal={data} />
+      </DetailColumns>
       {isDealAgent && (
         <DealValueSheet deal={data} open={editing} onOpenChange={setEditing} />
       )}

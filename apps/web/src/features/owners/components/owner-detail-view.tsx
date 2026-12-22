@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { EmptyState, SectionError } from "@/components/data-states";
+import { DetailColumns } from "@/components/layout/detail-columns";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -52,7 +53,7 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="flex max-w-3xl flex-col gap-4">
+    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-4">
       <h2 id={id} className="text-lg font-semibold">
         {title}
       </h2>
@@ -153,8 +154,8 @@ function DetailSkeleton() {
       aria-label="Loading owner"
     >
       <Skeleton className="h-8 w-64" />
-      <Skeleton className="h-64 w-full max-w-3xl" />
-      <Skeleton className="h-32 w-full max-w-3xl" />
+      <Skeleton className="h-64 w-full" />
+      <Skeleton className="h-32 w-full" />
     </div>
   );
 }
@@ -233,21 +234,32 @@ export function OwnerDetailView({ id, mode }: OwnerDetailViewProps) {
           )}
         </div>
       </div>
-      <ContactDetails owner={data} mode={mode} />
-      <PortalLoginPanel kind="owners" recordId={data.id} mode={mode} />
-      <OwnerProperties owner={data} />
-      <RecordActivities
-        recordType="OWNER"
-        recordId={data.id}
-        recordLabel={ownerName(data)}
-      />
-      <RecordTasks
-        recordType="OWNER"
-        recordId={data.id}
-        recordLabel={ownerName(data)}
-        mode={mode}
-      />
-      <RecordDocuments recordType="OWNER" recordId={data.id} mode={mode} />
+      <DetailColumns
+        aside={
+          <>
+            <RecordTasks
+              recordType="OWNER"
+              recordId={data.id}
+              recordLabel={ownerName(data)}
+              mode={mode}
+            />
+            <RecordActivities
+              recordType="OWNER"
+              recordId={data.id}
+              recordLabel={ownerName(data)}
+            />
+            <RecordDocuments
+              recordType="OWNER"
+              recordId={data.id}
+              mode={mode}
+            />
+          </>
+        }
+      >
+        <ContactDetails owner={data} mode={mode} />
+        <PortalLoginPanel kind="owners" recordId={data.id} mode={mode} />
+        <OwnerProperties owner={data} />
+      </DetailColumns>
       {mode === "agent" && (
         <OwnerFormSheet open={editing} onOpenChange={setEditing} owner={data} />
       )}

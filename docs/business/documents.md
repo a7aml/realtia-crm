@@ -53,6 +53,7 @@ Status: rules approved by the owner (2026-11-30). Open questions answered with t
 - An agent's `/documents` page lists the records they own; documents of records they only read (shared listings, deals on their listing) are shown on those records' pages.
 - The daily purge runs at 05:00 agency time: it removes the file from storage, then the row.
 - Downloads of signed contract PDFs through this module are audited too (`document.downloaded`), as Contracts audits every link.
+- **Demo documents** (seed data) are static sample files served by the web app (`apps/web/public/demo/documents`, each marked "SAMPLE"); their storage keys start with `demo/` and are never sent to Cloudinary. The access check before the download link still applies.
 
 ## Answered questions
 

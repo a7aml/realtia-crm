@@ -84,7 +84,7 @@ export function PortalLoginPanel({
   return (
     <section
       aria-labelledby={headingId}
-      className="flex max-w-3xl flex-col gap-3"
+      className="flex min-w-0 flex-col gap-3"
     >
       <h2 id={headingId} className="text-lg font-semibold">
         Portal login

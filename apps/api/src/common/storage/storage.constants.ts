@@ -21,3 +21,24 @@ export const STORAGE_REQUEST_TIMEOUT_MS = 10_000;
 
 /** Folder names are built by our code; this keeps them to safe characters. */
 export const STORAGE_FOLDER_PATTERN = /^[a-z0-9-]+(\/[a-z0-9-]+)*$/;
+
+/**
+ * Seed files (demo photos and documents) are static files in the web app
+ * (apps/web/public/demo), never in the provider. Real keys always start with
+ * the configured folder, so they never match.
+ */
+export const DEMO_STORAGE_PREFIX = 'demo/';
+
+export function isDemoStorageKey(storageKey: string): boolean {
+  return storageKey.startsWith(DEMO_STORAGE_PREFIX);
+}
+
+/**
+ * The web path of a seed document. Keys are unique per row, so many rows
+ * share one sample file: `demo/<folder>/<unique>/<file>` is served as
+ * `/demo/<folder>/<file>`.
+ */
+export function demoFilePath(storageKey: string): string {
+  const parts = storageKey.split('/');
+  return `/${[parts[0], parts[1], parts.at(-1)].join('/')}`;
+}

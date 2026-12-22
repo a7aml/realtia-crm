@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { EmptyState, SectionError } from "@/components/data-states";
+import { DetailColumns } from "@/components/layout/detail-columns";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -50,7 +51,7 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="flex max-w-3xl flex-col gap-4">
+    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <h2 id={id} className="text-lg font-semibold">
           {title}
@@ -244,7 +245,7 @@ export function ClientDetailView({
         aria-label="Loading client"
       >
         <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-64 w-full max-w-3xl" />
+        <Skeleton className="h-64 w-full" />
       </div>
     );
   }
@@ -309,29 +310,40 @@ export function ClientDetailView({
           )}
         </div>
       </div>
-      <Section id="contact-heading" title="Contact">
-        <Rows rows={contactRows} />
-      </Section>
-      <PortalLoginPanel kind="clients" recordId={data.id} mode={mode} />
-      <Preferences client={data} canEdit={canEdit} />
-      <ClientSavedListings clientId={data.id} mode={mode} />
-      <RelatedViewings
-        mode={mode}
-        filter={{ clientId: data.id }}
-        canBook={data.status === "LEAD" || data.status === "ACTIVE"}
-      />
-      <RecordActivities
-        recordType="CLIENT"
-        recordId={data.id}
-        recordLabel={clientName(data)}
-      />
-      <RecordTasks
-        recordType="CLIENT"
-        recordId={data.id}
-        recordLabel={clientName(data)}
-        mode={mode}
-      />
-      <RecordDocuments recordType="CLIENT" recordId={data.id} mode={mode} />
+      <DetailColumns
+        aside={
+          <>
+            <RecordTasks
+              recordType="CLIENT"
+              recordId={data.id}
+              recordLabel={clientName(data)}
+              mode={mode}
+            />
+            <RelatedViewings
+              mode={mode}
+              filter={{ clientId: data.id }}
+              canBook={data.status === "LEAD" || data.status === "ACTIVE"}
+            />
+            <RecordActivities
+              recordType="CLIENT"
+              recordId={data.id}
+              recordLabel={clientName(data)}
+            />
+            <RecordDocuments
+              recordType="CLIENT"
+              recordId={data.id}
+              mode={mode}
+            />
+          </>
+        }
+      >
+        <Section id="contact-heading" title="Contact">
+          <Rows rows={contactRows} />
+        </Section>
+        <PortalLoginPanel kind="clients" recordId={data.id} mode={mode} />
+        <Preferences client={data} canEdit={canEdit} />
+        <ClientSavedListings clientId={data.id} mode={mode} />
+      </DetailColumns>
       {canEdit && (
         <ClientFormSheet
           open={editing}

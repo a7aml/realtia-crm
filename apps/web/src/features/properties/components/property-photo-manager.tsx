@@ -168,7 +168,7 @@ export function PropertyPhotoManager({
   return (
     <section
       aria-labelledby="photos-heading"
-      className="flex max-w-3xl flex-col gap-4"
+      className="flex min-w-0 flex-col gap-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col gap-1">

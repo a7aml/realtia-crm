@@ -129,7 +129,7 @@ export function DealOffers({ deal }: { deal: DealDetail }) {
   return (
     <section
       aria-labelledby="offers-heading"
-      className="flex max-w-3xl flex-col gap-4"
+      className="flex min-w-0 flex-col gap-4"
     >
       <div className="flex items-center justify-between gap-3">
         <h2 id="offers-heading" className="text-lg font-semibold">

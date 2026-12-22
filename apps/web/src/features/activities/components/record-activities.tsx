@@ -94,7 +94,7 @@ export function RecordActivities({
   return (
     <section
       aria-labelledby={headingId}
-      className="flex max-w-3xl flex-col gap-4"
+      className="flex min-w-0 flex-col gap-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id={headingId} className="text-lg font-semibold">

@@ -124,7 +124,8 @@ Apply rule #6 when nesting.
 ## 4. Layout
 
 - App shell: **sidebar navigation** (collapsible) + top bar (search, notifications, user menu) + content area.
-- Content max width for forms/details ~`960px`; tables and boards can use full width.
+- Content max width for forms ~`960px`; tables and boards can use full width.
+- Record detail pages (deal, property, client, owner, agent) use the full content width with two columns (`DetailColumns`): the record's own details in the main column, its related work (tasks, viewings, activity, documents) in a ~`384px` side column. Below the `xl` breakpoint they stack into one column.
 - Page structure: **page title + short description (optional) + primary action on the right**, then content.
 - Use a 12-column grid or simple flex/grid layouts; columns in a row end at the same height.
 - Breakpoints: mobile first. Agent screens must work on tablet; client/owner portals must work well on phones.
