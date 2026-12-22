@@ -17,7 +17,7 @@
       "properties": {
         "query": {
           "type": "string",
-          "description": "A name, or part of one"
+          "description": "A name the agent said, or part of one (at least 2 characters). Never empty."
         },
         "record_type": {
           "type": "string",

@@ -66,8 +66,13 @@ def test_maps_the_conversation_to_input_items() -> None:
     ]
 
 
+def text_item(text: str) -> SimpleNamespace:
+    part = SimpleNamespace(type="output_text", text=text)
+    return SimpleNamespace(type="message", content=[part])
+
+
 def test_sends_strict_tools_one_call_at_a_time_and_stores_nothing() -> None:
-    responses = FakeResponses(SimpleNamespace(output=[], output_text="Hi"))
+    responses = FakeResponses(SimpleNamespace(output=[text_item("Hi")]))
     output = run(provider_with(responses))
     assert output.text == "Hi"
     assert responses.request["store"] is False
@@ -80,12 +85,17 @@ def test_reads_function_calls() -> None:
     call = SimpleNamespace(
         type="function_call", call_id="c1", name="get_my_day", arguments="{}"
     )
-    message = SimpleNamespace(type="message")
-    responses = FakeResponses(SimpleNamespace(output=[message, call], output_text=""))
+    message = SimpleNamespace(type="message", content=[])
+    responses = FakeResponses(SimpleNamespace(output=[message, call]))
     output = run(provider_with(responses))
     assert [(c.id, c.name, c.arguments_json) for c in output.calls] == [
         ("c1", "get_my_day", "{}")
     ]
+
+
+def test_keeps_separate_text_items_as_paragraphs() -> None:
+    output = SimpleNamespace(output=[text_item("Done. "), text_item(" Anything else?")])
+    assert run(provider_with(FakeResponses(output))).text == "Done.\n\nAnything else?"
 
 
 REQUEST = httpx.Request("POST", "https://api.openai.com/v1/responses")

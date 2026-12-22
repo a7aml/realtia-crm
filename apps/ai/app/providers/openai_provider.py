@@ -78,7 +78,16 @@ def to_output(response: Any) -> ModelOutput:
         for item in response.output
         if getattr(item, "type", None) == "function_call"
     ]
-    return ModelOutput(text=response.output_text or "", calls=calls)
+    # Each message item is a paragraph. The SDK's output_text joins them with
+    # nothing in between ("titled?What title").
+    texts = [
+        part.text
+        for item in response.output
+        if getattr(item, "type", None) == "message"
+        for part in getattr(item, "content", [])
+        if getattr(part, "type", None) == "output_text" and part.text.strip()
+    ]
+    return ModelOutput(text="\n\n".join(text.strip() for text in texts), calls=calls)
 
 
 class OpenAiProvider:

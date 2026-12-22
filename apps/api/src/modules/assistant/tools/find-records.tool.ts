@@ -42,7 +42,11 @@ export class FindRecordsTool implements AssistantTool<FindRecordsArguments> {
     parameters: {
       type: 'object',
       properties: {
-        query: { type: 'string', description: 'A name, or part of one' },
+        query: {
+          type: 'string',
+          description:
+            'A name the agent said, or part of one (at least 2 characters). Never empty.',
+        },
         record_type: { type: 'string', enum: [...RECORD_TYPES] },
       },
       required: ['query', 'record_type'],
