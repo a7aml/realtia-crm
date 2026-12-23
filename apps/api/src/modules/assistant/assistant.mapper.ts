@@ -1,9 +1,11 @@
 import { AssistantRole } from '../../generated/prisma/client.js';
 import type { ConversationRow, MessageRow } from './assistant.repository.js';
 import { AWAITING_CONFIRMATION } from './assistant.types.js';
-import type {
-  AssistantMessageDto,
-  ConversationDto,
+import {
+  ACTION_RECORD_TYPES,
+  type ActionRecordDto,
+  type AssistantMessageDto,
+  type ConversationDto,
 } from './dto/assistant.dto.js';
 
 export function toConversation(
@@ -28,6 +30,19 @@ function errorMessageOf(result: Record<string, unknown>): string | null {
   if (!('error' in result)) return null;
   const error = asObject(result.error);
   return typeof error.message === 'string' ? error.message : 'Refused.';
+}
+
+/** Only write tools name a record; a lookup's results are not linked. */
+function recordOf(
+  row: MessageRow,
+  result: Record<string, unknown>,
+): ActionRecordDto | null {
+  if (row.toolName === 'find_records' || row.toolName === 'get_my_day') {
+    return null;
+  }
+  const record = asObject(result.record);
+  const type = ACTION_RECORD_TYPES.find((known) => known === record.type);
+  return type && typeof record.id === 'string' ? { type, id: record.id } : null;
 }
 
 /** The action id of a confirm card step, or null for any other step. */
@@ -79,7 +94,12 @@ export function toMessage(
       ...base,
       kind: 'action',
       text: row.role === AssistantRole.ASSISTANT ? row.content : null,
-      action: { tool: row.toolName ?? 'unknown', ok: error === null, error },
+      action: {
+        tool: row.toolName ?? 'unknown',
+        ok: error === null,
+        error,
+        record: error === null ? recordOf(row, result) : null,
+      },
     };
   }
   return row.content ? { ...base, kind: 'assistant', text: row.content } : null;

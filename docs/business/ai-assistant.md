@@ -37,6 +37,8 @@ The assistant can only use this list. Each tool calls the existing module, so th
 ## 3. Accuracy
 
 - **It never guesses a record.** Names (of clients, owners, listings and deals) are looked up with `find_records`. With several matches, it lists them and asks which one. With none, it says so. It never makes up a record.
+- **Close spellings are checked, never assumed.** Names are often misspelled or misheard by voice. If a lookup finds no exact match, it lists the agent's own records with a close spelling, by name only (similarity of the words, `pg_trgm`), and asks "Did you mean Chloe Ang?". It acts only after the agent confirms and the name is looked up again. Close spellings never include other agents' records.
+- **A named person is always looked up**, even for a task or reminder ("Remind me to call Benjamin"), so the task is linked to the record. A task about something that isn't a record ("call the bank") is created straight away.
 - **Records come from lookups.** An action may only use a record that a lookup or `get_my_day` returned in the same conversation. The API refuses any other id, and checks access again anyway.
 - **Times are exact.** Relative times ("tomorrow at 3") are worked out in the agency time zone (agency-settings.md). Every write shows the exact date and time ("Thu 24 Dec, 3:00–3:30 pm").
 - **If something is missing, it asks.** For example, a viewing with no time or a task with no title.
@@ -86,13 +88,13 @@ The assistant can only use this list. Each tool calls the existing module, so th
 
 ## 9. Screens
 
-- **Agent:** an **Assistant** button in the top bar of every agent page opens a side panel with:
-  - the conversation (newest at the bottom);
-  - an input box, a mic button and Send;
-  - action result lines with links;
-  - confirm cards.
+- **Agent:** a round **Assistant** button floats at the bottom right of every agent page. Once per session a short hint bubble next to it suggests what to ask. Clicking it opens a pop-up above the button:
+  - **Voice** (the default view): listening starts at once. The transcript goes into an editable box; the agent checks it and presses Send. The latest exchange is shown.
+  - **Chat**: the conversation (newest at the bottom), an input box and Send, for when typing is easier.
+  - **What I can do**: each ability with example requests; clicking an example puts it in the chat box.
+  - Action result lines with links, and confirm cards, in both Voice and Chat.
 
-  "New conversation" starts fresh. Older conversations from the last 30 days are listed.
+  "New conversation" starts fresh. **History** lists conversations from the last 30 days.
 - **Admin:** on the agent's detail page, an **Assistant conversations** tab: a read-only list and thread view.
 - Empty, loading and error states follow design_rules.md.
 

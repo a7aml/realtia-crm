@@ -25,6 +25,11 @@ const turnResult = z.discriminatedUnion('type', [
   }),
 ]);
 
+const transcription = z.strictObject({ text: z.string().max(2000) });
+
+/** ai-assistant.md §5: a clip is short; it is not worth a long wait. */
+const TRANSCRIBE_TIMEOUT_MS = 20_000;
+
 /** apps/ai over the private network, with the shared service token. */
 @Injectable()
 export class HttpAiService extends AiService {
@@ -63,6 +68,39 @@ export class HttpAiService extends AiService {
     }
     this.logCall(started, response.status);
     return this.read(response);
+  }
+
+  async transcribe(
+    audio: Buffer,
+    correlationId: string | null,
+  ): Promise<string> {
+    const { url, token } = this.config.aiService;
+    const started = Date.now();
+    let response: Response;
+    try {
+      // The clip goes as it is, held in memory only (never stored).
+      response = await fetch(new URL('/v1/transcriptions', url), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/octet-stream',
+          'X-Service-Token': token,
+          ...(correlationId ? { 'X-Request-Id': correlationId } : {}),
+        },
+        body: new Uint8Array(audio),
+        signal: AbortSignal.timeout(TRANSCRIBE_TIMEOUT_MS),
+        redirect: 'error',
+      });
+    } catch (error) {
+      this.logCall(started, null, error);
+      throw new AiServiceError(AiFailure.UNAVAILABLE);
+    }
+    this.logCall(started, response.status);
+    if (!response.ok) throw new AiServiceError(AiFailure.UNAVAILABLE);
+    const parsed = transcription.safeParse(
+      await response.json().catch(() => null),
+    );
+    if (!parsed.success) throw new AiServiceError(AiFailure.INVALID_OUTPUT);
+    return parsed.data.text;
   }
 
   private async read(response: Response): Promise<AiTurnResult> {

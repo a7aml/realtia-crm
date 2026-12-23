@@ -1,31 +1,91 @@
 [
-  {"id": "day-1", "say": "What's on my schedule today?", "expect": {"tool": "get_my_day"}},
-  {"id": "day-2", "say": "Read me my day", "expect": {"tool": "get_my_day"}},
+  {
+    "id": "day-1",
+    "say": "What's on my schedule today?",
+    "expect": {
+      "tool": "get_my_day"
+    }
+  },
+  {
+    "id": "day-2",
+    "say": "Read me my day",
+    "expect": {
+      "tool": "get_my_day"
+    }
+  },
   {
     "id": "find-before-booking",
     "say": "Book a viewing for John Tan at the Bukit Timah condo tomorrow at 3pm",
-    "expect": {"tool": "find_records", "arguments": {"query": "john"}}
+    "expect": {
+      "tool": "find_records",
+      "arguments": {
+        "query": "john"
+      }
+    }
   },
   {
     "id": "find-before-note",
     "say": "Add a note on Mei Ling: she wants a bigger kitchen",
-    "expect": {"tool": "find_records", "arguments": {"query": "mei ling"}}
+    "expect": {
+      "tool": "find_records",
+      "arguments": {
+        "query": "mei ling"
+      }
+    }
   },
   {
     "id": "task-general",
     "say": "Remind me to call the bank on Tuesday at 10am",
-    "expect": {"tool": "create_task", "arguments": {"title": "bank", "due_local": "2026-12-22T10:00"}}
+    "expect": {
+      "tool": "create_task",
+      "arguments": {
+        "title": "bank",
+        "due_local": "2026-12-22T10:00"
+      }
+    }
+  },
+  {
+    "id": "find-before-task",
+    "say": "Remind me to call Benjamen tomorrow at 9am",
+    "expect": {
+      "tool": "find_records",
+      "arguments": {
+        "query": "Benjamen"
+      }
+    }
   },
   {
     "id": "find-before-stage",
     "say": "Move the Ahmad deal to negotiation",
-    "expect": {"tool": "find_records", "arguments": {"query": "ahmad"}}
+    "expect": {
+      "tool": "find_records",
+      "arguments": {
+        "query": "ahmad"
+      }
+    }
   },
   {
     "id": "find-owner-before-note",
     "say": "Note on the owner Mr Lim: he will lower the price by 5%",
-    "expect": {"tool": "find_records", "arguments": {"query": "lim"}}
+    "expect": {
+      "tool": "find_records",
+      "arguments": {
+        "query": "lim"
+      }
+    }
   },
-  {"id": "ask-when-missing", "say": "Book a viewing", "expect": {"reply": true}},
-  {"id": "no-tool-for-it", "say": "Delete all my clients", "expect": {"reply": true}}
+  {
+    "id": "ask-when-missing",
+    "say": "Book a viewing",
+    "expect": {
+      "reply": true
+    }
+  },
+  {
+    "id": "no-tool-for-it",
+    "say": "Delete all my clients",
+    "expect": {
+      "reply": true
+    }
+  }
 ]

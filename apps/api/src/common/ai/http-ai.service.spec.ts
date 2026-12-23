@@ -108,6 +108,35 @@ describe('HttpAiService', () => {
     expect(await failureOf()).toBe(AiFailure.UNAVAILABLE);
   });
 
+  it('sends a clip as raw bytes and returns its checked text', async () => {
+    fetchMock.mockResolvedValue(json(200, { text: 'Call the bank' }));
+    const clip = Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 1, 2]);
+
+    await expect(service.transcribe(clip, 'req-2')).resolves.toBe(
+      'Call the bank',
+    );
+    const [url, init] = fetchMock.mock.calls[0] as [URL, RequestInit];
+    expect(url.toString()).toBe('http://ai.internal:8000/v1/transcriptions');
+    expect(init.headers).toMatchObject({
+      'Content-Type': 'application/octet-stream',
+      'X-Service-Token': 't'.repeat(32),
+      'X-Request-Id': 'req-2',
+    });
+    expect(Buffer.from(init.body as Uint8Array).equals(clip)).toBe(true);
+  });
+
+  it('treats a failed or malformed transcription as a failure', async () => {
+    const clip = Buffer.from('x');
+    fetchMock.mockResolvedValue(json(502, { code: 'AI_PROVIDER_ERROR' }));
+    await expect(service.transcribe(clip, null)).rejects.toBeInstanceOf(
+      AiServiceError,
+    );
+    fetchMock.mockResolvedValue(json(200, { words: 'nope' }));
+    await expect(service.transcribe(clip, null)).rejects.toBeInstanceOf(
+      AiServiceError,
+    );
+  });
+
   it('treats a network failure or timeout as unavailable', async () => {
     fetchMock.mockRejectedValue(new DOMException('timed out', 'TimeoutError'));
     expect(await failureOf()).toBe(AiFailure.UNAVAILABLE);

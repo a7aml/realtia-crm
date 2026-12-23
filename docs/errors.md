@@ -428,6 +428,10 @@ Portal routes under `/api/privacy` (clients and owners), admin routes under `/ap
 | `ASSISTANT_CONVERSATION_NOT_FOUND` | 404 | No such conversation for this agent | Wrong id, another agent's conversation, or deleted after 30 days (ai-assistant.md §6). |
 | `ASSISTANT_TURN_IN_PROGRESS` | 409 | A message was sent while the assistant is still answering | Wait for `assistant:changed` (or `isAnswering: false`), then send. A turn stuck by a crashed worker frees itself after 2 minutes. Also when Confirm or Cancel is pressed during a turn. |
 | `ASSISTANT_ACTION_NOT_FOUND` | 404 | No such change waiting for Confirm | The card was already confirmed or cancelled, expired after 5 minutes, or is another agent's (ai-assistant.md §4). Ask the assistant again. |
+| `ASSISTANT_AUDIO_MISSING` | 400 | A voice upload with no clip in the `audio` field | A client bug: send one file as `audio` (multipart). |
+| `ASSISTANT_AUDIO_TOO_LARGE` | 413 | The clip is over 5 MB | Recordings stop at 60 seconds in the panel; a longer upload came from elsewhere. |
+| `ASSISTANT_AUDIO_UNSUPPORTED` | 415 | The clip is not webm, ogg, mp4 or wav (checked from its first bytes) | An unusual browser recording format. The agent types instead. |
+| `ASSISTANT_VOICE_UNAVAILABLE` | 503 | The AI service or OpenAI failed the transcription, or took over 20 s | Check the AI service logs ("Provider call failed"). Typing still works. |
 
 Over 10 messages a minute or 200 a day, sending answers `COMMON_TOO_MANY_REQUESTS` with `Retry-After` (ai-assistant.md §8).
 
@@ -442,3 +446,4 @@ Internal only: returned by `apps/ai` to the API, never to a browser. It also use
 | `AI_PROVIDER_TIMEOUT` | 504 | OpenAI did not answer in `OPENAI_TIMEOUT_SECONDS` | Provider slow or down. The turn fails; the agent tries again. |
 | `AI_PROVIDER_ERROR` | 502 | OpenAI refused or failed the call | Rate limit, outage, bad key or model id, or a tool schema OpenAI rejects (strict mode). The `warn` log "Provider call failed" has the status. |
 | `AI_INVALID_OUTPUT` | 502 | The model's answer was refused | Unknown tool, arguments not a JSON object, more than one call, or an empty reply. The `warn` log "Model output refused" has the reason. |
+| `AI_UNSUPPORTED_AUDIO` | 415 | `POST /v1/transcriptions` got bytes that are not webm, ogg, mp4 or wav | The API checks the same before forwarding, so seeing this means the two checks differ. |

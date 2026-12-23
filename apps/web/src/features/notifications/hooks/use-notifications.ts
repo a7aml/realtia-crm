@@ -42,6 +42,10 @@ export function useNotificationsLive(enabled: boolean): boolean {
     socket.on("messages:changed", () => {
       void queryClient.invalidateQueries({ queryKey: ["messages"] });
     });
+    // ADR 0011: an assistant turn finished or a card was answered.
+    socket.on("assistant:changed", () => {
+      void queryClient.invalidateQueries({ queryKey: ["assistant"] });
+    });
     return () => {
       socket.disconnect();
     };

@@ -65,7 +65,8 @@ export function buildSecurityHeaders(
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
     {
       key: "Permissions-Policy",
-      value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+      // ADR 0011: voice input for the assistant, on this site only.
+      value: "camera=(), microphone=(self), geolocation=(), payment=(), usb=()",
     },
   ];
   if (options.isProduction) {

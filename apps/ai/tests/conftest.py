@@ -23,6 +23,14 @@ class FakeProvider:
         self.error: type[Exception] | None = None
         self.instructions = ""
         self.messages: list[Message] = []
+        self.transcript = "Book John tomorrow at 3pm"
+        self.audio: tuple[bytes, str] | None = None
+
+    async def transcribe(self, audio: bytes, mime_type: str) -> str:
+        self.audio = (audio, mime_type)
+        if self.error:
+            raise self.error
+        return self.transcript
 
     async def complete(
         self, instructions: str, messages: list[Message], tools: list[ToolSpec]
@@ -52,7 +60,7 @@ def provider() -> FakeProvider:
 
 @pytest.fixture
 def client(provider: FakeProvider) -> Iterator[TestClient]:
-    with TestClient(create_app(test_settings(), provider)) as test_client:
+    with TestClient(create_app(test_settings(), provider, provider)) as test_client:
         yield test_client
 
 

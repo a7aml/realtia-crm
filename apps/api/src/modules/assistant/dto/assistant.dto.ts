@@ -43,10 +43,28 @@ export const MESSAGE_KINDS = [
 ] as const;
 export type MessageKind = (typeof MESSAGE_KINDS)[number];
 
+export const ACTION_RECORD_TYPES = [
+  'client',
+  'owner',
+  'property',
+  'deal',
+  'viewing',
+  'task',
+] as const;
+export type ActionRecordType = (typeof ACTION_RECORD_TYPES)[number];
+
+/** The record an action created or changed, for a link in the panel. */
+export class ActionRecordDto {
+  @ApiProperty({ enum: ACTION_RECORD_TYPES }) type!: ActionRecordType;
+  @ApiProperty({ format: 'uuid' }) id!: string;
+}
+
 export class ActionDto {
   @ApiProperty({ example: 'book_viewing' }) tool!: string;
   @ApiProperty({ description: 'False when it was refused' }) ok!: boolean;
   @ApiProperty({ type: String, nullable: true }) error!: string | null;
+  @ApiProperty({ type: ActionRecordDto, nullable: true })
+  record!: ActionRecordDto | null;
 }
 
 /** A change waiting for the agent's Confirm or Cancel (ai-assistant.md §4). */
@@ -75,4 +93,11 @@ export class AssistantMessageDto {
 export class ConversationDetailDto extends ConversationDto {
   @ApiProperty({ type: [AssistantMessageDto] })
   messages!: AssistantMessageDto[];
+}
+
+export class TranscriptionDto {
+  @ApiProperty({
+    description: 'What was said, for the agent to check before sending',
+  })
+  text!: string;
 }

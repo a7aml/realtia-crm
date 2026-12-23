@@ -17,6 +17,9 @@ logger = logging.getLogger("http")
 REQUEST_ID_HEADER = "X-Request-Id"
 VALID_REQUEST_ID = re.compile(r"^[A-Za-z0-9-]{1,64}$")
 MAX_BODY_BYTES = 256 * 1024
+# One voice clip (ADR 0011: at most 5 MB), on its route only.
+MAX_AUDIO_BYTES = 5 * 1024 * 1024
+AUDIO_PATH = "/v1/transcriptions"
 
 CallNext = Callable[[Request], Awaitable[Response]]
 
@@ -26,9 +29,14 @@ def _request_id(request: Request) -> str:
     return incoming if VALID_REQUEST_ID.match(incoming) else str(uuid.uuid4())
 
 
+def body_limit(path: str) -> int:
+    return MAX_AUDIO_BYTES if path == AUDIO_PATH else MAX_BODY_BYTES
+
+
 def _too_large(request: Request) -> bool:
     length = request.headers.get("content-length")
-    return length is not None and (not length.isdigit() or int(length) > MAX_BODY_BYTES)
+    limit = body_limit(request.url.path)
+    return length is not None and (not length.isdigit() or int(length) > limit)
 
 
 async def request_context(request: Request, call_next: CallNext) -> Response:

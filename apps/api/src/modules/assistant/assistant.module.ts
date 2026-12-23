@@ -7,10 +7,15 @@ import { AuditModule } from '../audit/audit.module.js';
 import { AssistantActionsController } from './assistant-actions.controller.js';
 import { AssistantAdminController } from './assistant-admin.controller.js';
 import { AssistantAdminService } from './assistant-admin.service.js';
+import { AssistantVoiceController } from './assistant-voice.controller.js';
+import { AssistantVoiceService } from './assistant-voice.service.js';
 import { AssistantActionsService } from './assistant-actions.service.js';
 import { AssistantController } from './assistant.controller.js';
 import { AssistantCoreModule } from './assistant-core.module.js';
-import { AssistantRateLimitGuard } from './assistant-rate-limit.guard.js';
+import {
+  AssistantRateLimitGuard,
+  AssistantVoiceRateLimitGuard,
+} from './assistant-rate-limit.guard.js';
 import { AssistantService } from './assistant.service.js';
 
 /** The agent's assistant endpoints (API only). */
@@ -26,11 +31,14 @@ import { AssistantService } from './assistant.service.js';
     AssistantController,
     AssistantActionsController,
     AssistantAdminController,
+    AssistantVoiceController,
   ],
   providers: [
     AssistantService,
     AssistantActionsService,
     AssistantAdminService,
+    AssistantVoiceService,
+    AssistantVoiceRateLimitGuard,
     AssistantRateLimitGuard,
   ],
 })

@@ -56,4 +56,10 @@ export abstract class AiService {
     request: AiTurnRequest,
     correlationId: string | null,
   ): Promise<AiTurnResult>;
+
+  /** Speech to text for one clip. Throws `AiServiceError` (unavailable). */
+  abstract transcribe(
+    audio: Buffer,
+    correlationId: string | null,
+  ): Promise<string>;
 }

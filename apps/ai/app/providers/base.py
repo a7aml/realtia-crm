@@ -32,6 +32,10 @@ class ProviderUnavailableError(Exception):
     """The provider refused or failed the request."""
 
 
+class SpeechProvider(Protocol):
+    async def transcribe(self, audio: bytes, mime_type: str) -> str: ...
+
+
 class LlmProvider(Protocol):
     async def complete(
         self, instructions: str, messages: list[Message], tools: list[ToolSpec]

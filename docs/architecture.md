@@ -67,6 +67,7 @@ Auth design and the production client-IP requirement: [adr/0005-authentication.m
   - Turns run in the worker (`assistant` queue, `AssistantTurnRunner`). The AI service only proposes one step. `ToolRegistry` checks it: the tool must be on the allowlist, its arguments must pass the schema and the DTO, and every record id must be one a tool returned in this conversation. The tool then runs through the owning module's own service as the agent, with `source: AI_ASSISTANT`. The tab refetches on the `assistant:changed` socket signal.
   - The six tools are in `tools/tool-list.ts`. `npm run assistant:tools` writes their schemas to `apps/ai/evals/tools.json`, and CI fails when that file is stale.
   - `change_deal_stage` waits for Confirm. `PendingActionsStore` keeps the prepared change in Redis for 5 minutes, and `/api/assistant/actions/:id/confirm|cancel` claims it once (GETDEL), so it runs exactly what the card showed.
+  - Voice: `POST /api/assistant/transcriptions` (multipart field `audio`, in memory only, 5 MB, type checked from the first bytes, its own rate limit) forwards the clip to the AI service and returns the text. Nothing is sent by itself.
   - Admins read conversations, read only, at `/api/admin/agents/:agentId/assistant-conversations`. Opening one writes `assistant_conversation.viewed`.
   - A daily worker job (04:30) deletes steps older than 30 days, then conversations left empty. A PDPA erasure deletes the conversations that refer to the record, or to the client's deals or the owner's listings.
 - Forced password change: users with `mustChangePassword` reach only `GET /auth/me` and `POST /auth/change-password` (`@AllowedDuringPasswordChange()`).
@@ -79,7 +80,8 @@ Auth design and the production client-IP requirement: [adr/0005-authentication.m
 - `app/security.py` — `X-Service-Token` check (constant time) on every `/v1` route; `/health` is open.
 - `app/middleware.py` — request id (the API's `X-Request-Id`, or a new one), 256 KB body limit, one JSON log line per request (`app/log_config.py`). Conversation text and tool arguments are never logged.
 - `app/turns/` — the turn contract (pydantic, unknown fields refused), the standing instructions, and `TurnService`: the model's answer is accepted only as a reply or one call to a tool offered in that request, with a JSON-object argument.
-- `app/providers/` — `LlmProvider` interface and the OpenAI adapter (Responses API, strict function tools, one call at a time, `store: false`, timeout from env).
+- `app/providers/` — `LlmProvider` interface and the OpenAI adapter (Responses API, strict function tools, one call at a time, `store: false`, timeout from env). `SpeechProvider` and `OpenAiSpeech` (`OPENAI_TRANSCRIBE_MODEL`) turn voice clips into text.
+- `app/transcriptions/` — `POST /v1/transcriptions`: one raw audio clip (5 MB at most on this route, 256 KB elsewhere), its type checked from its first bytes, held in memory only, never logged.
 - `evals/` — sample commands with the expected first step, and a live runner (`python -m evals.run`).
 
 ## What exists in the web app
@@ -93,6 +95,7 @@ Auth design and the production client-IP requirement: [adr/0005-authentication.m
 - Properties (`src/features/properties/`): agent `/properties` (grid/table, filters, "My / All listings"), `/properties/new`, `/properties/[id]` (gallery, status actions, photo manager with direct uploads to Cloudinary, drag-and-drop and arrow-button reordering) and `/properties/[id]/edit`; admin `/admin/properties` and detail, read only. Photos use `next/image` unoptimized (the CDN already resizes); the CSP allows images from the agency's Cloudinary account and uploads to `api.cloudinary.com`.
 - Clients (`src/features/clients/`): agent `/clients` (table, filters, create/edit Sheet) and `/clients/[id]` (contact, status actions with the lost reason, preferences editor); admin `/admin/clients` and detail, read only.
 - Viewings (`src/features/viewings/`): agent `/viewings` (day, week and month calendar built in-house, plus a list; book and reschedule Sheets; a detail Sheet with status actions and feedback); admin `/admin/viewings`, read only. Client and listing pages show their viewings (`RelatedViewings`).
+- Assistant (`src/features/assistant/`): a floating **Assistant** button (agents, bottom right, with a once-per-session hint) opens a pop-up with Voice (default; starts listening at once), Chat and "What I can do" views, the conversation, action lines linking to the record, confirm cards (Confirm / Cancel), the last 30 days' conversations, and a mic button (`MediaRecorder`, at most 60 s; the text goes into the input box for the agent to check). The open conversation refetches on `assistant:changed`, and polls while a turn runs. Admins read an agent's conversations on the agent's page, **Assistant conversations** tab. `Permissions-Policy` allows the microphone on this site only.
 - Shared list pieces: `components/list/` (pagination, sortable header, table skeleton, row click) and `hooks/use-debounced.ts`.
 
 ## Database (`apps/api/prisma`)

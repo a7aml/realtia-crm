@@ -11,7 +11,7 @@
   },
   {
     "name": "find_records",
-    "description": "Search the agent's own clients, owners, listings and deals by name. Use it before any action that needs a record.",
+    "description": "Search the agent's own clients, owners, listings and deals by name. Use it before any action that needs a record. When nothing matches exactly, it lists close_matches (similar spellings, names only) to confirm with the agent.",
     "parameters": {
       "type": "object",
       "properties": {

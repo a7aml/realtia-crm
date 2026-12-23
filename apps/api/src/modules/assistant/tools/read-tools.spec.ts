@@ -1,10 +1,18 @@
 import type { AgentDashboardService } from '../../agent-dashboard/agent-dashboard.service.js';
 import type { SearchService } from '../../search/search.service.js';
 import type { ToolContext } from './assistant-tool.js';
+import type { AccessService } from '../../access/access.service.js';
+import type { NameMatchRepository } from './name-match.repository.js';
 import { FindRecordsTool } from './find-records.tool.js';
 import { GetMyDayTool } from './get-my-day.tool.js';
 
 const context = { timeZone: 'Asia/Singapore', user: {} } as ToolContext;
+
+const access = {
+  scopeFor: vi
+    .fn()
+    .mockResolvedValue({ kind: 'agent', agentProfileId: 'profile-1' }),
+} as unknown as AccessService;
 
 describe('read tools send only allowed fields (ai-assistant.md §7)', () => {
   it('get_my_day: times in agency time, no notes or prices', async () => {
@@ -102,7 +110,10 @@ describe('read tools send only allowed fields (ai-assistant.md §7)', () => {
         deals: { total: 0, items: [] },
       }),
     } as unknown as SearchService;
-    const tool = new FindRecordsTool(search);
+    const closeMatches = vi.fn().mockResolvedValue([]);
+    const tool = new FindRecordsTool(search, access, {
+      closeMatches,
+    } as unknown as NameMatchRepository);
 
     const all = await tool.execute(
       { query: 'tan', record_type: 'any' },
@@ -120,5 +131,39 @@ describe('read tools send only allowed fields (ai-assistant.md §7)', () => {
     );
     expect(owners.result).toMatchObject({ clients: [], properties: [] });
     expect(owners.referencedIds).toEqual(['o1']);
+  });
+
+  it('lists close spellings by name only, never as found records', async () => {
+    const none = { total: 0, items: [] };
+    const search = {
+      find: vi.fn().mockResolvedValue({
+        clients: none,
+        owners: none,
+        properties: none,
+        deals: none,
+      }),
+    } as unknown as SearchService;
+    const closeMatches = vi
+      .fn()
+      .mockResolvedValue([
+        { type: 'client', id: 'c9', label: 'Chloe Ang', similarity: 0.6 },
+      ]);
+    const tool = new FindRecordsTool(search, access, {
+      closeMatches,
+    } as unknown as NameMatchRepository);
+
+    const found = await tool.execute(
+      { query: 'Cloe Ang', record_type: 'client' },
+      context,
+    );
+    expect(closeMatches).toHaveBeenCalledWith('profile-1', 'Cloe Ang', [
+      'client',
+    ]);
+    expect(found.result).toMatchObject({
+      clients: [],
+      close_matches: [{ type: 'client', name: 'Chloe Ang' }],
+    });
+    expect(JSON.stringify(found.result)).not.toContain('c9');
+    expect(found.referencedIds).toEqual([]);
   });
 });

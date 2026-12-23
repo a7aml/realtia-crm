@@ -4,6 +4,7 @@ import { type ReactNode, Suspense, useState } from "react";
 import { MotionPage } from "@/components/motion/motion-page";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { AssistantLauncher } from "@/features/assistant/components/assistant-launcher";
 import { RequireRole } from "@/features/auth/components/require-role";
 import type { UserRole } from "@/features/auth/types";
 import { useMediaQuery } from "@/hooks/use-mobile";
@@ -56,6 +57,8 @@ function AppShell({ role, nav, homeHref, children }: AppShellProps) {
                 {children}
               </MotionPage>
             </SidebarInset>
+            {/* ai-assistant.md §9: agents only, on every page. */}
+            {user.role === "AGENT" && <AssistantLauncher />}
           </SidebarProvider>
         )}
       </RequireRole>

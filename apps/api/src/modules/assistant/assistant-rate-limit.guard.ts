@@ -23,6 +23,9 @@ const DAY = 86_400;
  */
 @Injectable()
 export class AssistantRateLimitGuard implements CanActivate {
+  /** The counters' name; voice clips are counted on their own. */
+  protected readonly scope: string = 'assistant';
+
   constructor(@Inject(REDIS_CLIENT) private readonly redis: Redis) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -58,9 +61,15 @@ export class AssistantRateLimitGuard implements CanActivate {
     limit: number,
   ): Promise<number | null> {
     const now = Math.floor(Date.now() / 1000);
-    const key = `rate:assistant:${seconds}:${userId}:${Math.floor(now / seconds)}`;
+    const key = `rate:${this.scope}:${seconds}:${userId}:${Math.floor(now / seconds)}`;
     const count = await this.redis.incr(key);
     if (count === 1) await this.redis.expire(key, seconds + 5);
     return count <= limit ? null : seconds - (now % seconds);
   }
+}
+
+/** The same limits for voice clips, counted apart from messages. */
+@Injectable()
+export class AssistantVoiceRateLimitGuard extends AssistantRateLimitGuard {
+  protected override readonly scope = 'assistant-voice';
 }

@@ -49,7 +49,12 @@ interface Detail extends Conversation {
   messages: {
     kind: 'agent' | 'assistant' | 'action' | 'confirm';
     text: string | null;
-    action: { tool: string; ok: boolean; error: string | null } | null;
+    action: {
+      tool: string;
+      ok: boolean;
+      error: string | null;
+      record: { type: string; id: string } | null;
+    } | null;
     confirm: {
       actionId: string;
       tool: string;
@@ -68,6 +73,16 @@ class FakeAi extends AiService {
     this.requests.push(structuredClone(request));
     const next = this.answers.shift() ?? { type: 'reply', text: 'Done.' };
     return next instanceof Error ? Promise.reject(next) : Promise.resolve(next);
+  }
+
+  transcript: string | Error = 'Book John tomorrow at 3pm';
+  clips: Buffer[] = [];
+
+  transcribe(audio: Buffer): Promise<string> {
+    this.clips.push(audio);
+    return this.transcript instanceof Error
+      ? Promise.reject(this.transcript)
+      : Promise.resolve(this.transcript);
   }
 }
 
@@ -97,6 +112,8 @@ describe('Assistant (e2e)', () => {
     await resetState(context);
     ai.answers = [];
     ai.requests = [];
+    ai.clips = [];
+    ai.transcript = 'Book John tomorrow at 3pm';
     agentA = await createTestAgent(context.prisma, A_EMAIL);
     agentB = await createTestAgent(context.prisma, B_EMAIL);
     await createTestUser(context.prisma, {
@@ -214,6 +231,7 @@ describe('Assistant (e2e)', () => {
         tool: 'get_my_day',
         ok: true,
         error: null,
+        record: null,
       });
       expect(shown.messages[2].text).toBe('A quiet day.');
       // The second request carried the tool result back to the model.
@@ -379,13 +397,14 @@ describe('Assistant (e2e)', () => {
       );
       await runTurn(conversation.id, agentA.userId);
 
+      const viewing = await context.prisma.viewing.findFirstOrThrow({
+        where: { clientId },
+      });
       expect(await lastAction(a, conversation.id)).toEqual({
         tool: 'book_viewing',
         ok: true,
         error: null,
-      });
-      const viewing = await context.prisma.viewing.findFirstOrThrow({
-        where: { clientId },
+        record: { type: 'viewing', id: viewing.id },
       });
       expect(toLocalDateTime(viewing.scheduledAt, ZONE)).toBe(startLocal);
       expect(viewing.durationMinutes).toBe(30);
@@ -766,6 +785,92 @@ describe('Assistant (e2e)', () => {
       messages: 0,
       conversations: 0,
     });
+  });
+
+  describe('voice (ai-assistant.md §5)', () => {
+    const VOICE = '/api/assistant/transcriptions';
+    const WEBM = Buffer.concat([
+      Buffer.from([0x1a, 0x45, 0xdf, 0xa3]),
+      Buffer.alloc(64),
+    ]);
+
+    it('turns a clip into text for the input box, sending nothing', async () => {
+      const a = await signIn(A_EMAIL);
+      const response = await a.upload(VOICE, 'audio', WEBM, 'clip.webm');
+      expect(response.status, JSON.stringify(response.body)).toBe(200);
+      expect(response.body).toEqual({ text: 'Book John tomorrow at 3pm' });
+      expect(ai.clips).toHaveLength(1);
+      expect(ai.clips[0].equals(WEBM)).toBe(true);
+      // Nothing was started or sent: voice only fills the input box.
+      expect(await context.prisma.assistantConversation.count()).toBe(0);
+    });
+
+    it('checks the clip itself, not its name', async () => {
+      const a = await signIn(A_EMAIL);
+      const fake = await a.upload(
+        VOICE,
+        'audio',
+        Buffer.from('%PDF-1.7 not audio'),
+        'clip.webm',
+      );
+      expect(fake.status).toBe(415);
+      expect(fake.body.code).toBe('ASSISTANT_AUDIO_UNSUPPORTED');
+      const tooBig = await a.upload(
+        VOICE,
+        'audio',
+        Buffer.concat([WEBM, Buffer.alloc(5 * 1024 * 1024)]),
+        'clip.webm',
+      );
+      expect(tooBig.status).toBe(413);
+      expect(tooBig.body.code).toBe('ASSISTANT_AUDIO_TOO_LARGE');
+      const missing = await a.post(VOICE, {});
+      expect(missing.status).toBe(400);
+      expect(ai.clips).toHaveLength(0);
+    });
+
+    it('says voice is unavailable when the AI service fails', async () => {
+      ai.transcript = new AiServiceError(AiFailure.UNAVAILABLE);
+      const a = await signIn(A_EMAIL);
+      const response = await a.upload(VOICE, 'audio', WEBM, 'clip.webm');
+      expect(response.status).toBe(503);
+      expect(response.body.code).toBe('ASSISTANT_VOICE_UNAVAILABLE');
+    });
+
+    it('is for agents only', async () => {
+      const admin = await signIn(ADMIN_EMAIL);
+      expect(
+        (await admin.upload(VOICE, 'audio', WEBM, 'clip.webm')).status,
+      ).toBe(403);
+    });
+  });
+
+  it('suggests close spellings by name only, and never other agents’ names', async () => {
+    await clientOf(agentA, 'John');
+    await clientOf(agentB, 'Johnny');
+    const a = await signIn(A_EMAIL);
+    const conversation = await start(a, 'Note on Jon Tan: wants a pool');
+    ai.answers = [
+      call('find_records', { query: 'Jon Tan', record_type: 'client' }),
+      { type: 'reply', text: 'Did you mean John Tan?' },
+    ];
+    await runTurn(conversation.id, agentA.userId);
+
+    const toolMessage = ai.requests[1].messages.find(
+      (message) => message.role === 'tool',
+    );
+    const result = JSON.parse((toolMessage as { content: string }).content) as {
+      clients: unknown[];
+      close_matches: { name: string }[];
+    };
+    expect(result.clients).toEqual([]);
+    expect(result.close_matches).toEqual([
+      { type: 'client', name: 'John Tan' },
+    ]);
+    // No id: nothing can be done with a close match until it is confirmed.
+    const john = await context.prisma.client.findFirstOrThrow({
+      where: { firstName: 'John' },
+    });
+    expect(toolMessage && JSON.stringify(toolMessage)).not.toContain(john.id);
   });
 
   it(`limits an agent to ${MESSAGES_PER_MINUTE} messages a minute`, async () => {

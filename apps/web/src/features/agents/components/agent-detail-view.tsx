@@ -12,6 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AgentAssistantConversations } from "@/features/assistant/components/agent-assistant-conversations";
 import { ApiError } from "@/lib/api-error";
 import {
   formatCount,
@@ -262,8 +264,19 @@ export function AgentDetailView({ id }: { id: string }) {
           </div>
         </div>
       </div>
-      <AgentStats agent={data} />
-      <AgentProfile agent={data} />
+      <Tabs defaultValue="overview" className="flex flex-col gap-6">
+        <TabsList>
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="assistant">Assistant conversations</TabsTrigger>
+        </TabsList>
+        <TabsContent value="overview" className="flex flex-col gap-8">
+          <AgentStats agent={data} />
+          <AgentProfile agent={data} />
+        </TabsContent>
+        <TabsContent value="assistant">
+          <AgentAssistantConversations agentId={data.id} />
+        </TabsContent>
+      </Tabs>
       <AgentFormSheet open={editing} onOpenChange={setEditing} agent={data} />
       <ReassignSheet
         open={reassigning}

@@ -27,6 +27,7 @@ class Settings(BaseModel, frozen=True):
     service_token: str = Field(min_length=MIN_SERVICE_TOKEN_LENGTH, repr=False)
     openai_api_key: str = Field(min_length=1, repr=False)
     openai_model: str = Field(min_length=1, max_length=100)
+    openai_transcribe_model: str = Field(min_length=1, max_length=100)
     openai_timeout_seconds: float = Field(gt=0, le=60)
 
 
@@ -45,6 +46,9 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
                 "service_token": source.get("AI_SERVICE_TOKEN", ""),
                 "openai_api_key": source.get("OPENAI_API_KEY", ""),
                 "openai_model": source.get("OPENAI_MODEL", ""),
+                "openai_transcribe_model": source.get(
+                    "OPENAI_TRANSCRIBE_MODEL", "gpt-4o-mini-transcribe"
+                ),
                 "openai_timeout_seconds": source.get("OPENAI_TIMEOUT_SECONDS", "25"),
             }
         )
